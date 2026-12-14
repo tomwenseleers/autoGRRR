@@ -1,0 +1,4 @@
+"dataset","method","k_selected","nnz_otus","fit_time_s","cv_log1p_r2"
+"gllvm::microbialdata (56x985 OTUs)","bestrankGRDA NB2 (col theta + offset)",4,985,7.59999999999999,0.584975286069169
+"gllvm::microbialdata (56x985 OTUs)","bestrankGRDA Sparse-OTU NB2",6,406,4.97,NA
+"gllvm::microbialdata (56x985 OTUs)","bestrankGRDA Sparse Gaussian RDA (log1p)",3,985,0,0.615500440861639

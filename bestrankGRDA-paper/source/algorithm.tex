@@ -1,0 +1,60 @@
+\section{Matrix-Free Sparse Algebra and Monotone OpenMP Computation}
+\label{sec:algorithm}
+
+\subsection{Zero-Densification Sparse Partial Covariance and Correlation RDA}
+
+When $Y \in \R^{n \times p}$ is a large sparse column-compressed matrix (\texttt{Matrix::dgCMatrix}) under Gaussian noise (with dense or sparse $X$ and optional conditioning $W$), materialising centred or residualised copies of $Y$ destroys sparsity and exhausts RAM. \pkg{bestrankGRDA} avoids densification completely through three algebraic identities:
+\begin{enumerate}
+  \item \emph{Zero-copy column statistics}: a compiled OpenMP C++17 kernel (\texttt{grda\_sparse\_col\_ssq}) reads the compressed column pointers directly to compute column means $\bar{y}_j$ and raw column sums of squares $\sum_i Y_{ij}^2$ in $O(\nnz(Y))$ time and $O(p)$ extra memory, yielding exact column standard deviations $s_j$ for Correlation RDA (\texttt{scale\_Y = TRUE}) without touching a single zero entry.
+  \item \emph{Matrix-free conditioning and projection}: since $Q_Z \in \R^{n \times r_0}$ and $Q_X \in \R^{n \times q_{\mathrm{eff}}}$ are skinny matrices ($r_0, q_{\mathrm{eff}} \ll n$), the conditioning projections $G_Z = Q_Z^\top Y \in \R^{r_0 \times p}$ and constrained projections $M = Q_X^\top Y \in \R^{q_{\mathrm{eff}} \times p}$ are computed via sparse--dense cross-products costing $O(\nnz(Y)(r_0 + q_{\mathrm{eff}}))$, followed by column scaling $M \leftarrow M \diag(s_j^{-1})$ when \texttt{scale\_Y = TRUE}.
+  \item \emph{Exact orthogonal residual variance}: by Proposition~\ref{prop:wishart},
+  \[
+    \|P_Z^\perp Y\|_F^2 = \sum_{j=1}^p \left(\sum_{i=1}^n Y_{ij}^2 - \|(G_Z)_{\cdot j}\|_2^2\right)
+    \quad\text{and}\quad
+    \|R_\perp\|_F^2 = \|P_Z^\perp Y\|_F^2 - \|M\|_F^2,
+  \]
+  requiring only $O(p(r_0 + q_{\mathrm{eff}}))$ arithmetic after the sparse cross-products. Even on a $50{,}000 \times 10{,}000$ ($500$-million-cell) matrix, total peak memory remains proportional to $\nnz(Y)$ rather than $np$.
+\end{enumerate}
+
+\subsection{Monotone Linear-in-Rank C++17 Cyclic Scoring for General EDFs and Sparsity}
+
+For non-Gaussian exponential families, missing response cells, nonnegativity, or high-dimensional sparsity ($q > n$), \pkg{bestrankGRDA} grows the canonical rank sequentially via a warm-started birth--refit--prune loop in a single pass up to $K_{\max}$:
+\begin{itemize}
+  \item \emph{Diagonal-screened and residual-score warm starts}: at each birth step, the working Fisher score matrix $S = \{w_{ij}\phi_j^{-1}(Y_{ij} - \mu_{ij})h'(\eta_{ij})/V(\mu_{ij})\}$ is projected onto $X_{\mathrm{work}}$ to extract the leading rank-$1$ candidate (using soft diagonal screening when \texttt{sparse\_c = TRUE} so high-dimensional $q > n$ starts lock immediately onto active predictors).
+  \item \emph{Exact $O((np + nq)k)$ cyclic updates (\texttt{grda\_sweep\_cpp})}: holding other factors fixed, each response intercept $\alpha_j$, conditioning slope $\Gamma_{jl}$, and response loading $V_{jd}$ reduces to an independent 1-D convex GLM subproblem parallelised across $j = 1,\dots,p$ via OpenMP. For Gaussian identity links, predictor weights $C_{ld}$ use an exact $O(np + nq)$ residual-accumulator update with zero inner loops over $p$. For general EDFs, each $C_{ld}$ performs a safeguarded 1-D Newton/Fisher step with deterministic thread-independent summation across active columns $j$ ($V_{jd} \neq 0$) and backtracking until the penalised deviance decreases monotonically.
+  \item \emph{Scale-invariant ridge stabilisation}: for collinear high-dimensional predictor blocks ($q > n$), the predictor Hessian is stabilised as $h_{\mathrm{eff}} = h_0 (1 + \lambda_{\mathrm{ridge}})$, where $h_0 = \sum_{i,j} W_{ij} x_{il}^2 v_{jd}^2$. Scaling the ridge term by $h_0$ makes \texttt{ridge\_c} strictly dimensionless and invariant to response dimension $p$, dispersion $\phi_j$, and bilinear rescaling $(C_{\cdot d}, V_{\cdot d}) \mapsto (\gamma C_{\cdot d}, \gamma^{-1} V_{\cdot d})$.
+  \item \emph{Birth acceptance and backward pruning}: a newly birthed axis is kept only if its refitted penalised objective \eqref{eq:obj} improves over the previous rank; after reaching the stopping boundary, a backward prune pass verifies that every retained axis remains justified jointly.
+\end{itemize}
+
+\subsection{Independent Split-Sample Validation and Matrix-Free Freedman--Lane Tests}
+
+Beyond automatic rank selection, \pkg{bestrankGRDA} supplies two formal inferential procedures:
+\begin{enumerate}
+  \item \emph{Split-sample likelihood-ratio axis confirmation} (\texttt{validate\_axes}): given an independent validation dataset $(Y_{\mathrm{val}}, X_{\mathrm{val}}, W_{\mathrm{val}})$, each fitted canonical direction $(C_{\cdot d}, V_{\cdot d})$ is held fixed while a single scalar amplitude $\gamma_d$ is estimated by profile deviance, yielding an exact 1-d.f.\ likelihood-ratio test (with Holm adjustment across axes) that supports missing entries and all EDFs.
+  \item \emph{Matrix-free Freedman--Lane partial permutation testing} (\texttt{permute\_axes}): permuting the rows of the residualised predictor basis $Q_X$ and re-orthogonalising against $Q_W$ replicates Freedman and Lane (1983) while multiplying directly against sparse \texttt{dgCMatrix} responses without densification, extending naturally to Pearson score matrices on non-Gaussian EDFs.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-pass time and memory complexity of \pkg{bestrankGRDA} compared with standard competing packages for $n$ samples, $p$ responses, $q$ predictors ($q_{\mathrm{eff}} = \rank(P_Z^\perp X)$), $r_0$ conditioning covariates, and rank $k$.}
+\label{tab:complexity}
+\vspace{0.3em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Method / Regime & Time Complexity & Memory & Automatic Rank? \\
+\midrule
+\pkg{bestrankGRDA} Sparse Gaussian RDA & $O\bigl(\nnz(Y)(q_{\mathrm{eff}}+r_0) + p q_{\mathrm{eff}}^2\bigr)$ & $O(\nnz(Y) + p q_{\mathrm{eff}})$ & Yes (1-shot spectral) \\
+\pkg{bestrankGRDA} Dense Gaussian RDA & $O\bigl(np(q_{\mathrm{eff}}+r_0) + p q_{\mathrm{eff}}^2\bigr)$ & $O(np)$ & Yes (1-shot spectral) \\
+\pkg{bestrankGRDA} Sparse / EDF GRDA & $O\bigl((np + nq)\,k\bigr)$ per sweep & $O(np + nq)$ & Yes (1 warm pass) \\
+\pkg{bestrankGRDA} Wishart Calibration & $O\bigl(B \min(q_{\mathrm{eff}}, p)\log(1/\epsilon)\bigr)$ & $O(\min(q_{\mathrm{eff}}, p))$ & Exact finite-sample \\
+\midrule
+\pkg{vegan::rda} + \texttt{anova.cca} & $O\bigl(B_{\mathrm{perm}}\, np\, q_{\mathrm{eff}}\bigr)$ & Dense $O(np)$ & Sequential perms \\
+\pkg{gllvm} (VA / EVA / LA) & $O(npk^2)$--$O(np^2)$ per $k$ & High (TMB tape) & Refit $k=1\dots K_{\max}$ \\
+\pkg{pls::plsr} ($V$-fold CV) & $O\bigl(V\, n(p+q)\,K_{\max}\bigr)$ & Dense $O(np)$ & CV (overfits high SNR) \\
+\pkg{mixOmics::spls} & $O\bigl(np\,k\bigr)$ per fixed $(k, \text{keepX})$ & Dense $O(np)$ & Manual $(k, \text{keepX})$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

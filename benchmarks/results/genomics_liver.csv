@@ -1,0 +1,5 @@
+"method","k_full","cv_gene_r2","fit_time_s"
+"bestrankGRDA Corr. RDA (shrunk)",4,0.206417971209501,0.0100000000000002
+"bestrankGRDA Corr. RDA (raw)",4,0.154258673452226,0.0100000000000002
+"bestrankGRDA Wishart (199 draws)",5,NA,0.02
+"pls::plsr (5-fold CV)",NA,0.231355743752652,0.36

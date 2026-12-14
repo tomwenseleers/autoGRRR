@@ -1,0 +1,37 @@
+\section{Unified Generalised Exponential-Family Redundancy Analysis}
+\label{sec:model}
+
+\subsection{Model Formulation}
+
+Let $Y \in (\R \cup \{\mathrm{NA}\})^{n \times p}$ denote a multivariate response matrix measured across $n$ sampling units (sites, specimens, or patients) and $p$ response variables (species, operational taxonomic units, traits, or genes), with observed index set $\Omega = \{(i,j) : Y_{ij} \text{ is observed}\}$. Let $X \in \R^{n \times q}$ be a matrix of explanatory predictors, $W \in \R^{n \times r}$ an optional matrix of conditioning (nuisance) covariates such as spatial principal coordinates of neighbour matrices (PCNMs), phylogenetic eigenvectors, or experimental batch indicators, and $O \in \R^{n \times p}$ a known offset matrix (such as $\log$ library size or sampling effort).
+
+We assume that conditional on $(X, W, O)$, each observed entry $Y_{ij}$ follows an exponential dispersion family (EDF) or quasi-likelihood specification with mean $\mu_{ij} = \E[Y_{ij}]$, variance function $\mathrm{Var}(Y_{ij}) = \phi_j V(\mu_{ij}) / w_{ij}$ (allowing either a common dispersion $\phi_j \equiv \phi$ or response-specific dispersion $\phi_j > 0$), known non-negative observation weights $w_{ij}$ with $w_{ij} = 0$ for $(i,j) \notin \Omega$, and smooth monotone inverse link $h = g^{-1}$. The linear predictor $\eta \in \R^{n \times p}$ takes the constrained reduced-rank form
+\begin{equation}
+  \mu_{ij} = h(\eta_{ij}), \qquad
+  \eta = O + \mathbf{1}_n \alpha^\top + W \Gamma^\top + (X C) V^\top,
+  \label{eq:model}
+\end{equation}
+where $\alpha \in \R^p$ holds response-specific intercepts, $\Gamma \in \R^{p \times r}$ contains unconstrained conditioning slopes, $C \in \R^{q \times k}$ holds the canonical predictor weights, $F = X C \in \R^{n \times k}$ are the constrained canonical sample scores, and $V \in \R^{p \times k}$ holds the response loadings. The effective constrained regression coefficient matrix is the rank-$k$ product $B = C V^\top \in \R^{q \times p}$.
+
+Let $d(y, \mu)$ denote the unit deviance of the chosen EDF (McCullagh and Nelder, 1989). For Negative Binomial (NB2) count models with variance function $V_{\theta_j}(\mu) = \mu + \mu^2 / \theta_j$, we permit either a shared size parameter $\theta_j \equiv \theta$ or species-specific size parameters $\theta_j > 0$, estimated by profile likelihood after pilot conditioning on $[\mathbf{1}_n, W]$.
+
+\subsection{One Penalised-Deviance Objective Spanning Four Model Families}
+
+Rather than specifying a fixed canonical rank $k$ in advance, \pkg{bestrankGRDA} estimates the active rank $k$ and factor parameters $\Theta = (\alpha, \Gamma, C, V)$ jointly by minimising a Fisher-information penalised scaled deviance:
+\begin{equation}
+  \mathcal{Q}_\bullet(\Theta) = \sum_{(i,j)\in\Omega} \frac{w_{ij}}{\phi_j}\, d\!\bigl(Y_{ij}, h(\eta_{ij})\bigr)
+  + \sum_{d=1}^{k} Q_{\bullet, d}(C_{\cdot d}, V_{\cdot d}; \Theta),
+  \qquad \bullet \in \{\mathrm{pred}, \mathrm{sup}\},
+  \label{eq:obj}
+\end{equation}
+subject to optional nonnegativity ($C \ge 0$ and/or $V \ge 0$) and optional entrywise $\ell_0$ sparsity on $C$, $V$, or both. Four widely used families of multivariate methods emerge directly as special cases of \eqref{eq:model}--\eqref{eq:obj}:
+\begin{enumerate}
+  \item \emph{Classical, partial, and correlation Gaussian RDA}: setting $h(\eta) = \eta$ with Gaussian deviance $d(y,\mu) = (y-\mu)^2$ recovers covariance RDA ($W = \emptyset$), partial RDA ($W \neq \emptyset$), and correlation RDA (standardising each response column $Y_{\cdot j}$ to unit variance prior to fitting and rescaling back on prediction).
+  \item \emph{High-dimensional sparse RDA and supervised biclustering ($q > n$)}: enabling $\ell_0$ sparsity on $C$ (\texttt{sparse = "predictors"}), $V$ (\texttt{sparse = "responses"}), or both (\texttt{sparse = "both"}) with scale-invariant ridge stabilisation yields sparse reduced-rank regression (Chen and Huang, 2012) and supervised co-clustering of predictor--response modules even when $q \gg n$.
+  \item \emph{Generalised exponential-family GLM-RRR and constrained ordination}: choosing Poisson, Bernoulli/binomial, NB2, Gamma, inverse-Gaussian, or quasi-likelihood families with canonical or custom smooth links recovers GLM-RRR (Yee and Hastie, 2003) and fixed-effects constrained ordination (van der Veen et al., 2023) with native handling of library-size offsets, spatial/phylogenetic conditioning $W$, and missing response cells.
+  \item \emph{Nonnegative constrained factorisations}: imposing $C \ge 0$ and/or $V \ge 0$ yields additive nonnegative environmental gradients or nonnegative response modules across arbitrary Bregman divergences.
+\end{enumerate}
+
+\subsection{Identifiability and Conditioning Geometry}
+
+To avoid rotational ambiguity and collinearity between $X$ and $W$, let $Z = [\mathbf{1}_n, W]$ when an intercept is included (or $Z = W$ otherwise), and let $Q_Z \in \R^{n \times r_0}$ be an orthonormal basis for $\operatorname{col}(Z)$ obtained by pivoted QR decomposition ($r_0 = \rank(Z)$). Let $P_Z^\perp = I_n - Q_Z Q_Z^\top$ project onto $\operatorname{col}(Z)^\perp$, and denote the residualised predictors by $\widetilde{X} = P_Z^\perp X$. When predictors are dense and unconstrained (\texttt{sparse\_c = FALSE}, \texttt{nn\_c = FALSE}), we form a thin orthonormal basis $Q_X \in \R^{n \times q_{\mathrm{eff}}}$ for $\operatorname{col}(\widetilde{X})$ where $q_{\mathrm{eff}} = \rank(\widetilde{X}) \le \min(q, n - r_0)$. Working in $Q_X$ coordinates eliminates predictor multicollinearity completely; fitted canonical weights are mapped back to the original predictor scale by minimum-norm back-transformation $C = R_X^+ \widetilde{C}$, with axis normalisation $\|F_{\cdot d}\|_2 = 1$ (or $\|C_{\cdot d}\|_2 = 1$ under sparse/nonnegative constraints). When $C$ is constrained to be sparse or nonnegative, we retain standardised original predictor columns $X_{\mathrm{std}}$ so that exact zeros and sign constraints act directly on named variables.

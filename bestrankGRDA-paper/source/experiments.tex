@@ -1,0 +1,171 @@
+\section{Simulation Studies and Empirical Applications}
+\label{sec:experiments}
+
+All empirical experiments and simulations were executed with \pkg{bestrankGRDA} v0.1.0 on an 8-core / 16-thread workstation using the default \texttt{ncores = 8} OpenMP setting (except the explicit 1--8 thread scaling study). Reproducible scripts and CSV outputs reside in \texttt{benchmarks/}.
+
+\subsection{Simulation Calibration: Null Control, SNR Sweep, 9 EDFs, and High-Dimensional \texorpdfstring{$q > n$}{q > n}}
+
+\paragraph{1A. Gaussian RDA SNR sweep ($n = 120, p = 50, q = 15, k = 3$).}
+We generated $20$ replicate datasets at each signal strength $s_0 \in \{0, 0.85, 1.15, 1.5, 2.0, 3.0\}$ (where $s_0 = 0$ is a pure-noise null and $s_0 = 1.0$ sits right at the projected Marchenko--Pastur edge $\sqrt{q} + \sqrt{p}$), comparing four \pkg{bestrankGRDA} criteria against \pkg{vegan::rda} + \texttt{anova.cca(by = "axis", permutations = 199)} and 5-fold cross-validated \pkg{pls::plsr} on an independent $80$-row test matrix (Table~\ref{tab:sim1a} and Figure~\ref{fig:sim}a--b).
+
+\begin{table}[htbp]
+\centering
+\caption{Simulation 1A: Gaussian RDA exact rank recovery rate (\%) and held-out mean squared prediction error (MSE) across signal strengths $s_0$ ($n = 120, p = 50, q = 15$, true $k = 3$ for $s_0 > 0$, $k = 0$ for $s_0 = 0$). Best MSE per positive SNR is in bold.}
+\label{tab:sim1a}
+\vspace{0.3em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+$s_0$ & \shortstack{\pkg{GRDA} pred.\\(shrunk)} & \shortstack{\pkg{GRDA}\\Wishart} & \shortstack{\pkg{GRDA}\\sup.\ (an.)} & \shortstack{\pkg{vegan::rda}\\+ \texttt{anova}} & \shortstack{\pkg{pls::plsr}\\(5-fold CV)} & \shortstack{\pkg{GRDA}\\BIC} \\
+\midrule
+0.00 & 100\% / 0.0085 & 100\% / 0.0085 & 100\% / 0.0085 & 100\% / 0.0082 & 100\% / 0.0082 & 100\% / 0.0085 \\
+0.85 &   0\% / \textbf{0.0420} &  35\% / 0.0535 &   0\% / 0.0506 &  50\% / 0.0554 &   0\% / 0.0487 &   0\% / 0.0521 \\
+1.15 &  45\% / \textbf{0.0432} &  95\% / 0.0508 &  25\% / 0.0549 & 100\% / 0.0524 &  50\% / 0.0603 &   0\% / 0.0905 \\
+1.50 & 100\% / \textbf{0.0392} & 100\% / 0.0465 &  95\% / 0.0478 &  90\% / 0.0478 & 100\% / 0.0581 &   0\% / 0.1381 \\
+2.00 & 100\% / \textbf{0.0405} &  95\% / 0.0462 & 100\% / 0.0451 &  90\% / 0.0460 &  70\% / 0.0633 &   0\% / 0.1611 \\
+3.00 & 100\% / \textbf{0.0398} & 100\% / 0.0416 & 100\% / 0.0416 &  90\% / 0.0456 &   0\% / 0.0801 & 100\% / 0.0416 \\
+\midrule
+Time & 1.5\,ms & 2.8\,ms & 1.3\,ms & 399\,ms & 22\,ms & 2.3\,ms \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+All \pkg{bestrankGRDA} criteria achieve $100\%$ exact null recovery ($0\%$ false positives). Across every positive SNR, \texttt{GRDA prediction} paired with optimal Gavish--Donoho singular-value shrinkage achieves the lowest held-out test MSE ($0.039$--$0.043$), whereas \pkg{pls::plsr} overfits progressively at strong signal ($\hat{k} = 4.6$ and MSE $0.0801$ at $s_0 = 3.0$) and BIC underfits severely through $s_0 = 2.0$. Meanwhile, \texttt{GRDA support} with $199$ bidiagonal Wishart draws matches \pkg{vegan::rda + anova.cca} in weak-SNR detection power ($35\% \to 95\% \to 100\%$) without over-selecting at high SNR, while running roughly $150\times$ faster ($2.8\,\mathrm{ms}$ vs.\ $399\,\mathrm{ms}$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_simulation_calibration.pdf}
+  \caption{Simulation calibration benchmarks. (a) Exact canonical rank recovery across signal strengths $s_0$ ($n=120, p=50, q=15, k=3$); bidiagonal Wishart matches \pkg{vegan} roughly $150\times$ faster while \pkg{pls::plsr} overfits at strong signal. (b) Held-out test MSE: \pkg{bestrankGRDA} prediction with optimal singular-value shrinkage achieves the lowest risk at every positive SNR. (c) High-dimensional $q = 200 > n = 100$ sparse GRDA achieves $100\%$ exact rank and $R^2 = 0.978$--$0.995$, far ahead of oracle-rank \pkg{mixOmics::spls}, dense RDA, and \pkg{pls::plsr}.}
+  \label{fig:sim}
+\end{figure}
+
+\paragraph{1B. Nine exponential-family GLM-RRR models ($162$ matrices).}
+We evaluated $6$ pure nulls and $12$ rank-$2$ signals across nine distinct models: Gaussian RDA, Partial Gaussian RDA ($r = 3$ conditioning covariates), Correlation RDA (heteroscedastic response scales spanning $20\times$), Poisson-log, NB2-log with common $\theta = 8$, NB2-log with heterogeneous species dispersions $\theta_j \in [2, 18]$ (\texttt{dispersion\_mode = "column"}), Binomial-logit ($w = 10$), Bernoulli-logit ($w = 1$), and Gamma-log with automatic $\phi$ estimation. Across all $162$ matrices (Figure~\ref{fig:omics}c), \pkg{bestrankGRDA} achieved $54/54$ ($100\%$) exact null recovery and $107/108$ ($99.1\%$) exact signal rank recovery ($100\%$ on 8 of 9 families and $91.7\%$ on binary Bernoulli), with mean signal $R^2$ ranging from $0.963$ to $0.998$.
+
+\paragraph{1C. High-dimensional $q > n$ sparse GRDA ($n = 100, q = 200, p = 40, k = 3$).}
+With $12$ true active predictors ($4$ per canonical axis) embedded among $188$ noise predictors across amplitudes $\{0.6, 0.9, 1.3\}$ ($12$ replicates each; Figure~\ref{fig:sim}c), \pkg{bestrankGRDA} (\texttt{sparse = "predictors"}) achieved $100\%$ exact rank recovery at every amplitude, held-out signal $R^2 = 0.978, 0.991, 0.995$, and predictor selection $F_1 = 0.964, 0.980, 0.993$ in $0.18$--$0.21\,\mathrm{s}$. By contrast, oracle-rank \pkg{mixOmics::spls} supplied with the true $k = 3$ and true \texttt{keepX = c(4, 4, 4)} achieved $R^2 = 0.823, 0.852, 0.865$, while dense \pkg{bestrankGRDA} ($R^2 = 0.442$--$0.473$) and 5-fold CV \pkg{pls::plsr} ($R^2 = 0.370$--$0.400$, $\hat{k} = 5.7$--$6.0$) deteriorated sharply under $q > n$ collinearity.
+
+\subsection{Community Ecology and Arctic Soil Microbiome Applications}
+
+We evaluated \pkg{bestrankGRDA} on three benchmark ecological and microbiome datasets spanning abundance counts, large-scale binary occurrence surveys, and sparse 16S amplicon tables (Table~\ref{tab:ecology} and Figure~\ref{fig:ecology}).
+
+\begin{table}[htbp]
+\centering
+\caption{Real community ecology and soil microbiome benchmarks comparing \pkg{bestrankGRDA} with \pkg{gllvm} and \pkg{vegan}. For fair speed benchmarking on \texttt{fungi}, \pkg{gllvm} was run with \texttt{method = "EVA"}, \texttt{optim.method = "L-BFGS-B"}, \texttt{sd.errors = FALSE}, and a single fixed rank $k = 3$.}
+\label{tab:ecology}
+\vspace{0.3em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Dataset & Method & $\hat{k}$ & Time (s) & Primary Metric & Secondary Metric \\
+\midrule
+\texttt{vegan::mite} ($70\times 35$)
+  & \pkg{bestrankGRDA} NB2 (col $\theta_j$) & 4 & \textbf{1.12} & CV LL gain \textbf{+436} & CV $\log_{1p} R^2 = 0.556$ \\
+  & \pkg{bestrankGRDA} NB2 Partial ($W$) & 3 & \textbf{0.86} & 4 PCNMs removed & Clean env.\ triplot \\
+  & \pkg{gllvm} NB2 (RR 1--4 AIC) & 4 & 12.31 & CV LL gain +359 & CV $\log_{1p} R^2 = 0.567$ \\
+  & \pkg{vegan::rda} (Hellinger+anova) & 2 & 0.19 & --- & CV $\log_{1p} R^2 = 0.604$ \\
+\midrule
+\texttt{gllvm::fungi} ($1666\times 166$)
+  & \pkg{bestrankGRDA} Bernoulli-logit & 6 (auto) & \textbf{28.14} & Test AUC \textbf{0.8916} & Log-loss \textbf{0.1722} \\
+  & \pkg{bestrankGRDA} Sparse Gauss.\ RDA & 11 (auto) & $<$0.01 & Test AUC 0.8905 & Log-loss 0.1787 \\
+  & \pkg{gllvm} Binomial (EVA, fixed $k$) & 3 (fixed) & 68.25 & Test AUC 0.8743 & Log-loss 0.1800 \\
+\midrule
+\texttt{microbialdata} ($56\times 985$)
+  & \pkg{bestrankGRDA} NB2 + offset & 4 & 7.60 & CV $\log_{1p} R^2 = 0.585$ & 985 OTUs (\texttt{dgCMatrix}) \\
+  & \pkg{bestrankGRDA} Sparse-OTU NB2 & 6 & 4.97 & \textbf{406} indicator OTUs & 58.8\% taxa pruned \\
+  & \pkg{bestrankGRDA} Sparse Gauss.\ RDA & 3 & $<$0.01 & CV $\log_{1p} R^2 = 0.616$ & Zero densification \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_ecology_microbiome.pdf}
+  \caption{Real ecological and microbiome applications. (a) Oribatid mites (\texttt{vegan::mite}, $70 \times 35$ counts): Partial NB2 GRDA triplot conditioned on 4 spatial PCNM axes ($k = 3, 0.86\,\mathrm{s}$). (b) Wood-decaying fungi (\texttt{gllvm::fungi}, $276{,}556$ binary cells): \pkg{bestrankGRDA} Bernoulli-logit runs $2.4\times$ faster than fixed-rank \pkg{gllvm} while improving both held-out ROC AUC and probability calibration (log-loss). (c) Arctic soil 16S microbiome ($56 \times 985$ sparse OTUs): NB2 GRDA with log library-size offset cleanly separates Arctic regions along soil pH and phosphorus gradients.}
+  \label{fig:ecology}
+\end{figure}
+
+\paragraph{2A. Oribatid mites (\texttt{vegan::mite}, $70 \times 35$ counts).}
+With per-species NB2 dispersion (\texttt{dispersion\_mode = "column"}), \pkg{bestrankGRDA} automatically selects $k = 4$ in $1.12\,\mathrm{s}$---$11.0\times$ faster than fitting ranks $1$--$4$ in \pkg{gllvm} ($12.31\,\mathrm{s}$ even with \texttt{sd.errors = FALSE})---and improves 5-fold cross-validated held-out NB2 log-likelihood gain by $+77$ points ($+436$ vs.\ $+359$). Adding the four leading spatial PCNM eigenvectors (Borcard and Legendre, 2002) as conditioning covariates $W$ removes one spatially confounded axis ($k = 4 \to 3$) in $0.86\,\mathrm{s}$, revealing clear water-content, substrate-density, and microtopography gradients (Figure~\ref{fig:ecology}a).
+
+\paragraph{2B. Wood-decaying fungi (\texttt{gllvm::fungi}, $1{,}666 \times 166$ binary = $276{,}556$ cells).}
+Using the $13$ environmental, climatic, and regional predictors of Abrego et al.\ (2017) on an $80\%/20\%$ train--test split, \pkg{bestrankGRDA} Bernoulli-logit selects $k = 6$ in $28.14\,\mathrm{s}$ and confirms all $6$ canonical axes on the held-out $333$ logs via \texttt{validate\_axes()} ($p < 10^{-53}$ for every axis). Even when restricted to a single fixed rank $k = 3$ using its fast EVA/L-BFGS-B solver without Hessian standard errors, \pkg{gllvm} requires $68.25\,\mathrm{s}$ ($2.4\times$ slower) and attains lower held-out ROC AUC ($0.8743$ vs.\ $0.8916$) and worse probability calibration (log-loss $0.1800$ vs.\ $0.1722$; Figure~\ref{fig:ecology}b).
+
+\paragraph{2C. Arctic soil 16S microbiome (\texttt{gllvm::microbialdata}, $56 \times 985$ sparse OTUs).}
+Passing the sparse \texttt{Matrix::dgCMatrix} table ($63.4\%$ zeros) with a log library-size offset and species-specific $\theta_j$, \pkg{bestrankGRDA} selects $k = 4$ in $7.60\,\mathrm{s}$ (5-fold CV $\log(1+y)$ $R^2 = 0.585$) and separates the three Arctic regions cleanly along soil pH and phosphorus gradients (Figure~\ref{fig:ecology}c). Enabling \texttt{sparse = "responses"} isolates $406$ active indicator OTUs (pruning $58.8\%$ of taxa automatically) in $4.97\,\mathrm{s}$.
+
+\subsection{Multi-Omics Genomics Benchmarks}
+
+We tested high-dimensional multi-omics integration on two datasets from \pkg{mixOmics} (Rohart et al., 2017): TCGA breast cancer ($n_{\mathrm{train}} = 150$, independent $n_{\mathrm{test}} = 70$, $q = 184$ miRNAs $> n$ predicting $p = 200$ mRNAs across Basal, Her2, and LumA subtypes) and rat liver toxicity ($n = 64$, $p = 3{,}116$ hepatic transcripts predicted from $q = 10$ clinical chemistry biomarkers). Results appear in Table~\ref{tab:omics} and Figure~\ref{fig:omics}a--b.
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-omics genomics benchmarks on TCGA breast cancer ($q = 184$ miRNAs $> n = 150 \to p = 200$ mRNAs, $70$ independent test patients) and rat liver toxicity ($64 \times 3{,}116$ genes $\leftarrow 10$ clinical biomarkers).}
+\label{tab:omics}
+\vspace{0.3em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Dataset & Method & $\hat{k}$ & Active $X$ & Held-Out $R^2$ & Subtype 5-NN / Time \\
+\midrule
+\texttt{breast.TCGA} ($q>n$)
+  & \pkg{bestrankGRDA} (\texttt{sparse = "predictors"}) & 6 & 127 & \textbf{0.2485} & 87.1\% / 0.41\,s \\
+  & \pkg{bestrankGRDA} (\texttt{sparse = "both"}) & 6 & 117 & 0.2283 & \textbf{90.0\%} / 0.38\,s \\
+  & \pkg{mixOmics::spls} (fixed $k=6, \text{keepX}=25$) & 6 & 117 & 0.2384 & 87.1\% / 0.05\,s \\
+  & \pkg{pls::plsr} (5-fold CV) & 10 & 184 & 0.2389 & 88.6\% / 0.51\,s \\
+\midrule
+\texttt{liver.toxicity} ($64\times 3116$)
+  & \pkg{bestrankGRDA} Corr.\ RDA (shrunk) & 4 & 10 & 0.2064 (CV) & \textbf{0.01\,s} ($>30\times$ faster) \\
+  & \pkg{bestrankGRDA} Corr.\ RDA (raw) & 4 & 10 & 0.1543 (CV) & 0.01\,s \\
+  & \pkg{pls::plsr} (5-fold CV) & --- & 10 & 0.2314 (CV) & 0.36\,s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_genomics_and_edf.pdf}
+  \caption{Multi-omics genomics and multi-family validation. (a) Independent $70$-patient TCGA breast cancer test set projected onto sparse GRDA miRNA$\to$mRNA canonical axes 1--2, separating Basal, Her2, and LumA tumours without seeing subtype labels. (b) Held-out mRNA $R^2$ and unsupervised 5-NN subtype accuracy across methods. (c) Exact signal rank recovery and mean $R^2$ across $9$ exponential-family GLM-RRR models ($54/54$ exact nulls, $107/108$ exact signals).}
+  \label{fig:omics}
+\end{figure}
+
+On TCGA breast cancer, \pkg{bestrankGRDA} (\texttt{sparse = "predictors", ridge\_c = 0.5}) achieves the highest independent test mRNA $R^2$ ($0.2485$ in $0.41\,\mathrm{s}$), surpassing both fixed-rank \pkg{mixOmics::spls} ($0.2384$) and 10-component \pkg{pls::plsr} ($0.2389$), while \texttt{sparse = "both"} achieves the highest unsupervised 5-NN breast-cancer subtype classification accuracy ($90.0\% = 63/70$ held-out patients; Figure~\ref{fig:omics}a--b). On the $3{,}116$-gene liver toxicity study, Correlation RDA finishes in $0.01\,\mathrm{s}$ ($>30\times$ faster than \pkg{pls::plsr}), and optimal singular-value shrinkage raises 5-fold CV gene-expression $R^2$ by $+33.8\%$ relative to unshrunk RDA ($0.1543 \to 0.2064$).
+
+\subsection{Matrix-Free Sparse \texorpdfstring{\texttt{dgCMatrix}}{dgCMatrix} and Deterministic OpenMP Scaling}
+
+To assess scalability on large single-cell and biodiversity tables, we constructed sparse \texttt{Matrix::dgCMatrix} response matrices ($0.5\%$ nonzero density, $q = 15$ predictors, $r = 4$ conditioning covariates, true rank $k = 3$) from $2{,}000 \times 1{,}000$ ($2\mathrm{M}$ cells) up to $50{,}000 \times 10{,}000$ ($500\mathrm{M}$ cells, $30\,\mathrm{MB}$ sparse vs.\ $4{,}000\,\mathrm{MB}$ dense; Table~\ref{tab:scaling} and Figure~\ref{fig:scaling}a). At every scale, \pkg{bestrankGRDA} recovered exact rank $k = 3$ with zero densification, finishing the $500$-million-cell matrix in $1.04\,\mathrm{s}$ (Partial Covariance RDA) and $1.31\,\mathrm{s}$ (Partial Correlation RDA), and already running $>100\times$ faster than dense \pkg{vegan::rda} at $2\mathrm{M}$ cells ($0.01\,\mathrm{s}$ vs.\ $1.49\,\mathrm{s}$).
+
+Finally, benchmarking $400 \times 150$ non-Gaussian EDF fits across $1, 2, 4, 8$ OpenMP threads (Figure~\ref{fig:scaling}b) yielded deterministic speedups of $4.29\times$ on NB2-log ($22.39\,\mathrm{s} \to 5.22\,\mathrm{s}$), $4.11\times$ on Poisson-log ($24.34\,\mathrm{s} \to 5.92\,\mathrm{s}$), and $4.05\times$ on Bernoulli-logit ($10.32\,\mathrm{s} \to 2.55\,\mathrm{s}$), recovering the exact rank $k = 3$ identically at every thread count.
+
+\begin{table}[htbp]
+\centering
+\caption{Matrix-free sparse \texttt{Matrix::dgCMatrix} Partial RDA scaling ($0.5\%$ nonzeros, $q = 15, r = 4$, true $k = 3$, zero densification).}
+\label{tab:scaling}
+\vspace{0.3em}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Shape ($n \times p$) & Cells & Sparse RAM & Dense RAM & Cov.\ RDA ($\hat{k}$ / s) & Corr.\ RDA ($\hat{k}$ / s) & \pkg{vegan} dense (s) \\
+\midrule
+$2{,}000 \times 1{,}000$   &   2M &  0.13\,MB &    16\,MB & 3 / $<$0.01 & 3 / 0.01 & 1.49 \\
+$10{,}000 \times 2{,}000$  &  20M &  1.21\,MB &   160\,MB & 3 / 0.19    & 3 / 0.06 & --- \\
+$25{,}000 \times 5{,}000$  & 125M &  7.50\,MB & 1{,}000\,MB & 3 / 0.33  & 3 / 0.44 & --- \\
+$50{,}000 \times 10{,}000$ & 500M & 30.0\,MB  & 4{,}000\,MB & \textbf{3 / 1.04} & \textbf{3 / 1.31} & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig4_sparse_and_openmp_scaling.pdf}
+  \caption{Computational scalability. (a) Matrix-free sparse \texttt{dgCMatrix} Partial Covariance and Correlation RDA scaling up to $50{,}000 \times 10{,}000$ ($500\mathrm{M}$ cells, $30\,\mathrm{MB}$ vs.\ $4\,\mathrm{GB}$ dense) in $1.04$--$1.31\,\mathrm{s}$. (b) Bit-for-bit deterministic OpenMP speedups ($4.05\times$--$4.29\times$ at $8$ threads) across Poisson, NB2, and Bernoulli GRDA.}
+  \label{fig:scaling}
+\end{figure}

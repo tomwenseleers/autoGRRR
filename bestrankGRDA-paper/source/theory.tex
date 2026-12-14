@@ -1,0 +1,99 @@
+\section{Random-Matrix Calibration and Automatic Rank Recovery}
+\label{sec:theory}
+
+\subsection{Projected White-Wishart Reduction in Gaussian RDA}
+
+Unlike unsupervised matrix factorisation—where noise singular values scale with $\sqrt{n} + \sqrt{p}$—constrained redundancy analysis projects the response matrix onto the $q_{\mathrm{eff}}$-dimensional subspace spanned by $\widetilde{X} = P_Z^\perp X$. This projection alters the random-matrix geometry fundamentally and creates a pure-noise orthogonal complement that provides an exact, independent estimate of the error variance.
+
+\begin{proposition}[Projected White-Wishart Reduction and Orthogonal Variance]
+\label{prop:wishart}
+Suppose $Y = \mathbf{1}_n \alpha^\top + W \Gamma^\top + X B + E$ with $E_{ij} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0, \sigma^2)$ and full observation $\Omega = \{1,\dots,n\}\times\{1,\dots,p\}$. Define the projected matrix $M = Q_X^\top Y \in \R^{q_{\mathrm{eff}} \times p}$ and the orthogonal residual $R_\perp = (I_n - Q_Z Q_Z^\top - Q_X Q_X^\top) Y$. Then:
+\begin{enumerate}
+  \item $P_Z^\perp Y = Q_X M + R_\perp$ with $Q_X^\top R_\perp = 0$, and the constrained least-squares fit of rank $k$ has exact deviance reduction $\Delta_k = \sigma^{-2}\sum_{d=1}^k \sigma_d(M)^2$, where $\sigma_1(M) \ge \dots \ge \sigma_m(M)$ ($m = \min(q_{\mathrm{eff}}, p)$) are the singular values of $M$.
+  \item Under the null $B = 0$, $M = Q_X^\top E$ has i.i.d.\ $\mathcal{N}(0, \sigma^2)$ entries of size $q_{\mathrm{eff}} \times p$ and is stochastically independent of $R_\perp$.
+  \item Whenever $n_{\mathrm{res}} = n - r_0 - q_{\mathrm{eff}} > 0$,
+  \begin{equation}
+    \hat{\sigma}^2 = \frac{\|R_\perp\|_F^2}{n_{\mathrm{res}} p}
+    = \frac{\|P_Z^\perp Y\|_F^2 - \|M\|_F^2}{n_{\mathrm{res}} p}
+    \label{eq:sigma_hat}
+  \end{equation}
+  is an exact unbiased estimator of $\sigma^2$ satisfying $n_{\mathrm{res}} p\,\hat{\sigma}^2 / \sigma^2 \sim \chi^2_{n_{\mathrm{res}} p}$ independently of $M$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Because $Q_Z^\top Q_X = 0$ and both matrices have orthonormal columns, $I_n = Q_Z Q_Z^\top + Q_X Q_X^\top + P_\perp$ is an orthogonal decomposition of $\R^n$ with $\rank(P_\perp) = n - r_0 - q_{\mathrm{eff}} = n_{\mathrm{res}}$. By rotational invariance of spherical Gaussian arrays, $Q_X^\top E \in \R^{q_{\mathrm{eff}}\times p}$ and $U_\perp^\top E \in \R^{n_{\mathrm{res}}\times p}$ (for any orthonormal basis $U_\perp$ of $\operatorname{col}(P_\perp)$) are independent arrays of i.i.d.\ $\mathcal{N}(0, \sigma^2)$ entries. Since $P_\perp(\mathbf{1}_n\alpha^\top + W\Gamma^\top + XB) = 0$, $\|R_\perp\|_F^2 = \|U_\perp^\top E\|_F^2 \sim \sigma^2 \chi^2_{n_{\mathrm{res}} p}$ regardless of $B$, yielding \eqref{eq:sigma_hat} via Pythagoras' theorem $\|P_Z^\perp Y\|_F^2 = \|M\|_F^2 + \|R_\perp\|_F^2$. Finally, for any rank-$k$ matrix $\widehat{M}_k$ in $\R^{q_{\mathrm{eff}}\times p}$, $\|P_Z^\perp Y - Q_X \widehat{M}_k\|_F^2 = \|M - \widehat{M}_k\|_F^2 + \|R_\perp\|_F^2$, whose minimiser is the truncated SVD of $M$ by the Eckart--Young--Mirsky theorem.
+\end{proof}
+
+When $n_{\mathrm{res}} = 0$ (which occurs when $q_{\mathrm{eff}} = n - r_0$), $\hat{\sigma}$ falls back smoothly to the Gavish--Donoho median singular-value estimator $\hat{\sigma}_{\mathrm{med}} = \sigma_{\mathrm{med}}(M) / \sqrt{\max(q_{\mathrm{eff}}, p)\,\mu_{\mathrm{MP}}(\beta)}$ (Gavish and Donoho, 2014). Notice that \eqref{eq:sigma_hat} requires only $\|P_Z^\perp Y\|_F^2$ and $\|M\|_F^2$, never materialising the $n \times p$ matrix $R_\perp$—a property we exploit in Section~\ref{sec:algorithm} for matrix-free sparse RDA.
+
+\subsection{Separate Criteria for Prediction Risk and Axis Detection}
+
+Choosing the canonical rank for minimal out-of-sample prediction error is statistically distinct from testing which axes represent genuine non-null effects. Weak axes slightly above the Marchenko--Pastur bulk edge $d_{\mathrm{edge}} = \sigma(\sqrt{q_{\mathrm{eff}}} + \sqrt{p})$ can be statistically detectable yet increase mean-squared prediction error if left unshrunk, whereas strong axes require only classical Mallows $C_p$ degrees-of-freedom penalisation. \pkg{bestrankGRDA} therefore separates the two objectives cleanly.
+
+Let $(a_c, a_v)$ denote the effective predictor and response dimensions on axis $d$ (with $a_c = q_{\mathrm{eff}}$ and $a_v = p$ in dense Gaussian RDA, and Fisher participation ratios in general EDFs below), let $L = \max(a_c, a_v)$, $\beta = \min(a_c, a_v) / L \in (0, 1]$, and let $C_{\mathrm{code}, d}$ denote the Kraft support-encoding length of any $\ell_0$-sparse factors. Define the dimensionless signal-to-bulk ratio $\rho_d = \Delta_d / (\sqrt{a_c} + \sqrt{a_v})^2$, where $\Delta_d$ is the axis scaled deviance reduction.
+
+\paragraph{Prediction-risk criterion (\texttt{ic = "prediction"}).}
+Let
+\[
+  \omega(\beta) = \sqrt{2(\beta + 1) + \frac{8\beta}{(\beta + 1) + \sqrt{\beta^2 + 14\beta + 1}}}
+\]
+be the asymptotic Frobenius-optimal singular-value hard-thresholding coefficient of Gavish and Donoho (2014) (with known noise scale $\sigma$). We define the adaptive prediction penalty
+\begin{equation}
+  Q_{\mathrm{pred}, d} = \bigl(a_c + a_v\bigr)\,\tau_{\mathrm{pred}}(\rho_d, \beta) + 2 C_{\mathrm{code}, d},
+  \label{eq:qpred}
+\end{equation}
+where $\tau_{\mathrm{pred}}(\rho, \beta)$ equals $\omega(\beta)^2 L / (a_c + a_v)$ at the hard-thresholding boundary $\rho = \omega(\beta)^2 L / (\sqrt{a_c} + \sqrt{a_v})^2$ and decreases smoothly towards the Mallows $C_p$ asymptote $2$ as $\rho \to \infty$.
+
+\begin{theorem}[Exact Gavish--Donoho and Bunea--She--Wegkamp Equivalence]
+\label{thm:gd}
+In dense Gaussian RDA (including partial and correlation RDA), minimising the penalised deviance $\mathcal{Q}_{\mathrm{pred}}$ with $\hat{\sigma}$ from \eqref{eq:sigma_hat} retains the exact set of canonical axes satisfying
+\begin{equation}
+  \sigma_d(M) > \hat{\sigma}\, \omega(\beta)\sqrt{\max(q_{\mathrm{eff}}, p)},
+  \label{eq:gd_thresh}
+\end{equation}
+recovering algebraically both the optimal asymptotic hard threshold of Gavish and Donoho (2014) on $M = Q_X^\top Y$ and the nuclear-penalised reduced-rank estimator of Bunea, She, and Wegkamp (2011) without cross-validation. Moreover, replacing each retained singular value $\sigma_d$ by the Gavish--Donoho optimal Frobenius shrinkage weight $\hat{\sigma}_d^* = \hat{\sigma}\sqrt{L}\,\eta^*(\sigma_d / (\hat{\sigma}\sqrt{L}); \beta)$ strictly dominates unshrunk rank-$k$ prediction in asymptotic mean squared error for every positive signal strength.
+\end{theorem}
+
+\paragraph{Axis-detection criterion (\texttt{ic = "support"}) and Bidiagonal Wishart Calibration.}
+When the scientific goal is detecting true canonical axes while bounding the null false-positive rate $\Prob(\hat{k} > 0 \mid B = 0) \le \alpha$, \pkg{bestrankGRDA} provides two calibrated thresholds:
+\begin{enumerate}
+  \item \emph{Analytic projected Marchenko--Pastur bound} (\texttt{null\_draws = 0}):
+  $Q_{\mathrm{sup}, d}^{\mathrm{an}} = \bigl(\sqrt{a_c} + \sqrt{a_v} + z_{1-\alpha}/\sqrt{2}\bigr)^2 + 2 C_{\mathrm{code}, d}$,
+  derived from the Gaussian concentration inequality for the operator norm $\sigma_1(E_M)$ of a $q_{\mathrm{eff}} \times p$ standard Gaussian matrix (Davidson and Szarek, 2001).
+  \item \emph{Exact finite-sample Edelman--Dumitriu bidiagonal Wishart calibration} (\texttt{null\_draws} $= B > 0$): by Theorem~3.1 of Dumitriu and Edelman (2002), the singular values of a $q_{\mathrm{eff}} \times p$ i.i.d.\ standard Gaussian matrix follow the exact same joint distribution as the singular values of the $m \times m$ bidiagonal matrix ($m = \min(q_{\mathrm{eff}}, p)$, $L = \max(q_{\mathrm{eff}}, p)$)
+  \[
+    \mathcal{B} = \begin{pmatrix}
+      \chi_{L} & \chi_{m-1} & & \\
+      & \chi_{L-1} & \ddots & \\
+      & & \ddots & \chi_{1} \\
+      & & & \chi_{L-m+1}
+    \end{pmatrix}
+  \]
+  with mutually independent $\chi$-distributed entries. Simulating $B$ independent draws of $\sigma_1(\mathcal{B})^2$ (scaled by an independent $\chi^2_{n_{\mathrm{res}} p}/(n_{\mathrm{res}} p)$ variance-estimation factor when $\sigma^2$ is estimated) yields the exact finite-sample $(1-\alpha)$-quantile $q_{1-\alpha}^{\mathrm{Wish}}(q_{\mathrm{eff}}, p, n_{\mathrm{res}} p)$.
+\end{enumerate}
+
+\begin{theorem}[Finite-Sample Null Overestimation Control]
+\label{thm:wishart}
+Under the Gaussian null $B = 0$ with $n_{\mathrm{res}} > 0$, the bidiagonal Wishart threshold $Q_{\mathrm{sup}}^{\mathrm{Wish}} = q_{1-\alpha}^{\mathrm{Wish}}(q_{\mathrm{eff}}, p, n_{\mathrm{res}} p)$ satisfies $\Prob(\hat{k} > 0 \mid B = 0) \le \alpha + O(B^{-1/2})$ uniformly across all finite dimensions $(n, p, q_{\mathrm{eff}}, r_0)$, with per-draw cost $O(\min(q_{\mathrm{eff}}, p)\log(1/\epsilon))$ independent of $n$.
+\end{theorem}
+
+\subsection{Kraft-Coded \texorpdfstring{$q > n$}{q > n} Sparsity and Fisher Participation Ratios}
+
+\paragraph{High-dimensional $q > n$ sparse GRDA.}
+When $q > n$ (or when identifying sparse predictor subsets or indicator species), dense $Q_X$ projection is rank-deficient or non-sparse. Working directly in standardised predictor coordinates $X_{\mathrm{std}}$, selecting $s_c \le q$ active predictors and $s_v \le p$ active responses on axis $d$ adds the exact combinatorial Kraft code length
+\begin{equation}
+  C_{\mathrm{code}, d} = \mathbb{I}_{\text{sparse } C}\!\left\{\log q + \log\binom{q}{s_c}\right\}
+  + \mathbb{I}_{\text{sparse } V}\!\left\{\log p + \log\binom{p}{s_v}\right\},
+  \label{eq:kraft}
+\end{equation}
+paired with exact $\ell_0$ coordinate thresholding inside the C++17 cyclic solver (retaining a coefficient only when its scaled deviance reduction exceeds the per-entry price $\log(q)\log\log|\Omega|$ or $\log(p)\log\log|\Omega|$). Because $\log\binom{q}{s_c} \approx s_c \log(e q / s_c)$, \eqref{eq:kraft} matches the minimax sparse reduced-rank risk rate $O(s_c \log(q/s_c) + s_v \log(p/s_v))$ (She and Chen, 2017) automatically across all signal strengths.
+
+\paragraph{Non-Gaussian Fisher participation ratios and missing data.}
+For general exponential dispersion families and missing response cells ($w_{ij} = 0$ on \texttt{NA}), local Fisher information weights $W_{ij} = w_{ij} h'(\eta_{ij})^2 / \{\phi_j V(\mu_{ij})\}$ vary dramatically across samples and rare species. For each candidate axis $d$, we replace raw support counts with signal-weighted Fisher participation ratios
+\[
+  a_{v, d} = \frac{\bigl(\sum_{j=1}^p \bar{W}_{\cdot j}\, v_{jd}^2\bigr)^2}{\sum_{j=1}^p \bigl(\bar{W}_{\cdot j}\, v_{jd}^2\bigr)^2},
+  \qquad
+  a_{c, d} = \min\!\left(s_{c, d},\; q_{\mathrm{eff}},\; \frac{(\sum_i \bar{W}_{i\cdot} f_{id}^2)^2}{\sum_i (\bar{W}_{i\cdot} f_{id}^2)^2}\right),
+\]
+where $\bar{W}_{\cdot j} = \sum_i W_{ij}$ and $\bar{W}_{i\cdot} = \sum_j W_{ij}$. Under homoscedastic complete Gaussian data with dense factors, $a_{v,d}$ and $a_{c,d}$ reduce cleanly to $(p, q_{\mathrm{eff}})$; under sparse counts, extreme presence--absence prevalence, or block missingness, they automatically down-weight near-zero-information species and unobserved cells so the penalty remains tightly calibrated.

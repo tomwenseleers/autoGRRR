@@ -1,0 +1,198 @@
+---
+title: "Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`bestrankGRDA` brings classical redundancy analysis (RDA), partial and correlation RDA, high-dimensional sparse reduced-rank regression ($q > n$), and generalised exponential-family constrained ordination (GLM-RRR) into one unified interface with automatic canonical-rank recovery. Below are six practical workflows spanning community ecology, soil microbiomes, evolutionary biology, multi-omics genomics, and biostatistics.
+
+---
+
+## 1. Community Ecology: Partial Negative-Binomial GRDA with Spatial Conditioning
+
+In community ecology, species abundance counts are strongly overdispersed with species-specific mean–variance relationships, and sites are often spatially structured. Classical RDA on Hellinger- or $\log(1+y)$-transformed abundances conflates mean and variance and relies on slow permutation tests to choose the number of canonical axes.
+
+With `bestrankGRDA()`, we fit an exact Negative-Binomial (NB2) log-link GRDA with per-species dispersion $\theta_j$ (`dispersion_mode = "column"`), while conditioning out broad-scale spatial eigenvectors `W` (PCNM axes):
+
+```{r eco-mite, eval = FALSE}
+library(bestrankGRDA)
+data(mite, mite.env, mite.pcnm, package = "vegan")
+
+Y <- as.matrix(mite)  # 70 sites x 35 Oribatid mite species counts
+X <- model.matrix(~ SubsDens + WatrCont + Substrate + Shrub + Topo - 1, data = mite.env)
+W <- as.matrix(mite.pcnm[, 1:4])  # condition out broad-scale spatial structure
+
+# Unconditioned NB2 GRDA (auto-selects k = 4 in ~1.1 s)
+fit_uncond <- bestrankGRDA(Y, X, family = grda_nb(), dispersion_mode = "column")
+
+# Partial NB2 GRDA conditioning on spatial PCNM axes (auto-selects k = 3 in ~0.86 s)
+fit_partial <- bestrankGRDA(Y, X, W = W, family = grda_nb(), dispersion_mode = "column")
+summary(fit_partial)
+
+# Canonical site scores F = X C, species loadings V, and estimated species dispersions theta_j
+head(fit_partial$F)
+head(fit_partial$V)
+summary(fit_partial$theta_vec)
+```
+
+![Oribatid mites partial NB2 triplot, wood-decaying fungi binary ordination, and Arctic soil 16S microbiome](figures/fig2_ecology_microbiome.png)
+
+Conditioning on the four broad-scale spatial PCNM eigenvectors removes one spatially confounded axis ($k = 4 \to 3$), cleanly isolating substrate water content, bulk density, and hummock microtopography gradients.
+
+---
+
+## 2. Species Distribution Modelling: Large-Scale Binary Presence–Absence GRDA
+
+Presence–absence surveys often span thousands of sites and hundreds of species. Using `family = binomial("logit")`, `bestrankGRDA()` fits logistic constrained ordination directly via compiled OpenMP C++17 cyclic scoring and validates every recovered axis on an independent test split using `validate_axes()`:
+
+```{r eco-fungi, eval = FALSE}
+library(bestrankGRDA)
+data(fungi, package = "gllvm")
+
+Y <- ifelse(as.matrix(fungi$Y) > 0, 1, 0)
+Y <- Y[, colSums(Y) >= 10]  # 1,666 logs x 166 fungal species (276,556 cells)
+X_df <- fungi$X[, c("DBH.CM", "AVERDP", "CONNECT10", "TEMPR", "PRECIP", "log.AREA", "REGION")]
+ok <- complete.cases(X_df)
+Y <- Y[ok, ]
+X <- model.matrix(~ DBH.CM + AVERDP + CONNECT10 + TEMPR + PRECIP + log.AREA + factor(REGION) - 1,
+                  data = X_df[ok, ])
+
+set.seed(1)
+tr <- sample.int(nrow(Y), round(0.8 * nrow(Y)))
+te <- setdiff(seq_len(nrow(Y)), tr)
+
+fit_bin <- bestrankGRDA(Y[tr, ], X[tr, ], family = binomial("logit"),
+                        ic = "prediction", max_rank = 6L)
+
+# Out-of-sample occurrence probabilities and independent split-sample axis confirmation
+prob_te <- predict(fit_bin, newdata = X[te, ], type = "response")
+validate_axes(fit_bin, Y[te, ], X[te, ])
+```
+
+On the 333 held-out logs, `validate_axes()` confirms all 6 recovered canonical axes ($p < 10^{-53}$) while achieving higher ROC AUC (`0.8916`) and lower log-loss (`0.1722`) than fixed-rank `gllvm` (`0.8743`, `0.1800`) in less than half the runtime.
+
+---
+
+## 3. Soil & Gut Microbiomes: Sparse `dgCMatrix` 16S Counts with Library-Size Offsets
+
+Amplicon (16S/ITS) and metagenomic count tables are typically sparse (`60%–95%` zeros), heavily overdispersed, and vary dramatically in sequencing depth across samples. `bestrankGRDA()` accepts `Matrix::dgCMatrix` directly, accounts for sequencing depth through a log library-size `offset`, estimates per-taxon dispersion $\theta_j$, and optionally selects indicator taxa via `sparse = "responses"`:
+
+```{r eco-microbiome, eval = FALSE}
+library(bestrankGRDA)
+library(Matrix)
+data(microbialdata, package = "gllvm")
+
+Y_raw <- as.matrix(microbialdata$Y)
+Y_sp <- Matrix(Y_raw[, colSums(Y_raw > 0) >= 5], sparse = TRUE)  # 56 sites x 985 sparse OTUs
+X_soil <- model.matrix(~ pH + SOM + Phosp + Soiltype + Region - 1, data = microbialdata$X)
+lib_offset <- matrix(log(rowSums(Y_sp) / median(rowSums(Y_sp))), nrow(Y_sp), ncol(Y_sp))
+
+# Dense-loading NB2 ordination with library-size offset
+fit_mic <- bestrankGRDA(Y_sp, X_soil, family = grda_nb(),
+                        offset = lib_offset, dispersion_mode = "column")
+
+# Indicator-OTU selection (prunes ~59% of uninformative taxa automatically)
+fit_mic_sparse <- bestrankGRDA(Y_sp, X_soil, family = grda_nb(),
+                               offset = lib_offset, dispersion_mode = "column",
+                               sparse = "responses")
+sum(rowSums(abs(fit_mic_sparse$V)) > 0)  # active indicator OTUs
+```
+
+---
+
+## 4. Multi-Omics Bioinformatics: High-Dimensional $q > n$ Sparse & Bi-Sparse GRDA
+
+When integrating regulatory layers such as miRNA expression ($q = 184$) predicting downstream mRNA transcription ($p = 200$) across $n = 150$ breast-cancer tumours, $q > n$ makes classical unpenalised RDA degenerate (ordinary least squares interpolates the training matrix with zero residual).
+
+Setting `sparse = "predictors"` (or `sparse = "both"` for supervised biclustering of co-regulated miRNA–mRNA modules) switches to Kraft-coded entrywise $\ell_0$ support selection with scale-invariant ridge stabilisation (`ridge_c`), automatically selecting both the canonical rank and the active regulatory features:
+
+```{r omics-tcga, eval = FALSE}
+library(bestrankGRDA)
+data(breast.TCGA, package = "mixOmics")
+
+X_tr <- as.matrix(breast.TCGA$data.train$mirna)  # 150 patients x 184 miRNAs (q > n)
+Y_tr <- as.matrix(breast.TCGA$data.train$mrna)   # 150 patients x 200 mRNAs
+X_te <- as.matrix(breast.TCGA$data.test$mirna)   # 70 independent test patients
+Y_te <- as.matrix(breast.TCGA$data.test$mrna)
+
+# Sparse predictor selection (highest held-out mRNA R^2 = 0.2485 in 0.41 s)
+fit_sp <- bestrankGRDA(Y_tr, X_tr, sparse = "predictors", ridge_c = 0.5, max_rank = 6L)
+
+# Bi-sparse supervised biclustering (highest unsupervised subtype 5-NN = 90.0% in 0.38 s)
+fit_bi <- bestrankGRDA(Y_tr, X_tr, sparse = "both", ridge_c = 0.5, max_rank = 6L)
+
+pred_mrna <- predict(fit_sp, newdata = X_te)
+validate_axes(fit_sp, Y_te, X_te)
+```
+
+![TCGA breast cancer independent test projection, held-out mRNA R^2, and 9-family simulation grid](figures/fig3_genomics_and_edf.png)
+
+---
+
+## 5. Evolutionary Biology & Morphometrics: Correlation RDA with Phylogenetic Conditioning
+
+In evolutionary biology, phenotypic traits (body mass, wing shape, physiological rates, gene expression) are measured on incommensurable units, and species or populations share phylogenetic history. Setting `scale_Y = TRUE` performs **Correlation RDA** (standardising each response trait to unit variance) while `W` conditions out phylogenetic eigenvectors (or family/population covariates), and `predict(..., shrink = TRUE)` applies optimal Gavish–Donoho singular-value shrinkage:
+
+```{r evo-morpho, eval = TRUE}
+library(bestrankGRDA)
+set.seed(42)
+
+# 90 populations, 30 traits on widely differing scales, 8 ecological predictors, 3 phylo axes
+n <- 90; p <- 30; q <- 8; r <- 3
+W_phylo <- matrix(rnorm(n * r), n, r)
+X_eco   <- matrix(rnorm(n * q), n, q)
+C_true  <- qr.Q(qr(matrix(rnorm(q * 2), q, 2)))
+V_true  <- qr.Q(qr(matrix(rnorm(p * 2), p, 2)))
+scales  <- exp(runif(p, -2, 2))  # 50-fold range in trait measurement scales
+
+Y_std   <- W_phylo %*% matrix(rnorm(r * p, sd = 0.6), r, p) +
+           scale(X_eco %*% C_true) %*% diag(c(1.8, 1.3)) %*% t(V_true * sqrt(p)) +
+           matrix(rnorm(n * p), n, p)
+Y_trait <- sweep(Y_std, 2, scales, "*")
+
+# Partial Correlation RDA with finite-sample bidiagonal Wishart calibration
+fit_evo <- bestrankGRDA(Y_trait, X_eco, W = W_phylo, scale_Y = TRUE,
+                        ic = "support", null_draws = 199L)
+fit_evo
+
+# Freedman-Lane partial permutation test (conditioning on phylogenetic axes W)
+permute_axes(fit_evo, Y_trait, X_eco, W = W_phylo, permutations = 199L, seed = 42)
+```
+
+---
+
+## 6. Biostatistical Multivariate GLMs with Missing Responses & Matrix-Free Sparse Scaling
+
+Real clinical and ecological tables frequently have missing response measurements (`NA`) and/or massive sparse `Matrix::dgCMatrix` dimensions.
+
+- **Missing response entries (`NA`)**: `bestrankGRDA()` sets observation weight $w_{ij} = 0$ on missing cells automatically (no ad-hoc imputation), computes Fisher participation ratios over observed cells only, and returns completed predictions via `fit$mu`.
+- **Matrix-free sparse `dgCMatrix` RDA**: When `Y` (and optionally `X`) is a `Matrix::dgCMatrix` under `family = gaussian()` without sparsity/nonnegativity constraints, `bestrankGRDA()` executes the entire Partial Covariance or Correlation RDA, unbiased residual variance estimation, and `permute_axes()` **without ever densifying `Y`**, scaling to `50,000 × 10,000` (500 million cells) in ~1 second.
+
+```{r sparse-and-na, eval = TRUE}
+library(bestrankGRDA)
+library(Matrix)
+set.seed(7)
+
+# (A) Binomial GLM-RRR with 15% missing response cells
+n <- 100; p <- 25; q <- 6
+X <- matrix(rnorm(n * q), n, q)
+eta <- (X %*% matrix(rnorm(q * 2), q, 2)) %*% t(matrix(rnorm(p * 2, sd = 0.6), p, 2))
+Y_bin <- matrix(rbinom(n * p, 10, plogis(eta)) / 10, n, p)
+Y_bin[sample.int(length(Y_bin), round(0.15 * length(Y_bin)))] <- NA
+fit_na <- glm_rrr(Y_bin, X, family = binomial("logit"), trials = 10L)
+cat("Recovered rank with 15% NA:", fit_na$k, "\n")
+
+# (B) Matrix-free sparse Partial Correlation RDA (zero densification)
+Y_sp <- rsparsematrix(2000, 500, density = 0.01)
+X_sp <- matrix(rnorm(2000 * 10), 2000, 10)
+W_sp <- matrix(rnorm(2000 * 3), 2000, 3)
+fit_sp <- bestrankGRDA(Y_sp, X_sp, W = W_sp, scale_Y = TRUE)
+cat("Matrix-free sparse null rank:", fit_sp$k, "\n")
+```

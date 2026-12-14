@@ -1,0 +1,67 @@
+url: https://tomwenseleers.github.io/bestrankGRDA/
+title: bestrankGRDA
+llm-docs: false
+repo:
+  url:
+    home: https://github.com/tomwenseleers/bestrankGRDA/
+    source: https://github.com/tomwenseleers/bestrankGRDA/blob/main/bestrankGRDA/
+    issue: https://github.com/tomwenseleers/bestrankGRDA/issues
+    user: https://github.com/
+destination: ../docs
+home:
+  title: "bestrankGRDA — Unified Generalised Exponential-Family Redundancy Analysis with Automatic Best Rank Recovery"
+  description: >-
+    Unifying classical and partial Gaussian RDA, correlation RDA, high-dimensional
+    sparse RDA (q > n), exponential-family GLM reduced-rank regression (GLM-RRR),
+    constrained species ordination across count, binary, and overdispersed NB2
+    responses, and sparse/nonnegative constrained factorisation with automatic best
+    rank recovery on both dense and sparse Matrix::dgCMatrix inputs.
+template:
+  bootstrap: 5
+  math-rendering: katex
+  theme: github-dark
+  bslib:
+    bg: "#fcfdfe"
+    fg: "#0f2537"
+    primary: "#00798c"
+    secondary: "#e6eff3"
+    base_font: "system-ui"
+    heading_font: "system-ui"
+    code_font: "Consolas"
+    border-radius: 0.55rem
+    navbar-bg: "#0b1d2e"
+    navbar-dark-color: "#e2f1f6"
+navbar:
+  bg: dark
+  type: dark
+  structure:
+    left: [examples, theory, benchmarks, reference, news]
+    right: [search, github]
+  components:
+    examples:
+      text: Examples
+      href: articles/examples.html
+    theory:
+      text: Theory & Complexity
+      href: articles/theory.html
+    benchmarks:
+      text: Benchmarks
+      href: articles/benchmarks.html
+reference:
+- title: Core Unified GRDA & GLM-RRR Engine
+  desc: Fit classical/partial/correlation RDA, high-dimensional sparse RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank recovery on dense or sparse dgCMatrix inputs.
+  contents:
+  - bestrankGRDA
+  - glm_rrr
+  - grda_nb
+  - predict.bestrankGRDA
+  - coef.bestrankGRDA
+  - print.bestrankGRDA
+  - summary.bestrankGRDA
+- title: Random-Matrix Calibration & Independent Validation
+  desc: Evaluate projected Marchenko-Pastur / Fisher-information penalties, run OpenMP Edelman-Dumitriu bidiagonal Wishart calibration, and test canonical axes by split-sample likelihood ratios or Freedman-Lane permutations.
+  contents:
+  - grda_component_price
+  - grda_wishart_threshold
+  - validate_axes
+  - permute_axes
