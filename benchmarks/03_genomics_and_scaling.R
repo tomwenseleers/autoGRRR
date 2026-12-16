@@ -101,13 +101,17 @@ data(liver.toxicity, package = "mixOmics")
 Y_liv <- as.matrix(liver.toxicity$gene)
 X_liv <- as.matrix(liver.toxicity$clinic)
 
-t0 <- proc.time()[3]
-f_liv_corr <- bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "prediction", ncores = 8L)
-t_liv_corr <- proc.time()[3] - t0
+# Sub-second fits: report the median wall-clock time over 5 repeated calls (timer resolution ~10 ms)
+med_time <- function(expr_fun, reps = 5L) {
+  tt <- numeric(reps); out <- NULL
+  for (i in seq_len(reps)) { t0 <- proc.time()[3]; out <- expr_fun(); tt[i] <- proc.time()[3] - t0 }
+  list(fit = out, time = stats::median(tt))
+}
+mt <- med_time(function() bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "prediction", ncores = 8L))
+f_liv_corr <- mt$fit; t_liv_corr <- mt$time
 
-t0 <- proc.time()[3]
-f_liv_wish <- bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "support", null_draws = 199L, ncores = 8L)
-t_liv_wish <- proc.time()[3] - t0
+mt <- med_time(function() bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "support", null_draws = 199L, ncores = 8L))
+f_liv_wish <- mt$fit; t_liv_wish <- mt$time
 
 # 5-fold CV comparing bestrankGRDA (shrunk & unshrunk) vs pls::plsr (CV)
 folds_l <- sample(rep(1:5, length.out = nrow(Y_liv)))
@@ -170,21 +174,17 @@ for (sz in sp_sizes) {
   mem_sparse_mb <- as.numeric(object.size(Y_sp)) / 1e6
   mem_dense_mb <- 8 * as.double(nn) * pp / 1e6
 
-  t0 <- proc.time()[3]
-  f_cov <- bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = FALSE, ic = "prediction", ncores = 8L)
-  t_cov <- proc.time()[3] - t0
+  mt <- med_time(function() bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = FALSE, ic = "prediction", ncores = 8L))
+  f_cov <- mt$fit; t_cov <- mt$time
 
-  t0 <- proc.time()[3]
-  f_cor <- bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = TRUE, ic = "prediction", ncores = 8L)
-  t_cor <- proc.time()[3] - t0
+  mt <- med_time(function() bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = TRUE, ic = "prediction", ncores = 8L))
+  f_cor <- mt$fit; t_cor <- mt$time
 
   # Compare against dense vegan::rda only on smallest size (2000 x 1000)
   t_dense_vegan <- NA_real_
   if (nn == 2000L) {
     Y_dn <- as.matrix(Y_sp)
-    t0 <- proc.time()[3]
-    vr <- vegan::rda(Y_dn ~ . + Condition(W_big), data = as.data.frame(X_big))
-    t_dense_vegan <- proc.time()[3] - t0
+    t_dense_vegan <- med_time(function() vegan::rda(Y_dn ~ . + Condition(W_big), data = as.data.frame(X_big)), reps = 3L)$time
   }
   sp_rows[[length(sp_rows) + 1L]] <- data.frame(
     shape = paste0(nn, "x", pp), cells_M = as.double(nn) * pp / 1e6,

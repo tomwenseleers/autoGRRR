@@ -12,7 +12,9 @@ bestrankGRDA(
   nonnegative = FALSE,
   sparse = FALSE,
   max_rank = NULL,
-  intercept = TRUE,
+  column_intercept = TRUE,
+  row_intercept = FALSE,
+  intercept = NULL,
   offset = NULL,
   trials = 1,
   dispersion = NULL,
@@ -59,11 +61,21 @@ loadings \code{V}), \code{"both"} / \code{TRUE} (bi-sparse GRDA), or a
 length-2 logical vector \code{c(sparse_C, sparse_V)}.}
 
 \item{max_rank}{Positive integer search ceiling. Defaults to
-\code{min(q_eff, p)} on the spectral path and \code{min(15L, q_eff, p)} on
-the general path.}
+\code{min(q_eff, p_eff)} on the spectral path and
+\code{min(15L, q_eff, p_eff)} on the general path.}
 
-\item{intercept}{Logical; include response-specific intercepts \eqn{\alpha_j}
-(default \code{TRUE}).}
+\item{column_intercept}{Logical; include response-specific (column) intercepts
+\eqn{\alpha_j} (default \code{TRUE}; in Gaussian RDA this corresponds to
+column-centring \code{Y}).}
+
+\item{row_intercept}{Logical; include sample-specific (row) intercepts
+\eqn{\beta_{\mathrm{row}, i}} (default \code{FALSE}). Combine with
+\code{column_intercept = TRUE} and \code{poisson("log")},
+\code{\link{grda_nb}()}, or \code{Gamma("log")} for pseudocount-free
+compositional GRDA or multinomial logistic reduced-rank regression.}
+
+\item{intercept}{Deprecated backward-compatible alias for
+\code{column_intercept}. Leave \code{NULL} to use \code{column_intercept}.}
 
 \item{offset}{Optional scalar or \eqn{n \times p} matrix on the link scale
 (e.g., log library size / sampling effort).}
@@ -134,18 +146,27 @@ Given an \eqn{n \times p} response matrix \code{Y} (dense \code{matrix} or
 sparse \code{Matrix::dgCMatrix}), an \eqn{n \times q} predictor matrix
 \code{X} (supporting \eqn{q > n}), and optional \eqn{n \times r} conditioning
 covariates \code{W}, \code{bestrankGRDA()} models
-\deqn{\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + W \Gamma^\top + (X C) V^\top}
+\deqn{\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + \beta_{\mathrm{row}} \mathbf{1}_p^\top + W \Gamma^\top + (X C) V^\top}
 and selects the canonical rank \eqn{k} (and optional entrywise \eqn{\ell_0}
 predictor/response supports) by minimising Fisher-information penalised
 scaled deviance.
 
+Setting \code{row_intercept = TRUE} together with \code{column_intercept = TRUE}
+and a log link (\code{poisson("log")}, \code{\link{grda_nb}()}, or
+\code{Gamma("log")}) enables exact, pseudocount-free compositional GRDA
+(via Baker's Poisson--Multinomial equivalence under \code{poisson("log")},
+where \eqn{\beta_{\mathrm{row}}} enforces exact row-sum conservation and
+dense loadings \code{V} satisfy the centred log-ratio constraint
+\eqn{\mathbf{1}_p^\top V = 0}), as well as exact reduced-rank multinomial
+logistic discriminant analysis (see \code{\link{grda_multinom}}).
+
 On Gaussian identity models without sparsity, nonnegativity, or missing
 values, \code{bestrankGRDA()} executes a matrix-free spectral projection
 \eqn{M = Q_X^\top Y} that never densifies sparse \code{Matrix::dgCMatrix}
-inputs (including partial RDA with \code{W} and correlation RDA with
-\code{scale_Y = TRUE}) and achieves exact algebraic equivalence to projected
-Gavish--Donoho / Bunea--She--Wegkamp optimal hard thresholding. For general
-exponential families, high-dimensional sparse predictors (\eqn{q > n}),
+inputs (including partial RDA with \code{W}, row intercepts, and correlation
+RDA with \code{scale_Y = TRUE}) and achieves exact algebraic equivalence to
+projected Gavish--Donoho / Bunea--She--Wegkamp optimal hard thresholding. For
+general exponential families, high-dimensional sparse predictors (\eqn{q > n}),
 nonnegative constrained factorisations, per-species overdispersion, and
 missing response cells (\code{NA}), it runs OpenMP-parallelised C++17
 monotone cyclic scoring.

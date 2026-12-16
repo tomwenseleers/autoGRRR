@@ -67,13 +67,15 @@
   q_eff <- sum(keep_x)
   if (q_eff == 0L) stop("Predictor matrix X has zero residual rank after conditioning.")
   Q_X <- sv_x$u[, keep_x, drop = FALSE]
-  T_X <- sweep(sv_x$v[, keep_x, drop = FALSE], 2L, sv_x$d[keep_x], "/")
+  d_X <- sv_x$d[keep_x]
+  V_X <- sv_x$v[, keep_x, drop = FALSE]
+  T_X <- sweep(V_X, 2L, d_X, "/")
 
   list(
     X_raw = X_mat, X_std = Xs, X_perp = X_perp,
     x_center = x_center, x_scale = x_scale,
     W_raw = Wm, Q_W = Q_W, Q_Wc = Q_Wc, r_eff = r_eff, r_raw = r_raw,
-    Q_X = Q_X, T_X = T_X, q = q, q_eff = q_eff,
+    Q_X = Q_X, d_X = d_X, V_X = V_X, T_X = T_X, q = q, q_eff = q_eff,
     n_eff = n - r_eff
   )
 }
@@ -88,11 +90,23 @@
 }
 
 .spectral_grda <- function(Y, des, max_rank, dispersion, ic, alpha, scale_Y,
-                           intercept, null_draws, materialize, ncores) {
+                           column_intercept, row_intercept, ridge_c, null_draws,
+                           materialize, ncores) {
   n <- nrow(Y); p <- ncol(Y)
   thin <- inherits(Y, "sparseMatrix")
   q_eff <- des$q_eff
   r_eff <- des$r_eff
+  p_eff <- if (row_intercept) max(1L, p - 1L) else p
+  use_ridge <- !is.null(ridge_c) && is.finite(ridge_c) && ridge_c > 0
+  if (use_ridge) {
+    lam <- as.numeric(ridge_c) * mean(des$d_X^2)
+    w_r <- des$d_X / sqrt(des$d_X^2 + lam)
+    q_df <- sum(des$d_X^2 / (des$d_X^2 + lam))
+  } else {
+    lam <- 0
+    w_r <- rep(1, q_eff)
+    q_df <- as.numeric(q_eff)
+  }
 
   # 1. Matrix-free nuisance projection N_W = Q_W' Y (r_eff x p) and column SSQ
   N_W <- if (r_eff > 0L) .crossprod_Y(des$Q_W, Y) else matrix(0, 0L, p)
@@ -116,25 +130,37 @@
     inv_y <- rep(1, p)
   }
 
-  # 2. Matrix-free constrained projection M = Q_X' Y * diag(inv_y)  (q_eff x p!)
+  # 2. Matrix-free constrained projection M = diag(w_r) Q_X' Y diag(inv_y) (q_eff x p!)
   M <- .crossprod_Y(des$Q_X, Y)
   if (scale_Y) M <- sweep(M, 2L, inv_y, "*")
+  if (use_ridge) M <- sweep(M, 1L, w_r, "*")
 
   # Total residual SSQ after conditioning [1, W] (on scaled Y scale)
   ssq_null <- sum(col_ssq_res0 * (inv_y^2))
+
+  # Optional matrix-free row intercept projection (double-centring on Y)
+  if (row_intercept) {
+    r_mean <- if (thin) as.numeric(Matrix::rowSums(Y)) / p else rowMeans(Y)
+    beta_row <- if (r_eff > 0L) r_mean - as.numeric(des$Q_W %*% crossprod(des$Q_W, r_mean)) else r_mean
+    ssq_null <- max(0, ssq_null - p * sum(beta_row^2))
+    M <- M - rowMeans(M)
+  } else {
+    beta_row <- rep(0, n)
+  }
+
   ssq_constrained <- sum(M * M)
   ssq_orth <- max(0, ssq_null - ssq_constrained)
 
-  # 3. Exact unbiased dispersion estimate from orthogonal complement (I - P_W - P_X) Y
-  df_orth <- (n - r_eff - q_eff) * p
+  # 3. Exact unbiased dispersion estimate from orthogonal complement (using effective ridge df q_df)
+  df_orth <- (n - r_eff - q_df) * p_eff
   if (is.null(dispersion)) {
-    if (n - r_eff - q_eff >= 5L && ssq_orth > 0) {
+    if (n - r_eff - q_df >= 5 && ssq_orth > 0) {
       phi <- max(1e-12, ssq_orth / df_orth)
-      disp_method <- "orthogonal residual"
+      disp_method <- if (use_ridge) "ridge orthogonal residual" else "orthogonal residual"
     } else {
       # High-dimensional q ~ n: use Gavish-Donoho median singular value of M
-      sv_m <- svd(M, nu = 0L, nv = 0L)$d
-      a_m <- min(q_eff, p); b_m <- max(q_eff, p)
+      sv_m <- svd(M, nu = 0L, nv = 0L)$d[seq_len(min(q_eff, p_eff))]
+      a_m <- min(q_df, p_eff); b_m <- max(q_df, p_eff)
       phi <- max(1e-12, (stats::median(sv_m)^2) / (b_m * .mp_median(a_m / b_m)))
       disp_method <- "spectral median"
     }
@@ -144,7 +170,7 @@
   }
 
   # 4. Exact SVD of tiny q_eff x p matrix M
-  rmax <- min(max_rank, q_eff, p)
+  rmax <- min(max_rank, q_eff, p_eff)
   sv <- if (rmax < min(q_eff, p) && min(q_eff, p) > 40L && requireNamespace("RSpectra", quietly = TRUE)) {
     tryCatch(RSpectra::svds(M, k = rmax, nu = rmax, nv = rmax), error = function(e) svd(M, nu = rmax, nv = rmax))
   } else {
@@ -157,7 +183,8 @@
   w_thr <- NULL
   w_draws <- numeric(0)
   if (null_draws > 0L) {
-    wt <- grda_wishart_threshold(q_eff, p, alpha = alpha, draws = as.integer(null_draws),
+    wt <- grda_wishart_threshold(max(1L, as.integer(round(q_df))), p_eff, alpha = alpha,
+                                 draws = as.integer(null_draws),
                                  seed = as.integer(sample.int(1e7L, 1L)), ncores = ncores)
     w_thr <- wt$threshold
     w_draws <- wt$draws
@@ -165,14 +192,13 @@
 
   # 5. Global exact rank selection along the projected SVD path 0..rmax
   if (ic %in% c("prediction", "support")) {
-    cal_all <- grda_component_price(q_eff, p, s2_all, ic, 1, 1, 0, alpha,
+    cal_all <- grda_component_price(q_df, p_eff, s2_all, ic, 1, 1, 0, alpha,
                                     wishart_threshold = w_thr)
     pen_each <- cal_all$component
   } else if (ic == "bic") {
-    pen_each <- rep((q_eff + p - 1) * log(n * p), rmax)
+    pen_each <- rep((q_df + p_eff - 1) * log(n * p), rmax)
   } else {
-    # chen_li / Bunea-She-Wegkamp comparison
-    pen_each <- rep(max(q_eff, p) * log(max(2, min(q_eff, p))), rmax)
+    pen_each <- rep(max(q_df, p_eff) * log(max(2, min(q_df, p_eff))), rmax)
   }
 
   # Evaluate global GIC for k = 0..rmax
@@ -183,18 +209,21 @@
   k_hat <- which.min(gic_path) - 1L
   trace <- data.frame(k = 0:rmax, loss = loss_path, penalty = pen_path, gic = gic_path)
 
-  # 6. Recover canonical weights C (in standardised X), LC scores F = Q_X U_M, loadings V
+  # 6. Recover canonical weights C (in standardised X), LC scores F = X_perp C_std, loadings V
   if (k_hat > 0L) {
     U_k <- sv$u[, seq_len(k_hat), drop = FALSE]
     V_k <- sv$v[, seq_len(k_hat), drop = FALSE]
     d_k <- d_all[seq_len(k_hat)]
-    F_k <- des$Q_X %*% U_k                       # n x k, orthonormal columns!
-    C_std <- des$T_X %*% U_k                     # q x k in standardised X
-    # Map loadings back to original Y scale (so F_k %*% t(V_orig) is in Y units!)
+    if (use_ridge) {
+      F_k <- des$Q_X %*% sweep(U_k, 1L, w_r, "*")
+      C_std <- des$V_X %*% sweep(U_k, 1L, 1 / sqrt(des$d_X^2 + lam), "*")
+    } else {
+      F_k <- des$Q_X %*% U_k
+      C_std <- des$T_X %*% U_k
+    }
     V_orig <- sweep(V_k, 1L, y_scale, "*")
     V_scaled <- sweep(V_orig, 2L, d_k, "*")
-    # Optimal Gavish-Donoho singular-value shrinker weights
-    sh_w <- .gd_shrink_weights(s2_all[seq_len(k_hat)], q_eff, p)
+    sh_w <- .gd_shrink_weights(s2_all[seq_len(k_hat)], q_df, p_eff)
     cal_kept <- if (ic %in% c("prediction", "support")) cal_all[seq_len(k_hat), , drop = FALSE] else NULL
   } else {
     F_k <- matrix(0, n, 0L)
@@ -210,14 +239,12 @@
   # Recover exact response intercepts alpha & conditioning slopes Gamma (in original Y units)
   # Solve [1, W_raw] %*% [alpha'; Gamma'] = Q_W %*% N_W
   if (r_eff > 0L) {
-    W_full_orig <- if (intercept) cbind(rep(1, n), des$W_raw) else des$W_raw
-    nuis_fit <- des$Q_W %*% N_W # n x p (only needed via tiny r_eff solve!)
-    # Directly solve in r_eff-dim space: coef = pinv(W_full_orig) %*% Q_W %*% N_W
+    W_full_orig <- if (column_intercept) cbind(rep(1, n), des$W_raw) else des$W_raw
     sv_wo <- svd(W_full_orig)
     kw <- sv_wo$d > 1e-10 * max(1, sv_wo$d[1L])
     pinv_W <- sweep(sv_wo$v[, kw, drop = FALSE], 2L, sv_wo$d[kw], "/") %*% crossprod(sv_wo$u[, kw, drop = FALSE], des$Q_W)
-    coef_nuis <- pinv_W %*% N_W # (intercept + r_raw) x p
-    if (intercept) {
+    coef_nuis <- pinv_W %*% N_W # (column_intercept + r_raw) x p
+    if (column_intercept) {
       alpha_vec <- as.numeric(coef_nuis[1L, ])
       Gamma_mat <- if (des$r_raw > 0L) t(coef_nuis[-1L, , drop = FALSE]) else matrix(0, p, 0L)
     } else {
@@ -229,9 +256,7 @@
     Gamma_mat <- matrix(0, p, 0L)
   }
 
-  # Adjust intercept for predictor centring so predict(newdata = X_new) works cleanly:
-  # X_perp = (X - 1 x_c') D_x^{-1} - Q_W (Q_W' X_std)
-  # Wait: in predict(newdata), we store x_center, x_scale, and Q_W projection of X_std (beta_XW)!
+  # Adjust intercept for predictor centring so predict(newdata = X_new) works cleanly
   beta_XW <- if (r_eff > 0L) pinv_W %*% crossprod(des$Q_W, des$X_std) else matrix(0, 0L, des$q)
 
   # Map C back to original X units: C_orig = diag(1 / x_scale) %*% C_std
@@ -240,6 +265,7 @@
 
   eta_mat <- if (materialize) {
     out <- matrix(rep(alpha_vec, each = n), n, p)
+    if (row_intercept) out <- out + matrix(beta_row, n, p)
     if (des$r_raw > 0L) out <- out + tcrossprod(des$W_raw, Gamma_mat)
     if (k_hat > 0L) out <- out + tcrossprod(F_k, V_scaled)
     out
@@ -255,6 +281,7 @@
     F = F_k,
     B = B_coef,
     alpha = alpha_vec,
+    beta_row = beta_row,
     Gamma = Gamma_mat,
     shrink_weights = sh_w,
     x_center = des$x_center,
@@ -262,8 +289,10 @@
     y_scale = y_scale,
     scale_Y = scale_Y,
     beta_XW = beta_XW,
-    intercept = intercept,
-    q = des$q, q_eff = q_eff, r_raw = des$r_raw, r_eff = r_eff,
+    column_intercept = column_intercept,
+    row_intercept = row_intercept,
+    intercept = column_intercept,
+    q = des$q, q_eff = q_eff, p_eff = p_eff, r_raw = des$r_raw, r_eff = r_eff,
     n = n, p = p,
     loss = loss_path[k_hat + 1L],
     penalty = pen_path[k_hat + 1L],
@@ -277,7 +306,7 @@
     phi_vec = rep(phi, p),
     dispersion_method = disp_method,
     wishart_draws = w_draws,
-    cap_reached = (k_hat >= rmax && rmax < min(q_eff, p)),
+    cap_reached = (k_hat >= rmax && rmax < min(q_eff, p_eff)),
     solver = if (thin) "matrix-free sparse spectral RDA" else "exact spectral RDA",
     sparse_input_Y = thin,
     eta = eta_mat,

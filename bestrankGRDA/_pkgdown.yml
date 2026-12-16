@@ -35,12 +35,15 @@ navbar:
   bg: dark
   type: dark
   structure:
-    left: [examples, theory, benchmarks, reference, news]
+    left: [examples, coda, theory, benchmarks, reference, news]
     right: [search, github]
   components:
     examples:
       text: Examples
       href: articles/examples.html
+    coda:
+      text: CoDA & Ordination
+      href: articles/compositional-and-discriminant.html
     theory:
       text: Theory & Complexity
       href: articles/theory.html
@@ -49,7 +52,7 @@ navbar:
       href: articles/benchmarks.html
 reference:
 - title: Core Unified GRDA & GLM-RRR Engine
-  desc: Fit classical/partial/correlation RDA, high-dimensional sparse RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank recovery on dense or sparse dgCMatrix inputs.
+  desc: Fit classical/partial/correlation RDA, pseudocount-free compositional GRDA (row + column intercepts), high-dimensional sparse or SVD-ridge RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank recovery on dense or sparse dgCMatrix inputs.
   contents:
   - bestrankGRDA
   - glm_rrr
@@ -58,6 +61,26 @@ reference:
   - coef.bestrankGRDA
   - print.bestrankGRDA
   - summary.bestrankGRDA
+- title: Compositional Ordination & Discriminant / db-RDA Wrappers
+  desc: Extract zero-sum CLR loadings and simplex compositions, apply CLR/ILR/CAC/ALR transforms, and fit Fisher LDA, reduced-rank multinomial logistic DA, and Gower distance-based RDA with automatic canonical rank selection.
+  contents:
+  - clr_loadings
+  - fitted_compositions
+  - coda_transform
+  - grda_lda
+  - predict.grda_lda
+  - print.grda_lda
+  - grda_multinom
+  - predict.grda_multinom
+  - print.grda_multinom
+  - grda_dbrda
+- title: ggplot2 Ordination Plotting
+  desc: Publication-ready ggplot2 biplots, triplots, discriminant ellipses, convex hulls, centroid spiders, and rank-selection scree diagnostics.
+  contents:
+  - ordplot
+  - ordplot.bestrankGRDA
+  - ordplot.grda_lda
+  - ordplot.grda_multinom
 - title: Random-Matrix Calibration & Independent Validation
   desc: Evaluate projected Marchenko-Pastur / Fisher-information penalties, run OpenMP Edelman-Dumitriu bidiagonal Wishart calibration, and test canonical axes by split-sample likelihood ratios or Freedman-Lane permutations.
   contents:

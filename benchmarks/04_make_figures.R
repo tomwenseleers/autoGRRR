@@ -78,6 +78,8 @@ lty_1a <- c(
   "GRDA BIC"        = "longdash"
 )
 
+speed_1a <- mean(d1a$time_s[d1a$method == "vegan::rda"]) / mean(pmax(d1a$time_s[d1a$method == "GRDA Wishart"], 1e-4))
+speed_1a_lbl <- if (speed_1a >= 100) ">100x faster" else sprintf("~%.0fx faster", speed_1a)
 p1a <- ggplot(d1a, aes(x = s0, y = 100 * exact, colour = method, linetype = method, shape = method)) +
   geom_vline(xintercept = 1.0, linetype = "dotted", colour = "#94a7b3", linewidth = 0.5) +
   annotate("text", x = 1.04, y = 12, label = "MP edge", hjust = 0, size = 2.6, colour = col_slate) +
@@ -88,7 +90,7 @@ p1a <- ggplot(d1a, aes(x = s0, y = 100 * exact, colour = method, linetype = meth
   scale_shape_manual(values = c(16, 17, 15, 18, 4, 3)) +
   scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 25)) +
   labs(title = "(a) Exact Rank Recovery (k = 3; s0 = 0 Null)",
-       subtitle = "Wishart matches vegan (~150x faster); pls overfits at high SNR",
+       subtitle = sprintf("Wishart matches vegan (%s); pls overfits at high SNR", speed_1a_lbl),
        x = expression("Signal strength " * s[0]), y = "Exact rank recovery (%)") +
   theme_pub() +
   guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
@@ -183,7 +185,8 @@ p2a <- ggplot(df_mite_sites, aes(x = Axis1, y = Axis2)) +
   coord_cartesian(xlim = c(-0.34, 0.30)) +
   scale_colour_gradient(low = "#f4a261", high = "#005f73", name = "Water") +
   labs(title = "(a) Oribatid Mites: Partial NB2 Triplot",
-       subtitle = "70 x 35 counts conditioned on 4 spatial PCNMs (k = 3, 0.86 s)",
+       subtitle = sprintf("70 x 35 counts conditioned on 4 spatial PCNMs (k = 3, %.2f s)",
+                          read.csv(file.path(res_dir, "eco_mite.csv"))$fit_time_s[2]),
        x = "Partial NB2 Canonical Axis 1", y = "Partial NB2 Canonical Axis 2") +
   theme_pub() +
   theme(legend.title = element_text(size = 7.8, colour = col_navy, face = "bold"),
@@ -194,14 +197,16 @@ d2b <- read.csv(file.path(res_dir, "eco_fungi.csv"))
 d2b$short <- factor(c("GRDA\nBernoulli\n(auto k=6)", "GRDA\nSparse Gauss.\n(auto k=11)", "gllvm EVA\nBinomial\n(fixed k=3)"),
                     levels = c("GRDA\nBernoulli\n(auto k=6)", "GRDA\nSparse Gauss.\n(auto k=11)", "gllvm EVA\nBinomial\n(fixed k=3)"))
 d2b$lbl <- sprintf("AUC %.3f\nLL %.4f\n%s", d2b$test_auc, d2b$test_logloss,
-                   ifelse(d2b$fit_time_s < 0.05, "<0.01s", sprintf("%.1fs", d2b$fit_time_s)))
+                   ifelse(d2b$fit_time_s < 0.005, "<0.01s",
+                          ifelse(d2b$fit_time_s < 1, sprintf("%.2fs", d2b$fit_time_s), sprintf("%.1fs", d2b$fit_time_s))))
 p2b <- ggplot(d2b, aes(x = short, y = test_auc, fill = short)) +
   geom_col(width = 0.58, colour = "white") +
   geom_text(aes(label = lbl), vjust = -0.25, size = 2.55, colour = col_navy, fontface = "bold", lineheight = 0.95) +
   scale_fill_manual(values = c(col_teal, col_green, col_amber)) +
   coord_cartesian(ylim = c(0.84, 0.922)) +
   labs(title = "(b) Wood-Decaying Fungi (276,556 Cells)",
-       subtitle = "2.4x faster than fixed-rank gllvm, higher AUC & lower log-loss",
+       subtitle = sprintf("%.1fx faster than fixed-rank gllvm, higher AUC & lower log-loss",
+                          d2b$fit_time_s[3] / d2b$fit_time_s[1]),
        x = NULL, y = "Held-out Test ROC AUC") +
   theme_pub() +
   theme(legend.position = "none")
@@ -273,7 +278,8 @@ p3b <- ggplot(d3b, aes(x = short, y = test_mrna_r2, fill = short)) +
   scale_fill_manual(values = c(col_teal, col_green, col_amber, col_slate)) +
   coord_cartesian(ylim = c(0, 0.305)) +
   labs(title = "(b) TCGA Test mRNA R2 & Subtype 5-NN",
-       subtitle = "Highest test R2 (0.249) & bi-sparse 5-NN (90.0%) in 0.4 s",
+       subtitle = sprintf("Highest test R2 (%.3f) & bi-sparse 5-NN (%.1f%%) in %.1f s",
+                          d3b$test_mrna_r2[1], 100 * d3b$test_subtype_5nn[2], d3b$time_s[1]),
        x = NULL, y = expression("Independent test mRNA " * R^2)) +
   theme_pub() +
   theme(legend.position = "none")
@@ -314,7 +320,7 @@ p4a <- ggplot(d4a_long, aes(x = cells_M, y = time_s, colour = Method, shape = Me
   annotate("text", x = 2.5, y = 1.45,
            label = sprintf("vegan::rda dense\n(%.2f s at 2M cells)", d4a$vegan_dense_s[1]),
            hjust = 0, size = 2.55, colour = col_red, fontface = "bold", lineheight = 0.95) +
-  annotate("text", x = 480, y = 0.042,
+  annotate("text", x = 480, y = 0.0085,
            label = sprintf("50,000 x 10,000 (500M cells)\n30 MB sparse vs 4 GB dense\n%.2f s cov. / %.2f s corr. (k = 3)",
                            d4a$time_cov_s[4], d4a$time_cor_s[4]),
            hjust = 1, size = 2.55, colour = col_navy, fontface = "bold", lineheight = 1.05) +

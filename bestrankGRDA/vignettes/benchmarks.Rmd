@@ -29,23 +29,23 @@ All benchmark scripts and CSV outputs are reproducible from the `benchmarks/` di
 | **1.50** | **`100%`** / **`0.0392`** | **`100%`** / `0.0465` | `90%` / `0.0478` | `100%` / `0.0581` | `0%` / `0.1381` |
 | **2.00** | **`100%`** / **`0.0405`** | `95%` / `0.0462` | `90%` / `0.0460` | `70%` / `0.0633` | `0%` / `0.1611` |
 | **3.00** | **`100%`** / **`0.0398`** | **`100%`** / `0.0416` | `90%` / `0.0456` | `0%` ($\hat{k}=4.6$) / `0.0801` | `100%` / `0.0416` |
-| **Mean time** | **`1.5 ms`** | **`2.8 ms`** | `399 ms` (~150× slower) | `22 ms` | **`2.3 ms`** |
+| **Mean time** | **`2.1 ms`** | **`1.9 ms`** | `342 ms` (>100× slower) | `18 ms` | **`0.8 ms`** |
 
 - `GRDA prediction` with optimal singular-value shrinkage (`shrink = TRUE`) achieves the **lowest held-out test MSE at every positive SNR**.
-- `GRDA support (Wishart)` matches `vegan::rda + anova` in weak-SNR rank detection without over-selecting at strong SNR, while running **~150× faster**.
+- `GRDA support (Wishart)` matches `vegan::rda + anova` in weak-SNR rank detection without over-selecting at strong SNR, while running **more than 100× faster**.
 
 ### 1B. High-Dimensional $q = 200 > n = 100$ Sparse GRDA ($p = 40, k = 3$, 12 active predictors)
 
 | Amplitude | Method | $\hat{k}$ | Exact Rank | Held-out $R^2$ | Predictor $F_1$ | Time (s) |
 |---:|---|---:|---:|---:|---:|---:|
-| `0.6` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.978`** | **`0.964`** | `0.21` |
+| `0.6` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.978`** | **`0.964`** | `0.16` |
 | `0.6` | `mixOmics::spls (oracle k=3, keepX=4)` | 3.00 | — | `0.823` | `0.937` | `0.01` |
 | `0.6` | `bestrankGRDA (dense)` | 3.00 | 100% | `0.442` | `0.113` | `0.01` |
-| `0.6` | `pls::plsr (5-fold CV)` | 5.83 | 0% | `0.400` | `0.113` | `0.02` |
-| `0.9` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.991`** | **`0.980`** | `0.20` |
+| `0.6` | `pls::plsr (5-fold CV)` | 5.83 | 0% | `0.400` | `0.113` | `0.04` |
+| `0.9` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.991`** | **`0.980`** | `0.15` |
 | `0.9` | `mixOmics::spls (oracle k=3, keepX=4)` | 3.00 | — | `0.852` | `0.972` | `0.01` |
-| `1.3` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.995`** | **`0.993`** | `0.18` |
-| `1.3` | `mixOmics::spls (oracle k=3, keepX=4)` | 3.00 | — | `0.865` | `0.986` | `0.01` |
+| `1.3` | **`bestrankGRDA (sparse X)`** | **3.00** | **100%** | **`0.995`** | **`0.993`** | `0.14` |
+| `1.3` | `mixOmics::spls (oracle k=3, keepX=4)` | 3.00 | — | `0.865` | `0.986` | `0.02` |
 
 ---
 
@@ -57,26 +57,26 @@ All benchmark scripts and CSV outputs are reproducible from the `benchmarks/` di
 
 | Method | $\hat{k}$ | Fit Time (s) | 5-Fold CV $\log(1+y)$ $R^2$ | 5-Fold CV NB2 LL Gain |
 |---|---:|---:|---:|---:|
-| **`bestrankGRDA` NB2 (per-species $\theta_j$)** | **4** | **`1.12`** | `0.556` | **`+436`** |
-| **`bestrankGRDA` NB2 Partial (`W` = 4 PCNMs)** | **3** | **`0.86`** | — | — |
-| `gllvm` NB2 (`num.RR = 1..4` AIC, `sd.errors = FALSE`) | 4 | `12.31` (11× slower) | `0.567` | `+359` |
-| `vegan::rda` (Hellinger + `anova.cca`) | 2 | `0.19` | `0.604` | — |
+| **`bestrankGRDA` NB2 (per-species $\theta_j$)** | **4** | **`1.07`** | `0.556` | **`+436`** |
+| **`bestrankGRDA` NB2 Partial (`W` = 4 PCNMs)** | **3** | **`0.88`** | — | — |
+| `gllvm` NB2 (`num.RR = 1..4` AIC, `sd.errors = FALSE`) | 4 | `12.54` (12× slower) | `0.567` | `+359` |
+| `vegan::rda` (Hellinger + `anova.cca`) | 2 | `0.18` | `0.604` | — |
 
 ### 2B. Wood-Decaying Fungi (`gllvm::fungi`, $1{,}666 \times 166$ binary = $276{,}556$ cells, 80/20 split)
 
 | Method | $\hat{k}$ | Fit Time (s) | Held-out ROC AUC | Held-out Log-Loss | Split-Sample Confirmed |
 |---|---:|---:|---:|---:|---:|
-| **`bestrankGRDA` Bernoulli-logit** | **6 (auto)** | **`28.14`** | **`0.8916`** | **`0.1722`** | **6 / 6 ($p < 10^{-53}$)** |
-| `bestrankGRDA` Sparse Gaussian RDA (`dgCMatrix`) | 11 (auto) | `< 0.01` | `0.8905` | `0.1787` | — |
-| `gllvm` Binomial (`EVA + L-BFGS-B`, single fixed $k$) | 3 (fixed) | `68.25` | `0.8743` | `0.1800` | — |
+| **`bestrankGRDA` Bernoulli-logit** | **6 (auto)** | **`20.76`** | **`0.8916`** | **`0.1722`** | **6 / 6 ($p < 10^{-53}$)** |
+| `bestrankGRDA` Sparse Gaussian RDA (`dgCMatrix`) | 11 (auto) | `0.02` | `0.8905` | `0.1787` | — |
+| `gllvm` Binomial (`EVA + L-BFGS-B`, single fixed $k$) | 3 (fixed) | `71.23` | `0.8743` | `0.1800` | — |
 
 ### 2C. Arctic Soil 16S Microbiome (`gllvm::microbialdata`, $56 \times 985$ sparse `dgCMatrix` OTUs, `63.4%` zeros)
 
 | Method | $\hat{k}$ | Active OTUs | Fit Time (s) | 5-Fold CV $\log(1+y)$ $R^2$ |
 |---|---:|---:|---:|---:|
-| **`bestrankGRDA` NB2 (per-taxon $\theta_j$ + library offset)** | 4 | 985 | `7.60` | `0.585` |
-| **`bestrankGRDA` Sparse-OTU NB2 (`sparse = "responses"`)** | 6 | **406** (`58.8%` pruned) | `4.97` | — |
-| **`bestrankGRDA` Sparse Gaussian RDA (`dgCMatrix`, $\log(1+y)$)** | 3 | 985 | `< 0.01` | `0.616` |
+| **`bestrankGRDA` NB2 (per-taxon $\theta_j$ + library offset)** | 4 | 985 | `6.58` | `0.585` |
+| **`bestrankGRDA` Sparse-OTU NB2 (`sparse = "responses"`)** | 6 | **406** (`58.8%` pruned) | `4.27` | — |
+| **`bestrankGRDA` Sparse Gaussian RDA (`dgCMatrix`, $\log(1+y)$)** | 3 | 985 | `0.01` | `0.616` |
 
 ---
 
@@ -88,19 +88,19 @@ All benchmark scripts and CSV outputs are reproducible from the `benchmarks/` di
 
 | Method | $\hat{k}$ | Active miRNAs | Independent Test mRNA $R^2$ | Unsupervised Subtype 5-NN | Time (s) |
 |---|---:|---:|---:|---:|---:|
-| **`bestrankGRDA` (`sparse = "predictors"`, `ridge_c = 0.5`)** | 6 | 127 | **`0.2485`** | `87.1%` (61/70) | `0.41` |
-| **`bestrankGRDA` (`sparse = "both"`, `ridge_c = 0.5`)** | 6 | 117 | `0.2283` | **`90.0%` (63/70)** | `0.38` |
+| **`bestrankGRDA` (`sparse = "predictors"`, `ridge_c = 0.5`)** | 6 | 127 | **`0.2485`** | `87.1%` (61/70) | `0.37` |
+| **`bestrankGRDA` (`sparse = "both"`, `ridge_c = 0.5`)** | 6 | 117 | `0.2283` | **`90.0%` (63/70)** | `0.36` |
 | `mixOmics::spls` (fixed $k = 6$, `keepX = 25`) | 6 | 117 | `0.2384` | `87.1%` (61/70) | `0.05` |
-| `pls::plsr` (5-fold CV) | 10 | 184 | `0.2389` | `88.6%` (62/70) | `0.51` |
+| `pls::plsr` (5-fold CV) | 10 | 184 | `0.2389` | `88.6%` (62/70) | `0.50` |
 
 ### 3B. Rat Liver Toxicity (`mixOmics::liver.toxicity`, $64 \times 3{,}116$ genes $\leftarrow 10$ clinical chemistry biomarkers)
 
 | Method | Full-Data $\hat{k}$ | 5-Fold CV Gene $R^2$ | Fit Time (s) |
 |---|---:|---:|---:|
-| **`bestrankGRDA` Correlation RDA (`shrink = TRUE`)** | 4 | **`0.2064`** (+33.8% over raw) | **`0.01`** |
-| `bestrankGRDA` Correlation RDA (`shrink = FALSE`) | 4 | `0.1543` | `0.01` |
-| `bestrankGRDA` Wishart (`null_draws = 199`) | 5 | — | `0.02` |
-| `pls::plsr` (5-fold CV) | — | `0.2314` | `0.36` |
+| **`bestrankGRDA` Correlation RDA (`shrink = TRUE`)** | 4 | **`0.2242`** (+46.2% over raw) | **`0.01`** |
+| `bestrankGRDA` Correlation RDA (`shrink = FALSE`) | 4 | `0.1533` | `0.01` |
+| `bestrankGRDA` Wishart (`null_draws = 199`) | 5 | — | `0.01` |
+| `pls::plsr` (5-fold CV) | — | `0.2496` | `0.43` |
 
 ### 3C. Nine Exponential-Family Models (54 nulls + 108 signals = 162 matrices)
 
@@ -116,15 +116,15 @@ Across Gaussian RDA, Partial Gaussian RDA (`W`), Correlation RDA (`scale_Y = TRU
 
 | Dimensions ($n \times p$) | Cells | Sparse RAM | Dense RAM | Partial Cov. RDA ($\hat{k}$ / Time) | Partial Corr. RDA ($\hat{k}$ / Time) | Dense `vegan::rda` |
 |---|---:|---:|---:|---:|---:|---:|
-| `2,000 × 1,000` | 2M | `0.13 MB` | `16 MB` | `3` / **`< 0.01 s`** | `3` / **`0.01 s`** | `1.49 s` |
-| `10,000 × 2,000` | 20M | `1.21 MB` | `160 MB` | `3` / **`0.19 s`** | `3` / **`0.06 s`** | — |
-| `25,000 × 5,000` | 125M | `7.50 MB` | `1,000 MB` | `3` / **`0.33 s`** | `3` / **`0.44 s`** | — |
-| **`50,000 × 10,000`** | **500M** | **`30.0 MB`** | **`4,000 MB`** | **`3` / `1.04 s`** | **`3` / `1.31 s`** | — |
+| `2,000 × 1,000` | 2M | `0.13 MB` | `16 MB` | `3` / **`< 0.01 s`** | `3` / **`< 0.01 s`** | `1.22 s` |
+| `10,000 × 2,000` | 20M | `1.21 MB` | `160 MB` | `3` / **`0.02 s`** | `3` / **`0.01 s`** | — |
+| `25,000 × 5,000` | 125M | `7.50 MB` | `1,000 MB` | `3` / **`0.05 s`** | `3` / **`0.05 s`** | — |
+| **`50,000 × 10,000`** | **500M** | **`30.0 MB`** | **`4,000 MB`** | **`3` / `0.14 s`** | **`3` / `0.13 s`** | — |
 
 ### 4B. Bit-for-Bit Deterministic OpenMP Speedup ($400 \times 150$, $q = 12, k = 3$)
 
 | Task | 1 Thread | 2 Threads | 4 Threads | 8 Threads | 8-Thread Speedup | Rank Across 1–8 Threads |
 |---|---:|---:|---:|---:|---:|:---:|
-| Poisson-log GRDA | `24.34 s` | `16.07 s` | `8.70 s` | **`5.92 s`** | **`4.11×`** | Identical ($k = 3$) |
-| NB2-log GRDA | `22.39 s` | `13.38 s` | `7.93 s` | **`5.22 s`** | **`4.29×`** | Identical ($k = 3$) |
-| Bernoulli-logit GRDA | `10.32 s` | `6.53 s` | `3.84 s` | **`2.55 s`** | **`4.05×`** | Identical ($k = 3$) |
+| Poisson-log GRDA | `21.42 s` | `12.39 s` | `6.75 s` | **`4.37 s`** | **`4.90×`** | Identical ($k = 3$) |
+| NB2-log GRDA | `17.49 s` | `10.07 s` | `5.84 s` | **`3.64 s`** | **`4.80×`** | Identical ($k = 3$) |
+| Bernoulli-logit GRDA | `10.87 s` | `6.75 s` | `3.80 s` | **`2.41 s`** | **`4.51×`** | Identical ($k = 3$) |

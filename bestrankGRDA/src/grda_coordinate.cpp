@@ -81,11 +81,13 @@ struct GRDAModel {
 
 // Cyclic OpenMP C++17 Fisher/Newton scoring sweep for Generalised Redundancy
 // Analysis / GLM Reduced-Rank Regression:
-//   eta = offset + 1 * alpha^T + W_cond * Gamma^T + (X * C) * V^T
+//   eta = offset + 1 * alpha^T + beta_row * 1^T + W_cond * Gamma^T + (X * C) * V^T
 // Supports per-column dispersion phi_vec and per-column NB2 size theta_vec,
-// missing response cells (w == 0), nonnegativity on C and/or V, entrywise L0
-// sparsity prices on C and/or V, O(np + nq) exact Gaussian predictor updates,
-// and bit-for-bit deterministic OpenMP parallelism.
+// missing response cells (w == 0), row and column intercepts (including exact
+// one-step Poisson-log row profiling for Baker's Poisson-Multinomial equivalence),
+// nonnegativity on C and/or V, entrywise L0 sparsity prices on C and/or V,
+// O(np + nq) exact Gaussian predictor updates, and bit-for-bit deterministic
+// OpenMP parallelism.
 // [[Rcpp::export]]
 Rcpp::List grda_sweep_cpp(
     Rcpp::NumericMatrix y,
@@ -96,6 +98,7 @@ Rcpp::List grda_sweep_cpp(
     Rcpp::NumericMatrix V0,
     Rcpp::NumericMatrix F0,
     Rcpp::NumericVector alpha0,
+    Rcpp::NumericVector beta_row0,
     Rcpp::NumericMatrix W_cond,
     Rcpp::NumericMatrix Gamma0,
     Rcpp::NumericVector cfg,
@@ -103,9 +106,10 @@ Rcpp::List grda_sweep_cpp(
     Rcpp::NumericVector theta_vec,
     Rcpp::NumericVector prices,
     bool fit_intercept,
+    bool fit_row_intercept,
     bool nn_c,
     bool nn_v,
-    double ridge_c,
+    Rcpp::NumericVector ridge_vec,
     int cycles,
     int side = 0,
     int ncores = 1) {
@@ -126,16 +130,22 @@ Rcpp::List grda_sweep_cpp(
   Rcpp::NumericMatrix V = Rcpp::clone(V0);
   Rcpp::NumericMatrix F = Rcpp::clone(F0);
   Rcpp::NumericVector alpha = Rcpp::clone(alpha0);
+  Rcpp::NumericVector beta_row = Rcpp::clone(beta_row0);
   Rcpp::NumericMatrix Gamma = Rcpp::clone(Gamma0);
 
   const double *py = y.begin(), *pw = w.begin(), *pX = X.begin();
   const double *pW = (r > 0) ? W_cond.begin() : nullptr;
   const double *pphi = phi_vec.begin(), *pth = theta_vec.begin();
   double *pe = eta.begin(), *pC = C.begin(), *pV = V.begin(), *pF = F.begin();
-  double *pa = alpha.begin(), *pG = (r > 0) ? Gamma.begin() : nullptr;
+  double *pa = alpha.begin(), *pbr = beta_row.begin(), *pG = (r > 0) ? Gamma.begin() : nullptr;
 
   const double price_c = prices[0];
   const double price_v = prices[1];
+  const int r_len = ridge_vec.size();
+  auto get_ridge = [&](int l) -> double {
+    if (r_len == 0) return 0.;
+    return (r_len == 1) ? ridge_vec[0] : ridge_vec[l];
+  };
 
   // Helper: 1-D safeguarded update for a column j coefficient along predictor vector x[0..n-1]
   auto update_col_coef = [&](int j, const double* x, double& coef,
@@ -279,16 +289,190 @@ Rcpp::List grda_sweep_cpp(
     return chg;
   };
 
+  // Helper: 1-D safeguarded update for row intercept beta_row[i] across j = 0..p-1
+  // (thread-safe across distinct rows i since each row writes disjoint cells i + j*n).
+  auto update_row_intercept = [&](int i, double& coef) -> double {
+    const double old = coef;
+    if (gauss_exact) {
+      double g = 0., h = 0.;
+      for (int j = 0; j < p; ++j) {
+        const size_t idx = static_cast<size_t>(i) + static_cast<size_t>(j) * n;
+        const double wi = pw[idx];
+        if (wi > 0.) {
+          const double inv_phi = 1. / pphi[j];
+          g += wi * inv_phi * (py[idx] - pe[idx]);
+          h += wi * inv_phi;
+        }
+      }
+      if (!(h > 0.) || !std::isfinite(g)) return 0.;
+      const double st = g / h;
+      if (st != 0.) {
+        for (int j = 0; j < p; ++j) pe[static_cast<size_t>(i) + static_cast<size_t>(j) * n] += st;
+        coef = old + st;
+        return std::abs(st);
+      }
+      return 0.;
+    }
+
+    // Exact closed-form one-step update for Poisson-log (Baker Poisson-Multinomial equivalence!)
+    if (M.family == 1 && M.link == 1) {
+      double sy = 0., smu = 0., low = INFINITY, high = -INFINITY;
+      for (int j = 0; j < p; ++j) {
+        const size_t idx = static_cast<size_t>(i) + static_cast<size_t>(j) * n;
+        const double e = pe[idx];
+        if (e < low) low = e;
+        if (e > high) high = e;
+        const double wi = pw[idx];
+        if (wi > 0.) {
+          const double wf = wi / pphi[j];
+          sy += wf * py[idx];
+          smu += wf * std::exp(e);
+        }
+      }
+      if (sy > 0. && smu > 0. && std::isfinite(smu)) {
+        const double st_min = M.lo - low;
+        const double st_max = M.hi - high;
+        if (st_min <= st_max) {
+          const double st = std::max(st_min, std::min(st_max, std::log(sy / smu)));
+          if (std::isfinite(st) && st != 0.) {
+            for (int j = 0; j < p; ++j) pe[static_cast<size_t>(i) + static_cast<size_t>(j) * n] += st;
+            coef = old + st;
+            return std::abs(st);
+          }
+          return 0.;
+        }
+      }
+    }
+
+    // Fast path for self-bounded log-curvature families (NB2-log, Gamma-log, Binomial-logit)
+    if (logcurv_family) {
+      double g = 0., h = 0., low = INFINITY, high = -INFINITY;
+      for (int j = 0; j < p; ++j) {
+        const size_t idx = static_cast<size_t>(i) + static_cast<size_t>(j) * n;
+        const double e = pe[idx];
+        if (e < low) low = e;
+        if (e > high) high = e;
+        const double wi = pw[idx];
+        if (wi <= 0.) continue;
+        const double wf = wi / pphi[j];
+        const double thj = pth[j];
+        if (M.family == 1) {
+          const double mu = std::exp(e);
+          g += wf * (py[idx] - mu);
+          h += wf * mu;
+        } else if (M.family == 2) {
+          const double a = std::exp(-std::abs(e));
+          const double mu = e >= 0. ? 1. / (1. + a) : a / (1. + a);
+          g += wf * (py[idx] - mu);
+          h += wf * mu * (1. - mu);
+        } else if (M.family == 5) {
+          const double mu = std::exp(e), inv = 1. / (thj + mu);
+          const double t = thj * inv, pr = mu * inv;
+          g += wf * t * (py[idx] - mu);
+          h += wf * (py[idx] + thj) * t * pr;
+        } else {
+          const double ye = py[idx] * std::exp(-e);
+          g += wf * (ye - 1.);
+          h += wf * ye;
+        }
+      }
+      if (h > 0. && std::isfinite(g)) {
+        const double st = g / h;
+        const double rad = std::abs(st);
+        if (rad <= 1.75 && low + st >= M.lo && high + st <= M.hi) {
+          if (st != 0.) {
+            for (int j = 0; j < p; ++j) pe[static_cast<size_t>(i) + static_cast<size_t>(j) * n] += st;
+            coef = old + st;
+            return rad;
+          }
+          return 0.;
+        }
+      }
+    }
+
+    // General safeguarded Newton + backtracking fallback
+    double g = 0., h = 0., loss = 0.;
+    double lower = -INFINITY, upper = INFINITY;
+    for (int j = 0; j < p; ++j) {
+      const size_t idx = static_cast<size_t>(i) + static_cast<size_t>(j) * n;
+      const double e = pe[idx], base = e - old;
+      lower = std::max(lower, M.lo - base);
+      upper = std::min(upper, M.hi - base);
+      const double wi = pw[idx];
+      if (wi <= 0.) continue;
+      const double inv_phi = 1. / pphi[j], thj = pth[j];
+      double dm;
+      const double mv = M.mean(e, dm);
+      const double t = wi * inv_phi * dm / M.var(mv, thj);
+      g += t * (py[idx] - mv);
+      h += t * dm;
+      loss += wi * inv_phi * M.dev(py[idx], mv, thj);
+    }
+    if (!(h > 0.) || !std::isfinite(g) || lower > upper) return 0.;
+    double v = std::max(lower, std::min(upper, old + g / h));
+    for (int bt = 0; bt <= 24; ++bt) {
+      double val = 0.;
+      bool ok = true;
+      const double st_try = v - old;
+      for (int j = 0; j < p; ++j) {
+        const size_t idx = static_cast<size_t>(i) + static_cast<size_t>(j) * n;
+        const double cand = pe[idx] + st_try;
+        if (!M.valid(cand)) { ok = false; break; }
+        const double wi = pw[idx];
+        if (wi > 0.) {
+          double dm;
+          val += (wi / pphi[j]) * M.dev(py[idx], M.mean(cand, dm), pth[j]);
+        }
+      }
+      if (ok && std::isfinite(val) && val <= loss + 1e-12) break;
+      if (bt == 24) { v = old; break; }
+      v = 0.5 * (old + v);
+    }
+    const double st = v - old;
+    if (st == 0.) return 0.;
+    for (int j = 0; j < p; ++j) pe[static_cast<size_t>(i) + static_cast<size_t>(j) * n] += st;
+    coef = v;
+    return std::abs(st);
+  };
+
+  auto sweep_row_intercepts = [&]() -> double {
+    double rchg = 0.;
+#ifdef _OPENMP
+    #pragma omp parallel for schedule(static) num_threads(ncores) reduction(max:rchg) if (use_omp && n >= 16)
+#endif
+    for (int i = 0; i < n; ++i) {
+      rchg = std::max(rchg, update_row_intercept(i, pbr[i]));
+    }
+    return rchg;
+  };
+
   std::vector<double> ones(n, 1.0);
   std::vector<double> rvec(n), tvec(n), df_vec(n);
   std::vector<int> nz_v;
   nz_v.reserve(p);
 
+  if (side == 4) {
+    if (fit_row_intercept) {
+      for (int pass = 0; pass < cycles; ++pass) {
+        if (sweep_row_intercepts() < 1e-10) break;
+      }
+    }
+    return Rcpp::List::create(
+        Rcpp::_["C"] = C,
+        Rcpp::_["V"] = V,
+        Rcpp::_["F"] = F,
+        Rcpp::_["alpha"] = alpha,
+        Rcpp::_["beta_row"] = beta_row,
+        Rcpp::_["Gamma"] = Gamma,
+        Rcpp::_["eta"] = eta);
+  }
+
   for (int pass = 0; pass < cycles; ++pass) {
     if (pass == 0) Rcpp::checkUserInterrupt();
     double maxchg = 0.;
 
-    // 1. Update response intercepts alpha_j and conditioning slopes Gamma_{j, l}
+    // 1. Update response intercepts alpha_j, conditioning slopes Gamma_{j, l},
+    //    and optional row intercepts beta_row_i
     if (side == 0 || side == 3) {
       if (fit_intercept || r > 0) {
 #ifdef _OPENMP
@@ -304,9 +488,15 @@ Rcpp::List grda_sweep_cpp(
           }
         }
       }
+      if (fit_row_intercept) {
+        maxchg = std::max(maxchg, sweep_row_intercepts());
+      }
     }
 
-    if (k == 0) continue;
+    if (k == 0) {
+      if (maxchg < 1e-8) break;
+      continue;
+    }
 
     // 2. Update response loadings V[, d] holding F[, d] = X %*% C[, d] fixed
     if (side == 0 || side == 1) {
@@ -405,8 +595,8 @@ Rcpp::List grda_sweep_cpp(
             if (!(h0 > 0.) || !std::isfinite(g)) continue;
             const double old = cd[l];
             // Exact scale-invariant ridge-penalised quadratic minimiser:
-            // r_eff = ridge_c * h0 scales automatically with ||v||^2 / phi and ||x_l||^2
-            const double r_eff = ridge_c * h0;
+            // r_eff = ridge_vec[l] * h0 scales automatically with ||v||^2 / phi
+            const double r_eff = get_ridge(l) * h0;
             const double h = h0 + r_eff;
             double v = (h0 * old + g) / h;
             if (nn_c && v < 0.) v = 0.;
@@ -446,17 +636,22 @@ Rcpp::List grda_sweep_cpp(
           continue;
         }
 
-        // General EDF predictor update for l = 0..q-1
+        // General EDF predictor update for l = 0..q-1 (hoisted buffers avoid heap churn)
+        std::vector<double> g_j(nzv), h_j(nzv), loss_j(nzv), zero_j(nzv), lo_j(nzv), hi_j(nzv);
+        std::vector<double> val_j(nzv);
+        std::vector<int> ok_j(nzv);
         for (int l = 0; l < q; ++l) {
           const double* xl = pX + static_cast<size_t>(l) * n;
           const double old = cd[l];
           double g = 0., h0 = 0., loss = 0., zero = 0.;
           double lower = nn_c ? 0. : -INFINITY, upper = INFINITY;
 
-          // Compute exact scaled-deviance gradient, Hessian, bounds, and loss
-          // Parallelise across active columns j with thread-safe deterministic sum
-          std::vector<double> g_j(nzv, 0.), h_j(nzv, 0.), loss_j(nzv, 0.), zero_j(nzv, 0.);
-          std::vector<double> lo_j(nzv, lower), hi_j(nzv, upper);
+          std::fill(g_j.begin(), g_j.end(), 0.);
+          std::fill(h_j.begin(), h_j.end(), 0.);
+          std::fill(loss_j.begin(), loss_j.end(), 0.);
+          std::fill(zero_j.begin(), zero_j.end(), 0.);
+          std::fill(lo_j.begin(), lo_j.end(), lower);
+          std::fill(hi_j.begin(), hi_j.end(), upper);
 
 #ifdef _OPENMP
           #pragma omp parallel for schedule(static) num_threads(ncores) if (use_omp && nzv >= 16)
@@ -497,14 +692,14 @@ Rcpp::List grda_sweep_cpp(
           }
           if (!(h0 > 0.) || !std::isfinite(g) || lower > upper) continue;
           if (old == 0.) zero = loss;
-          const double r_eff = ridge_c * h0;
+          const double r_eff = get_ridge(l) * h0;
           const double obj_cur = loss + r_eff * old * old;
           const double h = h0 + r_eff;
           double v = std::max(lower, std::min(upper, (h0 * old + g) / h));
           double val = loss;
           for (int bt = 0; bt <= 22; ++bt) {
-            std::vector<double> val_j(nzv, 0.);
-            std::vector<int> ok_j(nzv, 1);
+            std::fill(val_j.begin(), val_j.end(), 0.);
+            std::fill(ok_j.begin(), ok_j.end(), 1);
             const double st_try = v - old;
 #ifdef _OPENMP
             #pragma omp parallel for schedule(static) num_threads(ncores) if (use_omp && nzv >= 16)
@@ -566,6 +761,10 @@ Rcpp::List grda_sweep_cpp(
       }
     }
 
+    if (side == 0 && fit_row_intercept) {
+      maxchg = std::max(maxchg, sweep_row_intercepts());
+    }
+
     if (maxchg < 1e-8) break;
   }
 
@@ -574,6 +773,7 @@ Rcpp::List grda_sweep_cpp(
       Rcpp::_["V"] = V,
       Rcpp::_["F"] = F,
       Rcpp::_["alpha"] = alpha,
+      Rcpp::_["beta_row"] = beta_row,
       Rcpp::_["Gamma"] = Gamma,
       Rcpp::_["eta"] = eta);
 }

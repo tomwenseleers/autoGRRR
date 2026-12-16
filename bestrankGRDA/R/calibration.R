@@ -116,9 +116,10 @@ grda_component_price <- function(predictors, responses, strength,
   k <- ncol(C)
   if (k == 0L) return(NULL)
   q <- nrow(C); p <- nrow(V)
+  p_eff <- if (!is.null(P$p_eff)) P$p_eff else p
   W <- P$information # n x p frozen null Fisher information (divided by phi_j)
   s_c <- if (P$sparse_c) colSums(C != 0) else rep(P$q_eff, k)
-  s_v <- if (P$sparse_v) colSums(V != 0) else rep(p, k)
+  s_v <- if (P$sparse_v) colSums(V != 0) else rep(p_eff, k)
   s_c <- pmax(1, pmin(s_c, P$n_eff))
   s_v <- pmax(1, s_v)
 
@@ -133,9 +134,10 @@ grda_component_price <- function(predictors, responses, strength,
     strength <- colSums(A_site * (Fmat^2))
     # Response participation fraction across active columns j
     mask_v <- if (P$sparse_v) (V != 0) else matrix(TRUE, p, k)
+    n_act_v <- pmax(1, colSums(mask_v))
     B_act <- B_resp * mask_v
     z_b <- colSums(B_act^2)
-    rb <- ifelse(z_b > 0, pmin(1, pmax(1 / s_v, colSums(B_act)^2 / (s_v * z_b))), 1)
+    rb <- ifelse(z_b > 0, pmin(1, pmax(1 / n_act_v, colSums(B_act)^2 / (n_act_v * z_b))), 1)
     # Predictor/site participation fraction: use predictor leverage weights if sparse_c,
     # or site weights projected onto predictor space
     if (P$sparse_c) {

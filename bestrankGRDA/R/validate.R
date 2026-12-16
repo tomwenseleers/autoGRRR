@@ -42,9 +42,44 @@ validate_axes <- function(object, Y_new, X_new, W_new = NULL, trials = NULL,
   phi_vec <- object$phi_vec
   is_nb <- grepl("^negative binomial", tolower(f$family))
   theta_vec <- if (is_nb) object$theta_vec else rep(1, p)
+  profile_row <- isTRUE(object$row_intercept)
+
+  profile_eta <- function(eta_m) {
+    if (!profile_row) return(eta_m)
+    if (f$family == "gaussian" && f$link == "identity") {
+      # Exact weighted row-intercept profiling
+      res <- ifelse(obs, Y_new - eta_m, 0)
+      wt <- ifelse(obs, sweep(w_mat, 2L, phi_vec, "/"), 0)
+      shift <- rowSums(wt * res) / pmax(1e-12, rowSums(wt))
+      return(eta_m + matrix(shift, n_new, p))
+    }
+    if (f$link == "log" && f$family %in% c("poisson", "quasipoisson")) {
+      # Exact Baker closed-form row profiling for Poisson / Multinomial
+      wt <- ifelse(obs, sweep(w_mat, 2L, phi_vec, "/"), 0)
+      sy <- rowSums(wt * ifelse(obs, Y_new, 0))
+      smu <- rowSums(wt * exp(pmin(30, pmax(-30, eta_m))))
+      shift <- ifelse(sy > 0 & smu > 0, log(sy / smu), 0)
+      return(eta_m + matrix(shift, n_new, p))
+    }
+    # 3 safeguarded Newton steps for general EDF row intercepts (NB2, Gamma, etc.)
+    em <- eta_m
+    for (it in 1:4) {
+      mu_m <- matrix(f$linkinv(c(em)), n_new, p)
+      dm <- matrix(f$mu.eta(c(em)), n_new, p)
+      vm <- if (is_nb) mu_m * (1 + sweep(mu_m, 2L, theta_vec, "/")) else matrix(f$variance(c(mu_m)), n_new, p)
+      wt <- ifelse(obs, sweep(w_mat, 2L, phi_vec, "/") * dm / pmax(1e-12, vm), 0)
+      g <- rowSums(wt * ifelse(obs, Y_new - mu_m, 0))
+      h <- rowSums(wt * dm)
+      st <- ifelse(h > 0, pmax(-1.5, pmin(1.5, g / h)), 0)
+      em <- em + matrix(st, n_new, p)
+      if (max(abs(st)) < 1e-6) break
+    }
+    em
+  }
 
   dev_fn <- function(eta_m) {
-    mu_m <- matrix(f$linkinv(c(eta_m)), n_new, p)
+    eta_p <- profile_eta(eta_m)
+    mu_m <- matrix(f$linkinv(c(eta_p)), n_new, p)
     tot <- 0
     for (j in seq_len(p)) {
       oj <- obs[, j]
@@ -98,7 +133,9 @@ permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NUL
   stopifnot(inherits(object, "bestrankGRDA"), permutations >= 19L)
   if (!is.null(seed)) set.seed(seed)
   n <- object$n; p <- object$p
-  des <- .prepare_designs(X, W, n, object$intercept, scale_X = TRUE)
+  col_int <- if (!is.null(object$column_intercept)) isTRUE(object$column_intercept) else isTRUE(object$intercept)
+  row_int <- isTRUE(object$row_intercept)
+  des <- .prepare_designs(X, W, n, col_int, scale_X = TRUE)
   # Compute null-model whitened residual score matrix R (n x p)
   if (object$family$family == "gaussian" && object$family$link == "identity" && !isTRUE(object$has_na)) {
     thin <- inherits(Y, "sparseMatrix")
@@ -107,6 +144,7 @@ permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NUL
       Q_W <- des$Q_W
       M_obs <- .crossprod_Y(des$Q_X, Y)
       if (isTRUE(object$scale_Y)) M_obs <- sweep(M_obs, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
+      if (row_int) M_obs <- M_obs - rowMeans(M_obs)
       sv_obs <- svd(M_obs, nu = 0L, nv = 0L)$d^2
       k_test <- max(1L, object$k)
       k_test <- min(k_test, length(sv_obs))
@@ -118,11 +156,13 @@ permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NUL
         if (ncol(Q_W) > 0L) Q_p <- Q_p - Q_W %*% crossprod(Q_W, Q_p)
         M_p <- .crossprod_Y(Q_p, Y)
         if (isTRUE(object$scale_Y)) M_p <- sweep(M_p, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
+        if (row_int) M_p <- M_p - rowMeans(M_p)
         svd(M_p, nu = 0L, nv = 0L)$d[seq_len(k_test)]^2
       })
     } else {
       Ym <- as.matrix(Y)
       if (ncol(des$Q_W) > 0L) Ym <- Ym - des$Q_W %*% crossprod(des$Q_W, Ym)
+      if (row_int) Ym <- Ym - rowMeans(Ym)
       if (isTRUE(object$scale_Y)) Ym <- sweep(Ym, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
       sv_obs <- svd(crossprod(des$Q_X, Ym), nu = 0L, nv = 0L)$d^2
       k_test <- min(max(1L, object$k), length(sv_obs))
@@ -137,8 +177,9 @@ permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NUL
     if (inherits(Y, "sparseMatrix")) Y <- as.matrix(Y)
     Ym <- as.matrix(Y); obs <- !is.na(Ym); Ym[!obs] <- 0
     eta0 <- matrix(rep(object$alpha, each = n), n, p)
+    if (row_int && !is.null(object$beta_row)) eta0 <- eta0 + matrix(object$beta_row, n, p)
     if (ncol(object$Gamma) > 0L && !is.null(W)) {
-      eta0 <- eta0 + tcrossprod(des$Q_Wc, object$Gamma)
+      eta0 <- eta0 + tcrossprod(as.matrix(W), object$Gamma)
     }
     if (length(object$offset) == 1L) eta0 <- eta0 + object$offset else eta0 <- eta0 + object$offset
     mu0 <- matrix(object$family$linkinv(c(eta0)), n, p)

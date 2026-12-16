@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="active nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -77,7 +78,7 @@ evolutionary biology, multi-omics genomics, and biostatistics.</p>
 Conditioning<a class="anchor" aria-label="anchor" href="#community-ecology-partial-negative-binomial-grda-with-spatial-conditioning"></a>
 </h2>
 <p>In community ecology, species abundance counts are strongly
-overdispersed with species-specific mean–variance relationships, and
+overdispersed with species-specific meanâ€“variance relationships, and
 sites are often spatially structured. Classical RDA on Hellinger- or
 <span class="math inline">\log(1+y)</span>-transformed abundances
 conflates mean and variance and relies on slow permutation tests to
@@ -97,7 +98,7 @@ broad-scale spatial eigenvectors <code>W</code> (PCNM axes):</p>
 <span><span class="co"># Unconditioned NB2 GRDA (auto-selects k = 4 in ~1.1 s)</span></span>
 <span><span class="va">fit_uncond</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Partial NB2 GRDA conditioning on spatial PCNM axes (auto-selects k = 3 in ~0.86 s)</span></span>
+<span><span class="co"># Partial NB2 GRDA conditioning on spatial PCNM axes (auto-selects k = 3 in ~0.9 s)</span></span>
 <span><span class="va">fit_partial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, W <span class="op">=</span> <span class="va">W</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_partial</span><span class="op">)</span></span>
 <span></span>
@@ -117,10 +118,10 @@ and hummock microtopography gradients.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="species-distribution-modelling-large-scale-binary-presenceabsence-grda">2. Species Distribution Modelling: Large-Scale Binary
-Presence–Absence GRDA<a class="anchor" aria-label="anchor" href="#species-distribution-modelling-large-scale-binary-presenceabsence-grda"></a>
+<h2 id="species-distribution-modelling-large-scale-binary-presenceâabsence-grda">2. Species Distribution Modelling: Large-Scale Binary
+Presenceâ€“Absence GRDA<a class="anchor" aria-label="anchor" href="#species-distribution-modelling-large-scale-binary-presence%C3%A2absence-grda"></a>
 </h2>
-<p>Presence–absence surveys often span thousands of sites and hundreds
+<p>Presenceâ€“absence surveys often span thousands of sites and hundreds
 of species. Using <code>family = binomial("logit")</code>,
 <code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code> fits logistic constrained ordination
 directly via compiled OpenMP C++17 cyclic scoring and validates every
@@ -161,7 +162,7 @@ than half the runtime.</p>
 Counts with Library-Size Offsets<a class="anchor" aria-label="anchor" href="#soil-gut-microbiomes-sparse-dgcmatrix-16s-counts-with-library-size-offsets"></a>
 </h2>
 <p>Amplicon (16S/ITS) and metagenomic count tables are typically sparse
-(<code>60%–95%</code> zeros), heavily overdispersed, and vary
+(<code>60%â€“95%</code> zeros), heavily overdispersed, and vary
 dramatically in sequencing depth across samples.
 <code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code> accepts <code>Matrix::dgCMatrix</code>
 directly, accounts for sequencing depth through a log library-size
@@ -197,7 +198,7 @@ degenerate (ordinary least squares interpolates the training matrix with
 zero residual).</p>
 <p>Setting <code>sparse = "predictors"</code> (or
 <code>sparse = "both"</code> for supervised biclustering of co-regulated
-miRNA–mRNA modules) switches to Kraft-coded entrywise <span class="math inline">\ell_0</span> support selection with scale-invariant
+miRNAâ€“mRNA modules) switches to Kraft-coded entrywise <span class="math inline">\ell_0</span> support selection with scale-invariant
 ridge stabilisation (<code>ridge_c</code>), automatically selecting both
 the canonical rank and the active regulatory features:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -209,10 +210,10 @@ the canonical rank and the active regulatory features:</p>
 <span><span class="va">X_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.test</span><span class="op">$</span><span class="va">mirna</span><span class="op">)</span>   <span class="co"># 70 independent test patients</span></span>
 <span><span class="va">Y_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.test</span><span class="op">$</span><span class="va">mrna</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Sparse predictor selection (highest held-out mRNA R^2 = 0.2485 in 0.41 s)</span></span>
+<span><span class="co"># Sparse predictor selection (highest held-out mRNA R^2 = 0.2485 in 0.37 s)</span></span>
 <span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"predictors"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Bi-sparse supervised biclustering (highest unsupervised subtype 5-NN = 90.0% in 0.38 s)</span></span>
+<span><span class="co"># Bi-sparse supervised biclustering (highest unsupervised subtype 5-NN = 90.0% in 0.36 s)</span></span>
 <span><span class="va">fit_bi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"both"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">pred_mrna</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sp</span>, newdata <span class="op">=</span> <span class="va">X_te</span><span class="op">)</span></span>
@@ -234,7 +235,7 @@ units, and species or populations share phylogenetic history. Setting
 (standardising each response trait to unit variance) while
 <code>W</code> conditions out phylogenetic eigenvectors (or
 family/population covariates), and
-<code>predict(..., shrink = TRUE)</code> applies optimal Gavish–Donoho
+<code>predict(..., shrink = TRUE)</code> applies optimal Gavishâ€“Donoho
 singular-value shrinkage:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
@@ -290,7 +291,7 @@ without sparsity/nonnegativity constraints, <code><a href="../reference/bestrank
 executes the entire Partial Covariance or Correlation RDA, unbiased
 residual variance estimation, and <code><a href="../reference/permute_axes.html">permute_axes()</a></code>
 <strong>without ever densifying <code>Y</code></strong>, scaling to
-<code>50,000 × 10,000</code> (500 million cells) in ~1 second.</li>
+<code>50,000 Ã— 10,000</code> (500 million cells) in ~1 second.</li>
 </ul>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>

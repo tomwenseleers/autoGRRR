@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // grda_sweep_cpp
-Rcpp::List grda_sweep_cpp(Rcpp::NumericMatrix y, Rcpp::NumericMatrix w, Rcpp::NumericMatrix eta0, Rcpp::NumericMatrix X, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix V0, Rcpp::NumericMatrix F0, Rcpp::NumericVector alpha0, Rcpp::NumericMatrix W_cond, Rcpp::NumericMatrix Gamma0, Rcpp::NumericVector cfg, Rcpp::NumericVector phi_vec, Rcpp::NumericVector theta_vec, Rcpp::NumericVector prices, bool fit_intercept, bool nn_c, bool nn_v, double ridge_c, int cycles, int side, int ncores);
-RcppExport SEXP _bestrankGRDA_grda_sweep_cpp(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP XSEXP, SEXP C0SEXP, SEXP V0SEXP, SEXP F0SEXP, SEXP alpha0SEXP, SEXP W_condSEXP, SEXP Gamma0SEXP, SEXP cfgSEXP, SEXP phi_vecSEXP, SEXP theta_vecSEXP, SEXP pricesSEXP, SEXP fit_interceptSEXP, SEXP nn_cSEXP, SEXP nn_vSEXP, SEXP ridge_cSEXP, SEXP cyclesSEXP, SEXP sideSEXP, SEXP ncoresSEXP) {
+Rcpp::List grda_sweep_cpp(Rcpp::NumericMatrix y, Rcpp::NumericMatrix w, Rcpp::NumericMatrix eta0, Rcpp::NumericMatrix X, Rcpp::NumericMatrix C0, Rcpp::NumericMatrix V0, Rcpp::NumericMatrix F0, Rcpp::NumericVector alpha0, Rcpp::NumericVector beta_row0, Rcpp::NumericMatrix W_cond, Rcpp::NumericMatrix Gamma0, Rcpp::NumericVector cfg, Rcpp::NumericVector phi_vec, Rcpp::NumericVector theta_vec, Rcpp::NumericVector prices, bool fit_intercept, bool fit_row_intercept, bool nn_c, bool nn_v, Rcpp::NumericVector ridge_vec, int cycles, int side, int ncores);
+RcppExport SEXP _bestrankGRDA_grda_sweep_cpp(SEXP ySEXP, SEXP wSEXP, SEXP eta0SEXP, SEXP XSEXP, SEXP C0SEXP, SEXP V0SEXP, SEXP F0SEXP, SEXP alpha0SEXP, SEXP beta_row0SEXP, SEXP W_condSEXP, SEXP Gamma0SEXP, SEXP cfgSEXP, SEXP phi_vecSEXP, SEXP theta_vecSEXP, SEXP pricesSEXP, SEXP fit_interceptSEXP, SEXP fit_row_interceptSEXP, SEXP nn_cSEXP, SEXP nn_vSEXP, SEXP ridge_vecSEXP, SEXP cyclesSEXP, SEXP sideSEXP, SEXP ncoresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -24,6 +24,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type V0(V0SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type F0(F0SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type alpha0(alpha0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type beta_row0(beta_row0SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type W_cond(W_condSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Gamma0(Gamma0SEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cfg(cfgSEXP);
@@ -31,13 +32,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type theta_vec(theta_vecSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prices(pricesSEXP);
     Rcpp::traits::input_parameter< bool >::type fit_intercept(fit_interceptSEXP);
+    Rcpp::traits::input_parameter< bool >::type fit_row_intercept(fit_row_interceptSEXP);
     Rcpp::traits::input_parameter< bool >::type nn_c(nn_cSEXP);
     Rcpp::traits::input_parameter< bool >::type nn_v(nn_vSEXP);
-    Rcpp::traits::input_parameter< double >::type ridge_c(ridge_cSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ridge_vec(ridge_vecSEXP);
     Rcpp::traits::input_parameter< int >::type cycles(cyclesSEXP);
     Rcpp::traits::input_parameter< int >::type side(sideSEXP);
     Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
-    rcpp_result_gen = Rcpp::wrap(grda_sweep_cpp(y, w, eta0, X, C0, V0, F0, alpha0, W_cond, Gamma0, cfg, phi_vec, theta_vec, prices, fit_intercept, nn_c, nn_v, ridge_c, cycles, side, ncores));
+    rcpp_result_gen = Rcpp::wrap(grda_sweep_cpp(y, w, eta0, X, C0, V0, F0, alpha0, beta_row0, W_cond, Gamma0, cfg, phi_vec, theta_vec, prices, fit_intercept, fit_row_intercept, nn_c, nn_v, ridge_vec, cycles, side, ncores));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -72,7 +74,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_bestrankGRDA_grda_sweep_cpp", (DL_FUNC) &_bestrankGRDA_grda_sweep_cpp, 21},
+    {"_bestrankGRDA_grda_sweep_cpp", (DL_FUNC) &_bestrankGRDA_grda_sweep_cpp, 23},
     {"_bestrankGRDA_grda_sparse_col_ssq", (DL_FUNC) &_bestrankGRDA_grda_sparse_col_ssq, 4},
     {"_bestrankGRDA_grda_wishart_edge", (DL_FUNC) &_bestrankGRDA_grda_wishart_edge, 5},
     {NULL, NULL, 0}

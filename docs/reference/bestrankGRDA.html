@@ -15,7 +15,7 @@ adaptive pass."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -24,6 +24,7 @@ adaptive pass."></head><body>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -62,7 +63,9 @@ adaptive pass.</p>
 <span>  nonnegative <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  max_rank <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  intercept <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  column_intercept <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  row_intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  intercept <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  trials <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  dispersion <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -126,13 +129,27 @@ length-2 logical vector <code>c(sparse_C, sparse_V)</code>.</p></dd>
 
 <dt id="arg-max-rank">max_rank<a class="anchor" aria-label="anchor" href="#arg-max-rank"></a></dt>
 <dd><p>Positive integer search ceiling. Defaults to
-<code>min(q_eff, p)</code> on the spectral path and <code>min(15L, q_eff, p)</code> on
-the general path.</p></dd>
+<code>min(q_eff, p_eff)</code> on the spectral path and
+<code>min(15L, q_eff, p_eff)</code> on the general path.</p></dd>
+
+
+<dt id="arg-column-intercept">column_intercept<a class="anchor" aria-label="anchor" href="#arg-column-intercept"></a></dt>
+<dd><p>Logical; include response-specific (column) intercepts
+\(\alpha_j\) (default <code>TRUE</code>; in Gaussian RDA this corresponds to
+column-centring <code>Y</code>).</p></dd>
+
+
+<dt id="arg-row-intercept">row_intercept<a class="anchor" aria-label="anchor" href="#arg-row-intercept"></a></dt>
+<dd><p>Logical; include sample-specific (row) intercepts
+\(\beta_{\mathrm{row}, i}\) (default <code>FALSE</code>). Combine with
+<code>column_intercept = TRUE</code> and <code>poisson("log")</code>,
+<code><a href="grda_nb.html">grda_nb()</a></code>, or <code>Gamma("log")</code> for pseudocount-free
+compositional GRDA or multinomial logistic reduced-rank regression.</p></dd>
 
 
 <dt id="arg-intercept">intercept<a class="anchor" aria-label="anchor" href="#arg-intercept"></a></dt>
-<dd><p>Logical; include response-specific intercepts \(\alpha_j\)
-(default <code>TRUE</code>).</p></dd>
+<dd><p>Deprecated backward-compatible alias for
+<code>column_intercept</code>. Leave <code>NULL</code> to use <code>column_intercept</code>.</p></dd>
 
 
 <dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
@@ -237,17 +254,25 @@ the detected CPU cores).</p></dd>
 sparse <code>Matrix::dgCMatrix</code>), an \(n \times q\) predictor matrix
 <code>X</code> (supporting \(q &gt; n\)), and optional \(n \times r\) conditioning
 covariates <code>W</code>, <code>bestrankGRDA()</code> models
-$$\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + W \Gamma^\top + (X C) V^\top$$
+$$\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + \beta_{\mathrm{row}} \mathbf{1}_p^\top + W \Gamma^\top + (X C) V^\top$$
 and selects the canonical rank \(k\) (and optional entrywise \(\ell_0\)
 predictor/response supports) by minimising Fisher-information penalised
 scaled deviance.</p>
+<p>Setting <code>row_intercept = TRUE</code> together with <code>column_intercept = TRUE</code>
+and a log link (<code>poisson("log")</code>, <code><a href="grda_nb.html">grda_nb()</a></code>, or
+<code>Gamma("log")</code>) enables exact, pseudocount-free compositional GRDA
+(via Baker's Poisson–Multinomial equivalence under <code>poisson("log")</code>,
+where \(\beta_{\mathrm{row}}\) enforces exact row-sum conservation and
+dense loadings <code>V</code> satisfy the centred log-ratio constraint
+\(\mathbf{1}_p^\top V = 0\)), as well as exact reduced-rank multinomial
+logistic discriminant analysis (see <code><a href="grda_multinom.html">grda_multinom</a></code>).</p>
 <p>On Gaussian identity models without sparsity, nonnegativity, or missing
 values, <code>bestrankGRDA()</code> executes a matrix-free spectral projection
 \(M = Q_X^\top Y\) that never densifies sparse <code>Matrix::dgCMatrix</code>
-inputs (including partial RDA with <code>W</code> and correlation RDA with
-<code>scale_Y = TRUE</code>) and achieves exact algebraic equivalence to projected
-Gavish–Donoho / Bunea–She–Wegkamp optimal hard thresholding. For general
-exponential families, high-dimensional sparse predictors (\(q &gt; n\)),
+inputs (including partial RDA with <code>W</code>, row intercepts, and correlation
+RDA with <code>scale_Y = TRUE</code>) and achieves exact algebraic equivalence to
+projected Gavish–Donoho / Bunea–She–Wegkamp optimal hard thresholding. For
+general exponential families, high-dimensional sparse predictors (\(q &gt; n\)),
 nonnegative constrained factorisations, per-species overdispersion, and
 missing response cells (<code>NA</code>), it runs OpenMP-parallelised C++17
 monotone cyclic scoring.</p>

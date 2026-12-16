@@ -9,6 +9,7 @@
   newdata = NULL,
   W_new = NULL,
   offset_new = NULL,
+  row_intercept_new = NULL,
   type = c("response", "link"),
   shrink = FALSE,
   ...
@@ -24,6 +25,12 @@ If \code{NULL}, returns in-sample predictions.}
 with conditioning covariates \code{W}.}
 
 \item{offset_new}{Optional scalar or \code{n_new x p} offset for \code{newdata}.}
+
+\item{row_intercept_new}{Optional scalar or length-\code{n_new} vector of
+row intercepts for \code{newdata} when the model was fitted with
+\code{row_intercept = TRUE}. Defaults to \code{0} (note that row
+intercepts cancel identically in \code{\link{fitted_compositions}} and
+multinomial probabilities).}
 
 \item{type}{Either \code{"response"} (fitted means) or \code{"link"} (linear
 predictors).}

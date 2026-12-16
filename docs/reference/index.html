@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -16,6 +16,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -37,7 +38,7 @@
     <div class="section level2">
       <h2 id="core-unified-grda-glm-rrr-engine">Core Unified GRDA &amp; GLM-RRR Engine<a class="anchor" aria-label="anchor" href="#core-unified-grda-glm-rrr-engine"></a></h2>
 
-      <div class="section-desc"><p>Fit classical/partial/correlation RDA, high-dimensional sparse RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank recovery on dense or sparse dgCMatrix inputs.</p></div>
+      <div class="section-desc"><p>Fit classical/partial/correlation RDA, pseudocount-free compositional GRDA (row + column intercepts), high-dimensional sparse or SVD-ridge RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank recovery on dense or sparse dgCMatrix inputs.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -92,6 +93,122 @@
 
         </dt>
         <dd>Summarise a fitted bestrankGRDA object</dd>
+      </dl></div><div class="section level2">
+      <h2 id="compositional-ordination-discriminant-db-rda-wrappers">Compositional Ordination &amp; Discriminant / db-RDA Wrappers<a class="anchor" aria-label="anchor" href="#compositional-ordination-discriminant-db-rda-wrappers"></a></h2>
+
+      <div class="section-desc"><p>Extract zero-sum CLR loadings and simplex compositions, apply CLR/ILR/CAC/ALR transforms, and fit Fisher LDA, reduced-rank multinomial logistic DA, and Gower distance-based RDA with automatic canonical rank selection.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="clr_loadings.html">clr_loadings()</a></code>
+
+        </dt>
+        <dd>Extract centred log-ratio (CLR) response loadings from a bestrankGRDA fit</dd>
+
+        <dt>
+
+          <code><a href="fitted_compositions.html">fitted_compositions()</a></code>
+
+        </dt>
+        <dd>Extract fitted or predicted relative-abundance compositions from a bestrankGRDA fit</dd>
+
+        <dt>
+
+          <code><a href="coda_transform.html">coda_transform()</a></code>
+
+        </dt>
+        <dd>Compositional log-ratio and contrast transformations for closed data</dd>
+
+        <dt>
+
+          <code><a href="grda_lda.html">grda_lda()</a></code>
+
+        </dt>
+        <dd>Fisher Linear Discriminant Analysis (and High-Dimensional Sparse LDA) via GRDA</dd>
+
+        <dt>
+
+          <code><a href="predict.grda_lda.html">predict(<i>&lt;grda_lda&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Predict class labels, posterior probabilities, or canonical scores from grda_lda</dd>
+
+        <dt>
+
+          <code><a href="print.grda_lda.html">print(<i>&lt;grda_lda&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print a fitted grda_lda object</dd>
+
+        <dt>
+
+          <code><a href="grda_multinom.html">grda_multinom()</a></code>
+
+        </dt>
+        <dd>Reduced-Rank Multinomial Logistic Discriminant Analysis via GRDA</dd>
+
+        <dt>
+
+          <code><a href="predict.grda_multinom.html">predict(<i>&lt;grda_multinom&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Predict class labels, softmax probabilities, or scores from grda_multinom</dd>
+
+        <dt>
+
+          <code><a href="print.grda_multinom.html">print(<i>&lt;grda_multinom&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print a fitted grda_multinom object</dd>
+
+        <dt>
+
+          <code><a href="grda_dbrda.html">grda_dbrda()</a></code>
+
+        </dt>
+        <dd>Distance-Based Redundancy Analysis (db-RDA / CAP) via Gower PCoA and GRDA</dd>
+      </dl></div><div class="section level2">
+      <h2 id="ggplot-ordination-plotting">ggplot2 Ordination Plotting<a class="anchor" aria-label="anchor" href="#ggplot-ordination-plotting"></a></h2>
+
+      <div class="section-desc"><p>Publication-ready ggplot2 biplots, triplots, discriminant ellipses, convex hulls, centroid spiders, and rank-selection scree diagnostics.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="ordplot.html">ordplot()</a></code>
+
+        </dt>
+        <dd>Publication-quality ggplot2 ordination plots (biplots, triplots, and scree)</dd>
+
+        <dt>
+
+          <code><a href="ordplot.bestrankGRDA.html">ordplot(<i>&lt;bestrankGRDA&gt;</i>)</a></code> <code><a href="ordplot.bestrankGRDA.html">plot(<i>&lt;bestrankGRDA&gt;</i>)</a></code> <code><a href="ordplot.bestrankGRDA.html">autoplot(<i>&lt;bestrankGRDA&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Ordination triplot, biplot, or scree plot for a bestrankGRDA fit</dd>
+
+        <dt>
+
+          <code><a href="ordplot.grda_lda.html">ordplot(<i>&lt;grda_lda&gt;</i>)</a></code> <code><a href="ordplot.grda_lda.html">plot(<i>&lt;grda_lda&gt;</i>)</a></code> <code><a href="ordplot.grda_lda.html">autoplot(<i>&lt;grda_lda&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Ordination biplot for Fisher LDA (grda_lda) fits</dd>
+
+        <dt>
+
+          <code><a href="ordplot.grda_multinom.html">ordplot(<i>&lt;grda_multinom&gt;</i>)</a></code> <code><a href="ordplot.grda_multinom.html">plot(<i>&lt;grda_multinom&gt;</i>)</a></code> <code><a href="ordplot.grda_multinom.html">autoplot(<i>&lt;grda_multinom&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Ordination biplot for Reduced-Rank Multinomial Logistic DA (grda_multinom) fits</dd>
       </dl></div><div class="section level2">
       <h2 id="random-matrix-calibration-independent-validation">Random-Matrix Calibration &amp; Independent Validation<a class="anchor" aria-label="anchor" href="#random-matrix-calibration-independent-validation"></a></h2>
 

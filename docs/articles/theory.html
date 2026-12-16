@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -103,7 +104,7 @@ axis-wise Fisher-information penalties:</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="exact-projected-marchenkopastur-geometry-in-gaussian-rda">2. Exact Projected Marchenko–Pastur Geometry in Gaussian RDA<a class="anchor" aria-label="anchor" href="#exact-projected-marchenkopastur-geometry-in-gaussian-rda"></a>
+<h2 id="exact-projected-marchenkoâpastur-geometry-in-gaussian-rda">2. Exact Projected Marchenkoâ€“Pastur Geometry in Gaussian RDA<a class="anchor" aria-label="anchor" href="#exact-projected-marchenko%C3%A2pastur-geometry-in-gaussian-rda"></a>
 </h2>
 <p>Let <span class="math inline">Z = [\mathbf{1}_n, W]</span> be the
 conditioning subspace of rank <span class="math inline">r_0</span>, let
@@ -142,10 +143,10 @@ q_{\mathrm{eff}} &gt; 0</span>, the orthogonal residual yields the
 \frac{\|R_\perp\|_F^2}{n_{\mathrm{res}}\, p} = \frac{\|P_Z^\perp Y\|_F^2
 - \|M\|_F^2}{n_{\mathrm{res}}\, p}, \qquad \frac{n_{\mathrm{res}}\, p\,
 \hat{\sigma}^2}{\sigma^2} \sim \chi^2_{n_{\mathrm{res}} p},</span></p>
-<p>independent of <span class="math inline">M</span>. (When <span class="math inline">n_{\mathrm{res}} = 0</span>, e.g. <span class="math inline">q \ge n - r_0</span>, <span class="math inline">\hat{\sigma}</span> falls back to the Gavish–Donoho
-median singular-value estimator on <span class="math inline">M</span>.)</p>
+<p>independent of <span class="math inline">M</span>. (When <span class="math inline">n_{\mathrm{res}} = 0</span>, e.g. <span class="math inline">q \ge n - r_0</span>, <span class="math inline">\hat{\sigma}</span> falls back to the
+Gavishâ€“Donoho median singular-value estimator on <span class="math inline">M</span>.)</p>
 <p>Because the constrained deviance reduction of the <span class="math inline">d</span>-th singular value <span class="math inline">\sigma_d(M)</span> is exactly <span class="math inline">\sigma_d(M)^2 / \sigma^2</span>, the
-Marchenko–Pastur bulk edge of the constrained problem depends on the
+Marchenkoâ€“Pastur bulk edge of the constrained problem depends on the
 <strong>predictor-by-response aspect ratio</strong> <span class="math inline">\beta = \min(q_{\mathrm{eff}}, p) /
 \max(q_{\mathrm{eff}}, p)</span> rather than <span class="math inline">n/p</span>:</p>
 <p><span class="math display">d_{\mathrm{edge}} =
@@ -157,44 +158,45 @@ Marchenko–Pastur bulk edge of the constrained problem depends on the
 <h2 id="separate-criteria-for-prediction-risk-and-axis-detection">3. Separate Criteria for Prediction Risk and Axis Detection<a class="anchor" aria-label="anchor" href="#separate-criteria-for-prediction-risk-and-axis-detection"></a>
 </h2>
 <div class="section level3">
-<h3 id="prediction-risk-ic-prediction-exact-gavishdonoho-equivalence">Prediction Risk (<code>ic = "prediction"</code>) — Exact
-Gavish–Donoho Equivalence<a class="anchor" aria-label="anchor" href="#prediction-risk-ic-prediction-exact-gavishdonoho-equivalence"></a>
+<h3 id="prediction-risk-ic-prediction-â-exact-gavishâdonoho-equivalence">Prediction Risk (<code>ic = "prediction"</code>) â€” Exact
+Gavishâ€“Donoho Equivalence<a class="anchor" aria-label="anchor" href="#prediction-risk-ic-prediction-%C3%A2-exact-gavish%C3%A2donoho-equivalence"></a>
 </h3>
 <p>For dense Gaussian RDA with aspect ratio <span class="math inline">\beta = \min(a_c, a_v) / \max(a_c, a_v)</span>
 (where <span class="math inline">a_c = q_{\mathrm{eff}}, a_v = p</span>
-in the dense Gaussian case), let <span class="math inline">\omega(\beta)</span> denote the Gavish–Donoho (2014)
-asymptotic mean-squared-error hard-thresholding coefficient and let
-<span class="math inline">y_+ = (1 + \sqrt{\beta})</span>. Defining the
-dimensionless strength ratio <span class="math inline">\rho_d = \Delta_d
-/ \bigl[a_c + a_v + 2\sqrt{a_c a_v}\bigr]</span> (where <span class="math inline">\Delta_d</span> is the axis scaled deviance
+in the dense Gaussian case), let <span class="math inline">\omega(\beta)</span> denote the Gavishâ€“Donoho
+(2014) asymptotic mean-squared-error hard-thresholding coefficient and
+let <span class="math inline">y_+ = (1 + \sqrt{\beta})</span>. Defining
+the dimensionless strength ratio <span class="math inline">\rho_d =
+\Delta_d / \bigl[a_c + a_v + 2\sqrt{a_c a_v}\bigr]</span> (where <span class="math inline">\Delta_d</span> is the axis scaled deviance
 reduction), the prediction penalty is</p>
 <p><span class="math display">Q_{\mathrm{pred}, d} = \bigl(a_c +
 a_v\bigr)\,\tau_{\mathrm{pred}}(\rho_d, \beta) + 2 C_{\mathrm{code},
 d},</span></p>
-<p>which interpolates smoothly between the exact Gavish–Donoho hard
+<p>which interpolates smoothly between the exact Gavishâ€“Donoho hard
 threshold <span class="math inline">\bigl(\omega(\beta)/\mu_{\mathrm{MP}}(\beta)\bigr)^2
 \max(a_c, a_v)</span> at the noise edge and the classical Mallows <span class="math inline">C_p</span> penalty <span class="math inline">2(a_c +
 a_v)</span> at high signal-to-noise ratio.</p>
 </div>
 <div class="section level3">
-<h3 id="theorem-1-exact-gavishdonoho-and-buneashewegkamp-equivalence">Theorem 1 (Exact Gavish–Donoho and Bunea–She–Wegkamp
-Equivalence)<a class="anchor" aria-label="anchor" href="#theorem-1-exact-gavishdonoho-and-buneashewegkamp-equivalence"></a>
+<h3 id="theorem-1-exact-gavishâdonoho-and-buneaâsheâwegkamp-equivalence">Theorem 1 (Exact Gavishâ€“Donoho and Buneaâ€“Sheâ€“Wegkamp
+Equivalence)<a class="anchor" aria-label="anchor" href="#theorem-1-exact-gavish%C3%A2donoho-and-bunea%C3%A2she%C3%A2wegkamp-equivalence"></a>
 </h3>
 <p>In dense Gaussian RDA (including partial and correlation RDA),
 minimising <span class="math inline">Q_{\mathrm{pred}}</span> selects
 the exact set of canonical axes satisfying <span class="math inline">\sigma_d(M) &gt; \hat{\sigma}\, \omega(\beta)
-\sqrt{\max(q_{\mathrm{eff}}, p)}</span> — matching Gavish–Donoho optimal
-hard thresholding and Bunea–She–Wegkamp (2011) nuclear-penalised
-reduced-rank regression algebraically, without cross-validation.</p>
+\sqrt{\max(q_{\mathrm{eff}}, p)}</span> â€” matching Gavishâ€“Donoho
+optimal hard thresholding and Buneaâ€“Sheâ€“Wegkamp (2011)
+nuclear-penalised reduced-rank regression algebraically, without
+cross-validation.</p>
 <p>Furthermore, when <code>predict(fit, newdata, shrink = TRUE)</code>
-is called on a Gaussian RDA fit, each retained singular value <span class="math inline">\sigma_d</span> is replaced by its Gavish–Donoho
+is called on a Gaussian RDA fit, each retained singular value <span class="math inline">\sigma_d</span> is replaced by its Gavishâ€“Donoho
 optimal Frobenius shrinkage estimate <span class="math inline">\hat{\sigma}_d^*</span>, strictly reducing
 out-of-sample mean squared prediction error across all positive
 SNRs.</p>
 </div>
 <div class="section level3">
-<h3 id="support-recovery-ic-support-edelmandumitriu-bidiagonal-wishart-calibration">Support Recovery (<code>ic = "support"</code>) &amp;
-Edelman–Dumitriu Bidiagonal Wishart Calibration<a class="anchor" aria-label="anchor" href="#support-recovery-ic-support-edelmandumitriu-bidiagonal-wishart-calibration"></a>
+<h3 id="support-recovery-ic-support-edelmanâdumitriu-bidiagonal-wishart-calibration">Support Recovery (<code>ic = "support"</code>) &amp;
+Edelmanâ€“Dumitriu Bidiagonal Wishart Calibration<a class="anchor" aria-label="anchor" href="#support-recovery-ic-support-edelman%C3%A2dumitriu-bidiagonal-wishart-calibration"></a>
 </h3>
 <p>When the goal is testing which canonical axes represent genuine
 constrained signals (controlling null overestimation <span class="math inline">\mathbb{P}(\hat{k} &gt; 0 \mid B = 0) \le
@@ -202,12 +204,12 @@ constrained signals (controlling null overestimation <span class="math inline">\
 <ol style="list-style-type: decimal">
 <li>
 <strong>Analytic finite-sample bound</strong>
-(<code>null_draws = 0</code>): the Tracy–Widom / Marchenko–Pastur upper
-edge <span class="math inline">\bigl(\sqrt{a_c} + \sqrt{a_v} +
+(<code>null_draws = 0</code>): the Tracyâ€“Widom / Marchenkoâ€“Pastur
+upper edge <span class="math inline">\bigl(\sqrt{a_c} + \sqrt{a_v} +
 z_{1-\alpha}/\sqrt{2}\bigr)^2 + 2 C_{\mathrm{code}, d}</span> (with
 conservative finite-sample safety).</li>
 <li>
-<strong>Exact OpenMP Edelman–Dumitriu bidiagonal Wishart
+<strong>Exact OpenMP Edelmanâ€“Dumitriu bidiagonal Wishart
 calibration</strong> (<code>null_draws = 199</code>): by Dumitriu &amp;
 Edelman (2002), the singular values of a <span class="math inline">q_{\mathrm{eff}} \times p</span> i.i.d. Gaussian
 matrix match the singular values of a bidiagonal matrix <span class="math inline">B</span> with independent <span class="math inline">\chi</span>-distributed diagonal and superdiagonal
@@ -215,8 +217,9 @@ entries. <code><a href="../reference/grda_wishart_threshold.html">grda_wishart_t
 <code>null_draws</code> bidiagonal matrices in C++17 with deterministic
 OpenMP and computes their exact top singular value via bisection on
 Sturm sequences in <span class="math inline">O(\min(q_{\mathrm{eff}},
-p)\log(1/\epsilon))</span> time — matching <code><a href="https://vegandevs.github.io/vegan/reference/anova.cca.html" class="external-link">vegan::anova.cca</a></code>
-detection power while running ~150× faster.</li>
+p)\log(1/\epsilon))</span> time â€” matching
+<code><a href="https://vegandevs.github.io/vegan/reference/anova.cca.html" class="external-link">vegan::anova.cca</a></code> detection power while running ~150Ã—
+faster.</li>
 </ol>
 <hr>
 </div>
@@ -291,8 +294,8 @@ heterogeneous ecological aggregation cleanly.</p>
 <td><span class="math inline">O\bigl(\mathrm{nnz}(Y) + p\,
 q_{\mathrm{eff}}\bigr)</span></td>
 <td>
-<strong>Zero densification</strong>; 50,000 × 10,000 (500M cells) in
-~1 s</td>
+<strong>Zero densification</strong>; 50,000 Ã— 10,000 (500M cells)
+in ~1 s</td>
 </tr>
 <tr class="even">
 <td><strong>Dense Gaussian / Partial / Corr. RDA</strong></td>
@@ -321,7 +324,7 @@ sweep</td>
 deterministic OpenMP</td>
 </tr>
 <tr class="odd">
-<td><strong>Edelman–Dumitriu Wishart Calibration</strong></td>
+<td><strong>Edelmanâ€“Dumitriu Wishart Calibration</strong></td>
 <td><span class="math inline">O\bigl(B \min(q_{\mathrm{eff}},
 p)\log(1/\epsilon)\bigr)</span></td>
 <td><span class="math inline">O(\min(q_{\mathrm{eff}}, p))</span></td>
@@ -332,7 +335,7 @@ independent of <span class="math inline">n</span>
 <tr class="even">
 <td><strong>Competing <code>gllvm</code> (VA/EVA/LA)</strong></td>
 <td>
-<span class="math inline">O(npk^2)</span>–<span class="math inline">O(np^2)</span> per candidate <span class="math inline">k</span>
+<span class="math inline">O(npk^2)</span>â€“<span class="math inline">O(np^2)</span> per candidate <span class="math inline">k</span>
 </td>
 <td>High (TMB AD tape)</td>
 <td>Must refit separately for each candidate rank <span class="math inline">k = 1,\dots,K_{\max}</span>

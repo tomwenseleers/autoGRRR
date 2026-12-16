@@ -1,3 +1,12 @@
+# bestrankGRDA 0.2.0
+
+* Replaced primary `intercept` argument with explicit `column_intercept = TRUE` and `row_intercept = FALSE` (preserving `intercept` as a backward-compatible alias), with compiled OpenMP C++17 row-intercept updates inside `grda_sweep_cpp()` (including exact one-step closed-form Poisson–log row profiling implementing Baker's Poisson–Multinomial equivalence) and matrix-free row-intercept projection on sparse `Matrix::dgCMatrix` spectral RDA.
+* Added exact SVD-ridge regularisation (`ridge_c > 0` on dense fits) for high-dimensional ($q > n$) Gaussian and exponential-family GRDA, scaling down to the $q_{\mathrm{eff}} \le n$ principal predictor subspace with exact ridge degrees of freedom $q_{\mathrm{df}} = \sum d_j^2 / (d_j^2 + \lambda)$.
+* Added compositional data analysis (CoDA) utilities: `clr_loadings()`, `fitted_compositions()` (in-sample and out-of-sample simplex predictions where unknown row intercepts cancel identically in the softmax), and `coda_transform()` (`"clr"`, `"ilr"`, `"cac"`, `"alr"`).
+* Added lightweight supervised wrappers with automatic canonical rank selection: `grda_lda()` (Fisher linear discriminant analysis via exact orthonormal optimal scoring, matching `MASS::lda` to $< 10^{-5}$ for $q < n$ while supporting conditioning `W`, $q > n$ SVD-ridge, and $\ell_0$ sparse panels), `grda_multinom()` (exact reduced-rank multinomial logistic discriminant analysis via Baker's Poisson–Multinomial equivalence), and `grda_dbrda()` (Gower distance-based RDA with optional Lingoes/Cailliez corrections).
+* Added `ggplot2`-based ordination plotting (`ordplot()`, `plot()`, and `ggplot2::autoplot()` for `bestrankGRDA`, `grda_dbrda`, `grda_lda`, and `grda_multinom`) supporting triplots, biplots, 1-D rank-1 density fallbacks, normal confidence ellipses, convex hulls, centroid spiders, scree diagnostics, and optional `ggrepel` labels.
+* Added `compositional-and-discriminant.Rmd` documentation article covering scaling vs. intercepts/offsets/column-wise dispersion, microbiome and continuous CoDA benchmarks, SRBCT and TCGA discriminant benchmarks, Revell GLS phylogenetic RDA, and the full PC-ORD / `ggord` ordination coverage map.
+
 # bestrankGRDA 0.1.0
 
 * Initial release of `bestrankGRDA`: unified generalised exponential-family redundancy analysis (GRDA) and GLM reduced-rank regression (GLM-RRR) with automatic best rank recovery in a single warm-started pass.

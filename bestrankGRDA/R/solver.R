@@ -23,13 +23,15 @@
   stop("nonnegative must be logical of length 1 or 2.")
 }
 
-.model_grda <- function(f, y, w, offset, des, nn_pair, sp_pair, ic, intercept,
+.model_grda <- function(f, y, w, offset, des, nn_pair, sp_pair, ic,
+                        column_intercept, row_intercept,
                         phi, dispersion_mode, compiled, sweeps, cycles, anchors,
                         ridge_c, tol, bounds, ncores) {
   n <- nrow(y); p <- ncol(y)
   nn_c <- nn_pair[1L]; nn_v <- nn_pair[2L]
   sparse_c <- sp_pair[1L]; sparse_v <- sp_pair[2L]
   any_sparse <- sparse_c || sparse_v
+  p_eff <- if (row_intercept) max(1L, p - 1L) else p
 
   key <- f$family; link <- f$link
   autoNB <- isTRUE(attr(f, "grda_auto"))
@@ -109,18 +111,28 @@
   if (is.null(ridge_c)) {
     ridge_c <- if (use_ortho_X) 0 else if (des$q > n / 2) 1e-3 else 1e-5
   }
+  if (use_ortho_X && is.finite(ridge_c) && ridge_c > 0) {
+    lam <- as.numeric(ridge_c) * mean(des$d_X^2)
+    ridge_vec <- lam / (des$d_X^2)
+    q_df <- sum(des$d_X^2 / (des$d_X^2 + lam))
+  } else {
+    ridge_vec <- rep(as.numeric(ridge_c), ncol(X_work))
+    q_df <- as.numeric(des$q_eff)
+  }
 
   s <- list(
     y = y, w = w, obs = obs, n_obs = sum(obs), offset = offset,
-    n = n, p = p, q = des$q, q_eff = des$q_eff, n_eff = des$n_eff,
+    n = n, p = p, p_eff = p_eff, q = des$q, q_eff = q_df, q_raw_eff = des$q_eff, n_eff = des$n_eff,
     des = des, use_ortho_X = use_ortho_X, X_work = X_work, Q_X = des$Q_X,
     W_work = W_work, f = f, id = id, lid = lid,
     nn_c = nn_c, nn_v = nn_v, sparse_c = sparse_c, sparse_v = sparse_v,
-    any_sparse = any_sparse, intercept = intercept,
+    any_sparse = any_sparse,
+    column_intercept = column_intercept, row_intercept = row_intercept,
+    intercept = column_intercept,
     ic = ic, phi_vec = phi_vec, theta_vec = theta_vec,
     autoPhi = autoPhi, autoNB = autoNB, dispersion_mode = dispersion_mode,
     quasi = quasi, sweeps = sweeps, cycles = cycles, anchors = anchors,
-    ridge_c = ridge_c, tol = tol, prices = prices,
+    ridge_c = ridge_c, ridge_vec = ridge_vec, tol = tol, prices = prices,
     lo = lo, hi = hi, cfg = c(id, lid, lo, hi), ncores = ncores
   )
   if (compiled && id >= 0L && lid >= 0L) s$native <- grda_sweep_cpp
@@ -176,7 +188,7 @@
   k <- ncol(C)
   if (k == 0L) return(0)
   s_c <- if (P$sparse_c) colSums(C != 0) else rep(P$q_eff, k)
-  s_v <- if (P$sparse_v) colSums(V != 0) else rep(P$p, k)
+  s_v <- if (P$sparse_v) colSums(V != 0) else rep(P$p_eff, k)
   code <- (if (P$sparse_c) log(P$q) + lchoose(P$q, s_c) else 0) +
           (if (P$sparse_v) log(P$p) + lchoose(P$p, s_v) else 0)
   if (P$ic == "bic") {
@@ -214,12 +226,40 @@
   list(C = C, V = V, F = Fmat)
 }
 
-.state_grda <- function(P, C, V, alpha, Gamma, eta = NULL) {
+.state_grda <- function(P, C, V, alpha, beta_row, Gamma, eta = NULL) {
   nm <- .normalise_grda(P$X_work, C, V)
   C <- nm$C; V <- nm$V; Fmat <- nm$F
   k <- ncol(C)
+  # Exact identifiability gauge-fixing when row_intercept = TRUE (leaves eta invariant!)
+  if (isTRUE(P$row_intercept)) {
+    if (!P$sparse_v && !P$nn_v && k > 0L) {
+      mv <- colMeans(V)
+      if (any(abs(mv) > 0)) {
+        V <- sweep(V, 2L, mv, "-")
+        beta_row <- beta_row + as.numeric(Fmat %*% mv)
+        nm2 <- .normalise_grda(P$X_work, C, V)
+        C <- nm2$C; V <- nm2$V; Fmat <- nm2$F
+        k <- ncol(C)
+      }
+    }
+    if (ncol(Gamma) > 0L) {
+      mg <- colMeans(Gamma)
+      if (any(abs(mg) > 0)) {
+        Gamma <- sweep(Gamma, 2L, mg, "-")
+        beta_row <- beta_row + as.numeric(P$W_work %*% mg)
+      }
+    }
+    if (isTRUE(P$column_intercept)) {
+      mb <- mean(beta_row)
+      if (abs(mb) > 0) {
+        beta_row <- beta_row - mb
+        alpha <- alpha + mb
+      }
+    }
+  }
   if (is.null(eta)) {
     eta <- P$offset + matrix(rep(alpha, each = P$n), P$n, P$p)
+    if (isTRUE(P$row_intercept)) eta <- eta + matrix(beta_row, P$n, P$p)
     if (ncol(P$W_work) > 0L) eta <- eta + tcrossprod(P$W_work, Gamma)
     if (k > 0L) eta <- eta + tcrossprod(Fmat, V)
   }
@@ -233,21 +273,21 @@
   } else {
     penalty <- .pen_grda(P, C, V)
   }
-  list(k = k, C = C, V = V, F = Fmat, alpha = alpha, Gamma = Gamma,
-       eta = eta, calibration = cal, loss = loss, penalty = penalty,
-       gic = loss + penalty)
+  list(k = k, C = C, V = V, F = Fmat, alpha = alpha, beta_row = beta_row,
+       Gamma = Gamma, eta = eta, calibration = cal, loss = loss,
+       penalty = penalty, gic = loss + penalty)
 }
 
 .sweep_grda <- function(P, z, prices = P$prices, cycles = P$cycles, side = 0L) {
   if (!is.null(P$native)) {
     return(P$native(P$y, P$w, z$eta, P$X_work, z$C, z$V, z$F, z$alpha,
-                    P$W_work, z$Gamma, P$cfg, P$phi_vec, P$theta_vec,
-                    prices, P$intercept, P$nn_c, P$nn_v, P$ridge_c,
-                    as.integer(cycles), as.integer(side), as.integer(P$ncores)))
+                    z$beta_row, P$W_work, z$Gamma, P$cfg, P$phi_vec, P$theta_vec,
+                    prices, P$column_intercept, P$row_intercept, P$nn_c, P$nn_v,
+                    P$ridge_vec, as.integer(cycles), as.integer(side), as.integer(P$ncores)))
   }
   # Portable pure-R reference path for arbitrary custom R GLM families
   eta <- z$eta; C <- z$C; V <- z$V; Fmat <- z$F
-  alpha <- z$alpha; Gamma <- z$Gamma
+  alpha <- z$alpha; beta_row <- z$beta_row; Gamma <- z$Gamma
   n <- P$n; p <- P$p; q <- ncol(P$X_work); k <- ncol(C); r <- ncol(P$W_work)
   upd_col <- function(j, x, old, pos, pr) {
     obs_j <- P$obs[, j]
@@ -283,11 +323,48 @@
     if (v != old) eta[, j] <<- ej + x * (v - old)
     v
   }
+  upd_row <- function(i, old) {
+    obs_i <- P$obs[i, ]
+    if (!any(obs_i)) return(old)
+    ei <- eta[i, ]; yi <- P$y[i, ]; wi <- P$w[i, ]; inv_p <- 1 / P$phi_vec
+    mu <- P$f$linkinv(ei[obs_i]); dm <- P$f$mu.eta(ei[obs_i]); vm <- P$f$variance(mu)
+    t_w <- wi[obs_i] * inv_p[obs_i] * dm / vm
+    g <- sum(t_w * (yi[obs_i] - mu))
+    h <- sum(t_w * dm)
+    if (!(h > 0) || !is.finite(g)) return(old)
+    v <- old + g / h
+    loss <- sum(P$f$dev.resids(yi[obs_i], mu, wi[obs_i]) * inv_p[obs_i])
+    for (bt in 0:18) {
+      cand <- ei + (v - old)
+      if (all(is.finite(cand)) && min(cand) >= P$lo && max(cand) <= P$hi && isTRUE(P$f$valideta(cand))) {
+        mc <- suppressWarnings(P$f$linkinv(cand[obs_i]))
+        if (all(is.finite(mc)) && isTRUE(P$f$validmu(mc))) {
+          val <- sum(P$f$dev.resids(yi[obs_i], mc, wi[obs_i]) * inv_p[obs_i])
+          if (is.finite(val) && val <= loss + 1e-12) break
+        }
+      }
+      if (bt == 18L) { v <- old; break }
+      v <- 0.5 * (old + v)
+    }
+    if (v != old) eta[i, ] <<- ei + (v - old)
+    v
+  }
+  if (side == 4L) {
+    if (P$row_intercept) {
+      for (it in seq_len(cycles)) for (i in seq_len(n)) beta_row[i] <- upd_row(i, beta_row[i])
+    }
+    return(list(C = C, V = V, F = Fmat, alpha = alpha, beta_row = beta_row, Gamma = Gamma, eta = eta))
+  }
   for (it in seq_len(cycles)) {
-    if (side %in% c(0L, 3L) && (P$intercept || r > 0L)) {
-      for (j in seq_len(p)) {
-        if (P$intercept) alpha[j] <- upd_col(j, rep(1, n), alpha[j], FALSE, 0)
-        for (l in seq_len(r)) Gamma[j, l] <- upd_col(j, P$W_work[, l], Gamma[j, l], FALSE, 0)
+    if (side %in% c(0L, 3L)) {
+      if (P$column_intercept || r > 0L) {
+        for (j in seq_len(p)) {
+          if (P$column_intercept) alpha[j] <- upd_col(j, rep(1, n), alpha[j], FALSE, 0)
+          for (l in seq_len(r)) Gamma[j, l] <- upd_col(j, P$W_work[, l], Gamma[j, l], FALSE, 0)
+        }
+      }
+      if (P$row_intercept) {
+        for (i in seq_len(n)) beta_row[i] <- upd_row(i, beta_row[i])
       }
     }
     if (k == 0L) next
@@ -302,7 +379,7 @@
           g <- sum((D$score %*% V[, d]) * xl)
           h0 <- sum((D$weight %*% (V[, d]^2)) * (xl^2))
           if (!(h0 > 0) || !is.finite(g)) next
-          v <- (h0 * old + g) / (h0 * (1 + P$ridge_c))
+          v <- (h0 * old + g) / (h0 * (1 + P$ridge_vec[l]))
           if (P$nn_c && v < 0) v <- 0
           loss <- .loss_grda(P, eta)
           for (bt in 0:18) {
@@ -319,14 +396,18 @@
         }
       }
     }
+    if (side == 0L && P$row_intercept) {
+      for (i in seq_len(n)) beta_row[i] <- upd_row(i, beta_row[i])
+    }
   }
-  list(C = C, V = V, F = Fmat, alpha = alpha, Gamma = Gamma, eta = eta)
+  list(C = C, V = V, F = Fmat, alpha = alpha, beta_row = beta_row, Gamma = Gamma, eta = eta)
 }
 
 .null_grda <- function(P) {
   n <- P$n; p <- P$p; r <- ncol(P$W_work)
   alpha <- rep(0, p)
-  if (P$intercept) {
+  beta_row <- rep(0, n)
+  if (P$column_intercept) {
     for (j in seq_len(p)) {
       obs_j <- P$obs[, j]
       if (!any(obs_j)) next
@@ -338,16 +419,29 @@
       aj <- P$f$linkfun(yb) - mean(P$offset[obs_j, j])
       alpha[j] <- min(P$hi - max(P$offset[, j]), max(P$lo - min(P$offset[, j]), aj))
     }
+  } else if (P$row_intercept) {
+    for (i in seq_len(n)) {
+      obs_i <- P$obs[i, ]
+      if (!any(obs_i)) next
+      yb <- sum(P$w[i, obs_i] * P$y[i, obs_i]) / sum(P$w[i, obs_i])
+      if (P$id == 2L) yb <- min(1 - 1e-5, max(1e-5, yb))
+      if (P$id %in% c(1L, 3L, 4L, 5L)) yb <- max(1e-5, yb)
+      if (P$f$link == "inverse" && yb == 0) yb <- 1e-3
+      if (P$f$link == "log" && yb <= 0) yb <- 1e-5
+      bi <- P$f$linkfun(yb) - mean(P$offset[i, obs_i])
+      beta_row[i] <- min(P$hi - max(P$offset[i, ]), max(P$lo - min(P$offset[i, ]), bi))
+    }
   }
   Gamma <- matrix(0, p, r)
   C0 <- matrix(0, ncol(P$X_work), 0L)
   V0 <- matrix(0, p, 0L)
-  z <- .state_grda(P, C0, V0, alpha, Gamma)
+  z <- .state_grda(P, C0, V0, alpha, beta_row, Gamma)
   if (!is.finite(z$gic)) stop("No valid null predictor. Supply an admissible offset or intercept.")
-  if (P$intercept || r > 0L) {
-    for (i in 1:12) {
+  if (P$column_intercept || P$row_intercept || r > 0L) {
+    max_it <- if (P$row_intercept) 24L else 12L
+    for (i in seq_len(max_it)) {
       sw <- .sweep_grda(P, z, c(0, 0), 2L, side = 3L)
-      alt <- .state_grda(P, z$C, z$V, sw$alpha, sw$Gamma, sw$eta)
+      alt <- .state_grda(P, z$C, z$V, sw$alpha, sw$beta_row, sw$Gamma, sw$eta)
       if (!is.finite(alt$gic) || z$gic - alt$gic < 1e-8) break
       z <- alt
     }
@@ -359,7 +453,7 @@
   if (z$k == 0L) return(z)
   for (i in seq_len(sweeps)) {
     sw <- .sweep_grda(P, z, P$prices, P$cycles, side = 0L)
-    alt <- .state_grda(P, sw$C, sw$V, sw$alpha, sw$Gamma, sw$eta)
+    alt <- .state_grda(P, sw$C, sw$V, sw$alpha, sw$beta_row, sw$Gamma, sw$eta)
     if (!is.finite(alt$gic)) break
     gain <- z$gic - alt$gic
     if (gain < 0) break
@@ -442,10 +536,14 @@
     f1 <- matrix(f_seed / nf, P$n, 1L)
     v1 <- matrix(0, P$p, 1L)
     tmp_z <- list(k = 1L, C = c1, V = v1, F = f1, alpha = z$alpha,
-                  Gamma = z$Gamma, eta = z$eta)
-    # Fit V first (side=1), then alternate C & V
+                  beta_row = z$beta_row, Gamma = z$Gamma, eta = z$eta)
+    # Fit V first (side=1), then alternate C & V (profiling beta_row when row_intercept = TRUE)
     sw0 <- .sweep_grda(P, tmp_z, c(0, 0), 1L, side = 1L)
     tmp_z$V <- sw0$V; tmp_z$eta <- sw0$eta
+    if (P$row_intercept) {
+      swr <- .sweep_grda(P, tmp_z, c(0, 0), 2L, side = 4L)
+      tmp_z$beta_row <- swr$beta_row; tmp_z$eta <- swr$eta
+    }
     if (!any(tmp_z$V != 0)) next
     for (it in 1:4) {
       pr <- if (it == 1L) c(0, 0) else P$prices
@@ -455,10 +553,14 @@
       sw <- .sweep_grda(P, tmp_z, pr, 1L, side = 1L)
       tmp_z$V <- sw$V; tmp_z$eta <- sw$eta
       if (!any(tmp_z$V != 0)) break
+      if (P$row_intercept) {
+        swr <- .sweep_grda(P, tmp_z, c(0, 0), 2L, side = 4L)
+        tmp_z$beta_row <- swr$beta_row; tmp_z$eta <- swr$eta
+      }
     }
     if (!any(tmp_z$C != 0) || !any(tmp_z$V != 0)) next
     cand <- .state_grda(P, cbind(z$C, tmp_z$C), cbind(z$V, tmp_z$V),
-                        z$alpha, z$Gamma, tmp_z$eta)
+                        z$alpha, tmp_z$beta_row, z$Gamma, tmp_z$eta)
     if (is.finite(cand$gic) && (is.null(best) || cand$gic < best$gic)) best <- cand
   }
   if (is.null(best)) return(NULL)
@@ -469,15 +571,31 @@
   while (z$k > 0L) {
     costs <- vapply(seq_len(z$k), function(d) {
       term <- tcrossprod(z$F[, d], z$V[, d])
+      eta_m <- z$eta - term
+      if (P$row_intercept) {
+        tmp <- list(k = 0L, C = z$C[, 0L, drop = FALSE], V = z$V[, 0L, drop = FALSE],
+                    F = z$F[, 0L, drop = FALSE], alpha = z$alpha,
+                    beta_row = z$beta_row, Gamma = z$Gamma, eta = eta_m)
+        eta_m <- .sweep_grda(P, tmp, c(0, 0), 2L, side = 4L)$eta
+      }
       price <- if (!is.null(z$calibration)) z$calibration$component[d] else
         .pen_grda(P, z$C[, d, drop = FALSE], z$V[, d, drop = FALSE])
-      .loss_grda(P, z$eta - term) - z$loss - price
+      .loss_grda(P, eta_m) - z$loss - price
     }, 0.)
     if (!any(is.finite(costs))) break
     d <- which.min(replace(costs, !is.finite(costs), Inf))
     term <- tcrossprod(z$F[, d], z$V[, d])
+    eta_m <- z$eta - term
+    br_m <- z$beta_row
+    if (P$row_intercept) {
+      tmp <- list(k = 0L, C = z$C[, 0L, drop = FALSE], V = z$V[, 0L, drop = FALSE],
+                  F = z$F[, 0L, drop = FALSE], alpha = z$alpha,
+                  beta_row = br_m, Gamma = z$Gamma, eta = eta_m)
+      swr <- .sweep_grda(P, tmp, c(0, 0), 2L, side = 4L)
+      eta_m <- swr$eta; br_m <- swr$beta_row
+    }
     b <- .state_grda(P, z$C[, -d, drop = FALSE], z$V[, -d, drop = FALSE],
-                     z$alpha, z$Gamma, z$eta - term)
+                     z$alpha, br_m, z$Gamma, eta_m)
     if (!is.finite(b$gic)) break
     b <- .refit_grda(P, b, P$sweeps)
     if (b$gic >= z$gic - 1e-8) break
@@ -491,10 +609,11 @@
   if (P$id == 0L && P$lid == 0L && all(P$obs) && P$n_eff - P$q_eff >= 5L &&
       P$dispersion_mode == "common") {
     Y0 <- P$y - P$offset
+    if (P$row_intercept) Y0 <- Y0 - rowMeans(Y0)
     N_W <- if (P$des$r_eff > 0L) crossprod(P$des$Q_W, Y0) else matrix(0, 0L, P$p)
     M_X <- crossprod(P$des$Q_X, Y0)
     ssq_orth <- max(0, sum(Y0^2) - sum(N_W^2) - sum(M_X^2))
-    df_orth <- (P$n_eff - P$q_eff) * P$p
+    df_orth <- (P$n_eff - P$q_eff) * P$p_eff
     if (ssq_orth > 0) {
       P$phi_vec <- rep(max(1e-12, ssq_orth / df_orth), P$p)
       P$disp_method <- "orthogonal residual"
@@ -503,7 +622,7 @@
   }
   # Provisional low-rank pilot fit for dispersion or NB2 size estimation
   A <- P
-  k_pil <- min(cap, P$q_eff, 4L, max(1L, floor(min(P$n_eff, P$p) / 6)))
+  k_pil <- min(cap, P$q_eff, P$p_eff, 4L, max(1L, floor(min(P$n_eff, P$p_eff) / 6)))
   A$ic <- "pilot"
   A$any_sparse <- FALSE; A$sparse_c <- FALSE; A$sparse_v <- FALSE
   A$prices <- c(0, 0)
@@ -530,18 +649,19 @@
       P$disp_method <- "pilot NB2"
     }
   } else {
-    nuis_col <- as.integer(P$intercept) + ncol(P$W_work)
+    nuis_col <- as.integer(P$column_intercept) + ncol(P$W_work)
+    row_nuis <- if (P$row_intercept) max(0L, P$n - as.integer(P$column_intercept)) else 0L
     if (P$dispersion_mode == "column") {
       phi_v <- vapply(seq_len(P$p), function(j) {
         obs_j <- P$obs[, j]
-        df_j <- max(1, sum(obs_j) - nuis_col - z$k)
+        df_j <- max(1, sum(obs_j) - nuis_col - z$k - (if (P$row_intercept) sum(obs_j) / P$p else 0))
         v <- sum(P$w[obs_j, j] * (P$y[obs_j, j] - mu[obs_j, j])^2 / P$f$variance(mu[obs_j, j])) / df_j
         if (!is.finite(v)) 1 else max(if (P$quasi) 1 else 1e-8, v)
       }, 0.)
       P$phi_vec <- phi_v
       P$disp_method <- "pilot column Pearson"
     } else {
-      df_all <- max(1, P$n_obs - nuis_col * P$p - z$k * (min(P$q_eff, P$n_eff) + P$p - z$k))
+      df_all <- max(1, P$n_obs - nuis_col * P$p - row_nuis - z$k * (min(P$q_eff, P$n_eff) + P$p_eff - z$k))
       v <- sum(P$w[P$obs] * (P$y[P$obs] - mu[P$obs])^2 / P$f$variance(mu[P$obs])) / df_all
       if (!is.finite(v)) stop("Cannot estimate dispersion. Supply a positive dispersion.")
       P$phi_vec <- rep(max(if (P$quasi) 1 else 1e-10, v), P$p)
@@ -566,7 +686,7 @@
   }
   if (!is.null(init)) {
     stopifnot(is.list(init), is.matrix(init$C), is.matrix(init$V))
-    st <- .state_grda(P, init$C, init$V, z$alpha, z$Gamma)
+    st <- .state_grda(P, init$C, init$V, z$alpha, z$beta_row, z$Gamma)
     if (is.finite(st$gic)) {
       st <- .refit_grda(P, st, P$sweeps)
       if (st$gic < z$gic) { z <- st; add_tr("init", z) }
@@ -577,7 +697,7 @@
     cand <- .birth_grda(P, z)
     if (is.null(cand) || !is.finite(cand$gic)) break
     if (pilot) {
-      if (z$k > 0L && (z$loss - cand$loss) <= 2.5 * (P$q_eff + P$p)) break
+      if (z$k > 0L && (z$loss - cand$loss) <= 2.5 * (P$q_eff + P$p_eff)) break
       z <- cand
       add_tr("pilot", z)
       next

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -16,6 +16,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -36,6 +37,15 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="bestrankgrda-020">bestrankGRDA 0.2.0<a class="anchor" aria-label="anchor" href="#bestrankgrda-020"></a></h2>
+<ul><li>Replaced primary <code>intercept</code> argument with explicit <code>column_intercept = TRUE</code> and <code>row_intercept = FALSE</code> (preserving <code>intercept</code> as a backward-compatible alias), with compiled OpenMP C++17 row-intercept updates inside <code>grda_sweep_cpp()</code> (including exact one-step closed-form Poisson–log row profiling implementing Baker’s Poisson–Multinomial equivalence) and matrix-free row-intercept projection on sparse <code>Matrix::dgCMatrix</code> spectral RDA.</li>
+<li>Added exact SVD-ridge regularisation (<code>ridge_c &gt; 0</code> on dense fits) for high-dimensional (<span class="math inline">q &gt; n</span>) Gaussian and exponential-family GRDA, scaling down to the <span class="math inline">q_{\mathrm{eff}} \le n</span> principal predictor subspace with exact ridge degrees of freedom <span class="math inline">q_{\mathrm{df}} = \sum d_j^2 / (d_j^2 + \lambda)</span>.</li>
+<li>Added compositional data analysis (CoDA) utilities: <code><a href="../reference/clr_loadings.html">clr_loadings()</a></code>, <code><a href="../reference/fitted_compositions.html">fitted_compositions()</a></code> (in-sample and out-of-sample simplex predictions where unknown row intercepts cancel identically in the softmax), and <code><a href="../reference/coda_transform.html">coda_transform()</a></code> (<code>"clr"</code>, <code>"ilr"</code>, <code>"cac"</code>, <code>"alr"</code>).</li>
+<li>Added lightweight supervised wrappers with automatic canonical rank selection: <code><a href="../reference/grda_lda.html">grda_lda()</a></code> (Fisher linear discriminant analysis via exact orthonormal optimal scoring, matching <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda</a></code> to <span class="math inline">&lt; 10^{-5}</span> for <span class="math inline">q &lt; n</span> while supporting conditioning <code>W</code>, <span class="math inline">q &gt; n</span> SVD-ridge, and <span class="math inline">\ell_0</span> sparse panels), <code><a href="../reference/grda_multinom.html">grda_multinom()</a></code> (exact reduced-rank multinomial logistic discriminant analysis via Baker’s Poisson–Multinomial equivalence), and <code><a href="../reference/grda_dbrda.html">grda_dbrda()</a></code> (Gower distance-based RDA with optional Lingoes/Cailliez corrections).</li>
+<li>Added <code>ggplot2</code>-based ordination plotting (<code><a href="../reference/ordplot.html">ordplot()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>, and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">ggplot2::autoplot()</a></code> for <code>bestrankGRDA</code>, <code>grda_dbrda</code>, <code>grda_lda</code>, and <code>grda_multinom</code>) supporting triplots, biplots, 1-D rank-1 density fallbacks, normal confidence ellipses, convex hulls, centroid spiders, scree diagnostics, and optional <code>ggrepel</code> labels.</li>
+<li>Added <code>compositional-and-discriminant.Rmd</code> documentation article covering scaling vs. intercepts/offsets/column-wise dispersion, microbiome and continuous CoDA benchmarks, SRBCT and TCGA discriminant benchmarks, Revell GLS phylogenetic RDA, and the full PC-ORD / <code>ggord</code> ordination coverage map.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="bestrankgrda-010">bestrankGRDA 0.1.0<a class="anchor" aria-label="anchor" href="#bestrankgrda-010"></a></h2>
 <ul><li>Initial release of <code>bestrankGRDA</code>: unified generalised exponential-family redundancy analysis (GRDA) and GLM reduced-rank regression (GLM-RRR) with automatic best rank recovery in a single warm-started pass.</li>
 <li>Implemented matrix-free sparse <code>Matrix::dgCMatrix</code> and dense Gaussian RDA, Partial RDA (<code>W</code>), and Correlation RDA (<code>scale_Y = TRUE</code>) with zero densification (scaling to 50,000 x 10,000 = 500M cells), unbiased orthogonal-residual noise variance estimation, exact Gavish–Donoho / Bunea–She–Wegkamp rank equivalence, and optimal singular-value shrinkage (<code>shrink = TRUE</code> in <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>).</li>
@@ -43,7 +53,8 @@
 <li>Added deterministic OpenMP C++17 Edelman–Dumitriu bidiagonal white-Wishart finite-sample calibration (<code><a href="../reference/grda_wishart_threshold.html">grda_wishart_threshold()</a></code>, <code>null_draws</code> argument) and Fisher-information component penalties (<code><a href="../reference/grda_component_price.html">grda_component_price()</a></code>).</li>
 <li>Added independent split-sample likelihood-ratio axis tests (<code><a href="../reference/validate_axes.html">validate_axes()</a></code>) and Freedman–Lane partial permutation tests (<code><a href="../reference/permute_axes.html">permute_axes()</a></code>), both supporting sparse <code>dgCMatrix</code> response matrices without densification.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

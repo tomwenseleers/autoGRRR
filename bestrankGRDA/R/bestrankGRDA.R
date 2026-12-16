@@ -25,18 +25,27 @@ grda_nb <- function(theta = NULL, link = "log") {
 #' sparse \code{Matrix::dgCMatrix}), an \eqn{n \times q} predictor matrix
 #' \code{X} (supporting \eqn{q > n}), and optional \eqn{n \times r} conditioning
 #' covariates \code{W}, \code{bestrankGRDA()} models
-#' \deqn{\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + W \Gamma^\top + (X C) V^\top}
+#' \deqn{\mu = h(\eta), \qquad \eta = O + \mathbf{1}_n \alpha^\top + \beta_{\mathrm{row}} \mathbf{1}_p^\top + W \Gamma^\top + (X C) V^\top}
 #' and selects the canonical rank \eqn{k} (and optional entrywise \eqn{\ell_0}
 #' predictor/response supports) by minimising Fisher-information penalised
 #' scaled deviance.
 #'
+#' Setting \code{row_intercept = TRUE} together with \code{column_intercept = TRUE}
+#' and a log link (\code{poisson("log")}, \code{\link{grda_nb}()}, or
+#' \code{Gamma("log")}) enables exact, pseudocount-free compositional GRDA
+#' (via Baker's Poisson--Multinomial equivalence under \code{poisson("log")},
+#' where \eqn{\beta_{\mathrm{row}}} enforces exact row-sum conservation and
+#' dense loadings \code{V} satisfy the centred log-ratio constraint
+#' \eqn{\mathbf{1}_p^\top V = 0}), as well as exact reduced-rank multinomial
+#' logistic discriminant analysis (see \code{\link{grda_multinom}}).
+#'
 #' On Gaussian identity models without sparsity, nonnegativity, or missing
 #' values, \code{bestrankGRDA()} executes a matrix-free spectral projection
 #' \eqn{M = Q_X^\top Y} that never densifies sparse \code{Matrix::dgCMatrix}
-#' inputs (including partial RDA with \code{W} and correlation RDA with
-#' \code{scale_Y = TRUE}) and achieves exact algebraic equivalence to projected
-#' Gavish--Donoho / Bunea--She--Wegkamp optimal hard thresholding. For general
-#' exponential families, high-dimensional sparse predictors (\eqn{q > n}),
+#' inputs (including partial RDA with \code{W}, row intercepts, and correlation
+#' RDA with \code{scale_Y = TRUE}) and achieves exact algebraic equivalence to
+#' projected Gavish--Donoho / Bunea--She--Wegkamp optimal hard thresholding. For
+#' general exponential families, high-dimensional sparse predictors (\eqn{q > n}),
 #' nonnegative constrained factorisations, per-species overdispersion, and
 #' missing response cells (\code{NA}), it runs OpenMP-parallelised C++17
 #' monotone cyclic scoring.
@@ -59,10 +68,18 @@ grda_nb <- function(theta = NULL, link = "log") {
 #'   loadings \code{V}), \code{"both"} / \code{TRUE} (bi-sparse GRDA), or a
 #'   length-2 logical vector \code{c(sparse_C, sparse_V)}.
 #' @param max_rank Positive integer search ceiling. Defaults to
-#'   \code{min(q_eff, p)} on the spectral path and \code{min(15L, q_eff, p)} on
-#'   the general path.
-#' @param intercept Logical; include response-specific intercepts \eqn{\alpha_j}
-#'   (default \code{TRUE}).
+#'   \code{min(q_eff, p_eff)} on the spectral path and
+#'   \code{min(15L, q_eff, p_eff)} on the general path.
+#' @param column_intercept Logical; include response-specific (column) intercepts
+#'   \eqn{\alpha_j} (default \code{TRUE}; in Gaussian RDA this corresponds to
+#'   column-centring \code{Y}).
+#' @param row_intercept Logical; include sample-specific (row) intercepts
+#'   \eqn{\beta_{\mathrm{row}, i}} (default \code{FALSE}). Combine with
+#'   \code{column_intercept = TRUE} and \code{poisson("log")},
+#'   \code{\link{grda_nb}()}, or \code{Gamma("log")} for pseudocount-free
+#'   compositional GRDA or multinomial logistic reduced-rank regression.
+#' @param intercept Deprecated backward-compatible alias for
+#'   \code{column_intercept}. Leave \code{NULL} to use \code{column_intercept}.
 #' @param offset Optional scalar or \eqn{n \times p} matrix on the link scale
 #'   (e.g., log library size / sampling effort).
 #' @param trials Positive integer binomial trial totals (scalar or \eqn{n \times p}).
@@ -102,7 +119,8 @@ grda_nb <- function(theta = NULL, link = "log") {
 #' @export
 bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
                          nonnegative = FALSE, sparse = FALSE, max_rank = NULL,
-                         intercept = TRUE, offset = NULL, trials = 1,
+                         column_intercept = TRUE, row_intercept = FALSE,
+                         intercept = NULL, offset = NULL, trials = 1,
                          dispersion = NULL,
                          dispersion_mode = c("common", "column"),
                          ic = c("prediction", "support", "bic", "chen_li"),
@@ -114,6 +132,17 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   ic <- match.arg(ic)
   dispersion_mode <- match.arg(dispersion_mode)
   stopifnot(length(alpha) == 1L, alpha > 0, alpha < 1)
+  if (!is.null(intercept)) {
+    if (!is.logical(intercept) || length(intercept) != 1L || is.na(intercept))
+      stop("intercept must be a single logical value (TRUE or FALSE).")
+    if (!missing(column_intercept) && !identical(as.logical(column_intercept), intercept))
+      stop("Conflicting values supplied to column_intercept and intercept.")
+    column_intercept <- intercept
+  }
+  if (!is.logical(column_intercept) || length(column_intercept) != 1L || is.na(column_intercept))
+    stop("column_intercept must be TRUE or FALSE.")
+  if (!is.logical(row_intercept) || length(row_intercept) != 1L || is.na(row_intercept))
+    stop("row_intercept must be TRUE or FALSE.")
   if (is.null(ncores)) ncores <- .default_ncores()
   if (!is.numeric(ncores) || length(ncores) != 1L || !is.finite(ncores) ||
       ncores < 1 || ncores != floor(ncores)) stop("ncores must be a positive integer.")
@@ -130,6 +159,7 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   if (length(dim(Y)) != 2L || nrow(Y) < 3L || ncol(Y) < 2L)
     stop("Supply a 2-D response matrix Y with at least 3 rows and 2 columns.")
   n <- nrow(Y); p <- ncol(Y)
+  p_eff <- if (row_intercept) max(1L, p - 1L) else p
   has_na <- if (thin) anyNA(Y@x) else anyNA(Y)
   if (if (thin) any(is.infinite(Y@x) | is.nan(Y@x)) else any(is.infinite(Y) | is.nan(Y)))
     stop("Observed entries of Y must be finite (use NA for missing).")
@@ -140,11 +170,11 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
 
   if (is.data.frame(X)) X <- as.matrix(X)
   if (is.data.frame(W)) W <- as.matrix(W)
-  des <- .prepare_designs(X, W, n, isTRUE(intercept), isTRUE(scale_X))
+  des <- .prepare_designs(X, W, n, column_intercept, isTRUE(scale_X))
 
   gauss_id <- (family$family == "gaussian" && family$link == "identity")
-  if (scale_Y && (!gauss_id || any_nn || has_na || !is.null(offset))) {
-    stop("scale_Y = TRUE (correlation RDA) is supported for complete signed Gaussian identity models without offsets.")
+  if (scale_Y && (!gauss_id || any_nn || has_na || !is.null(offset) || row_intercept)) {
+    stop("scale_Y = TRUE (correlation RDA) is supported for complete signed Gaussian identity models without offsets or row intercepts.")
   }
   materialize_user <- materialize
 
@@ -156,8 +186,39 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
     ans$sparse <- sp_pair
     ans$nonnegative <- nn_pair
     ans$has_na <- has_na
+    ans$column_intercept <- column_intercept
+    ans$row_intercept <- row_intercept
+    ans$intercept <- column_intercept
+    ans$row_names_Y <- rownames(Y)
     ans$col_names_X <- colnames(des$X_raw)
     ans$col_names_Y <- colnames(Y)
+    ax_nm <- if (ans$k > 0L) paste0("GRDA", seq_len(ans$k)) else character(0)
+    if (!is.null(ans$C) && is.matrix(ans$C)) {
+      rownames(ans$C) <- ans$col_names_X
+      colnames(ans$C) <- ax_nm
+    }
+    if (!is.null(ans$C_std) && is.matrix(ans$C_std)) {
+      rownames(ans$C_std) <- ans$col_names_X
+      colnames(ans$C_std) <- ax_nm
+    }
+    if (!is.null(ans$V) && is.matrix(ans$V)) {
+      rownames(ans$V) <- ans$col_names_Y
+      colnames(ans$V) <- ax_nm
+    }
+    if (!is.null(ans$V_scaled) && is.matrix(ans$V_scaled)) {
+      rownames(ans$V_scaled) <- ans$col_names_Y
+      colnames(ans$V_scaled) <- ax_nm
+    }
+    if (!is.null(ans$F) && is.matrix(ans$F)) {
+      rownames(ans$F) <- ans$row_names_Y
+      colnames(ans$F) <- ax_nm
+    }
+    if (!is.null(ans$B) && is.matrix(ans$B)) {
+      rownames(ans$B) <- ans$col_names_X
+      colnames(ans$B) <- ans$col_names_Y
+    }
+    if (!is.null(ans$alpha) && !is.null(ans$col_names_Y)) names(ans$alpha) <- ans$col_names_Y
+    if (!is.null(ans$beta_row) && !is.null(ans$row_names_Y)) names(ans$beta_row) <- ans$row_names_Y
     class(ans) <- "bestrankGRDA"
     ans
   }
@@ -167,11 +228,12 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
       is.null(init) && is.null(bounds) && dispersion_mode == "common" &&
       (is.null(dispersion) || length(dispersion) == 1L)) {
     stopifnot(all(trials == 1))
-    if (is.null(max_rank)) max_rank <- min(des$q_eff, p)
+    if (is.null(max_rank)) max_rank <- min(des$q_eff, p_eff)
     if (null_draws > 0L && (ic != "support" || alpha * (1 + null_draws) < 1 - 1e-12))
       stop("null_draws requires ic='support' and at least 1/alpha - 1 draws.")
     ans <- .spectral_grda(Y, des, as.integer(max_rank), dispersion, ic, alpha,
-                          isTRUE(scale_Y), isTRUE(intercept), as.integer(null_draws),
+                          isTRUE(scale_Y), column_intercept, row_intercept,
+                          ridge_c, as.integer(null_draws),
                           if (is.null(materialize_user)) !thin else isTRUE(materialize_user), ncores)
     ans$offset <- 0
     return(finish(ans))
@@ -206,11 +268,12 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   }
   stopifnot(identical(dim(off_mat), c(n, p)), all(is.finite(off_mat)))
 
-  if (is.null(max_rank)) max_rank <- min(15L, des$q_eff, p)
+  if (is.null(max_rank)) max_rank <- min(15L, des$q_eff, p_eff)
+  if (missing(sweeps) && row_intercept) sweeps <- 12L
 
   P <- .model_grda(family, Y_mat, w_mat, off_mat, des, nn_pair, sp_pair, ic,
-                   isTRUE(intercept), dispersion, dispersion_mode, compiled,
-                   as.integer(sweeps), as.integer(cycles), as.integer(anchors),
+                   column_intercept, row_intercept, dispersion, dispersion_mode,
+                   compiled, as.integer(sweeps), as.integer(cycles), as.integer(anchors),
                    ridge_c, tol, bounds, ncores)
   P$alpha <- alpha
 
@@ -218,7 +281,7 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   if (null_draws > 0L) {
     if (ic != "support" || any_sparse || alpha * (1 + null_draws) < 1 - 1e-12)
       stop("null_draws requires ic='support', dense factors, and at least 1/alpha - 1 draws.")
-    wt <- grda_wishart_threshold(des$q_eff, p, alpha = alpha, draws = as.integer(null_draws),
+    wt <- grda_wishart_threshold(des$q_eff, p_eff, alpha = alpha, draws = as.integer(null_draws),
                                  seed = as.integer(sample.int(1e7L, 1L)), ncores = ncores)
     P$wishart_threshold <- wt$threshold
     w_draws <- wt$draws
@@ -236,7 +299,7 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   if (P$use_ortho_X && z$k > 0L) {
     C_std <- des$T_X %*% z$C
     # Store beta_XW for exact predict(newdata)
-    W_full_orig <- if (isTRUE(intercept)) cbind(rep(1, n), des$W_raw) else des$W_raw
+    W_full_orig <- if (column_intercept) cbind(rep(1, n), des$W_raw) else des$W_raw
     sv_wo <- svd(W_full_orig)
     kw <- sv_wo$d > 1e-10 * max(1, sv_wo$d[1L])
     pinv_W <- if (length(kw) && any(kw)) {
@@ -257,12 +320,12 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
   # Map Gamma from orthonormal Q_Wc back to original W_raw if present
   alpha_out <- z$alpha * y_scale
   if (des$r_raw > 0L && ncol(z$Gamma) > 0L) {
-    Wc_orig <- if (isTRUE(intercept)) sweep(des$W_raw, 2L, colMeans(des$W_raw), "-") else des$W_raw
+    Wc_orig <- if (column_intercept) sweep(des$W_raw, 2L, colMeans(des$W_raw), "-") else des$W_raw
     sv_wc <- svd(Wc_orig)
     kwc <- sv_wc$d > 1e-10 * max(1, sv_wc$d[1L])
     map_W <- sweep(sv_wc$v[, kwc, drop = FALSE], 2L, sv_wc$d[kwc], "/") %*% crossprod(sv_wc$u[, kwc, drop = FALSE], des$Q_Wc)
     Gamma_orig <- sweep(z$Gamma, 1L, y_scale, "*") %*% t(map_W)
-    if (isTRUE(intercept)) alpha_out <- alpha_out - as.numeric(Gamma_orig %*% colMeans(des$W_raw))
+    if (column_intercept) alpha_out <- alpha_out - as.numeric(Gamma_orig %*% colMeans(des$W_raw))
   } else {
     Gamma_orig <- matrix(0, p, 0L)
   }
@@ -283,6 +346,7 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
     F = z$F,
     B = B_coef,
     alpha = alpha_out,
+    beta_row = z$beta_row,
     Gamma = Gamma_orig,
     shrink_weights = rep(1, z$k),
     x_center = des$x_center,
@@ -290,8 +354,10 @@ bestrankGRDA <- function(Y, X, W = NULL, family = gaussian(),
     y_scale = y_scale,
     scale_Y = isTRUE(scale_Y),
     beta_XW = beta_XW,
-    intercept = isTRUE(intercept),
-    q = des$q, q_eff = des$q_eff, r_raw = des$r_raw, r_eff = des$r_eff,
+    column_intercept = column_intercept,
+    row_intercept = row_intercept,
+    intercept = column_intercept,
+    q = des$q, q_eff = des$q_eff, p_eff = p_eff, r_raw = des$r_raw, r_eff = des$r_eff,
     n = n, p = p,
     loss = z$loss,
     penalty = z$penalty,
@@ -356,6 +422,11 @@ glm_rrr <- bestrankGRDA
 #' @param W_new Optional new conditioning matrix (\code{n_new x r}) when fitted
 #'   with conditioning covariates \code{W}.
 #' @param offset_new Optional scalar or \code{n_new x p} offset for \code{newdata}.
+#' @param row_intercept_new Optional scalar or length-\code{n_new} vector of
+#'   row intercepts for \code{newdata} when the model was fitted with
+#'   \code{row_intercept = TRUE}. Defaults to \code{0} (note that row
+#'   intercepts cancel identically in \code{\link{fitted_compositions}} and
+#'   multinomial probabilities).
 #' @param type Either \code{"response"} (fitted means) or \code{"link"} (linear
 #'   predictors).
 #' @param shrink Logical; apply optimal Gavish--Donoho singular-value shrinkage
@@ -364,7 +435,7 @@ glm_rrr <- bestrankGRDA
 #' @return A numeric \code{n_new x p} matrix.
 #' @export
 predict.bestrankGRDA <- function(object, newdata = NULL, W_new = NULL,
-                                 offset_new = NULL,
+                                 offset_new = NULL, row_intercept_new = NULL,
                                  type = c("response", "link"),
                                  shrink = FALSE, ...) {
   type <- match.arg(type)
@@ -379,7 +450,6 @@ predict.bestrankGRDA <- function(object, newdata = NULL, W_new = NULL,
     } else {
       V_use <- object$V_scaled
     }
-    # Reconstruct in-sample predictor from stored alpha, Gamma (if W_new omitted, use eta - F V')
     if (!is.null(object$eta)) {
       eta <- object$eta
       if (shrink && object$k > 0L) {
@@ -388,6 +458,9 @@ predict.bestrankGRDA <- function(object, newdata = NULL, W_new = NULL,
       return(if (type == "link") eta else matrix(object$family$linkinv(c(eta)), n_out, object$p))
     }
     eta <- matrix(rep(object$alpha, each = n_out), n_out, object$p)
+    if (isTRUE(object$row_intercept) && !is.null(object$beta_row)) {
+      eta <- eta + matrix(object$beta_row, n_out, object$p)
+    }
     if (object$k > 0L) eta <- eta + tcrossprod(F_use, V_use)
     if (length(object$offset) == 1L) eta <- eta + object$offset else eta <- eta + object$offset
     return(if (type == "link") eta else matrix(object$family$linkinv(c(eta)), n_out, object$p))
@@ -402,6 +475,11 @@ predict.bestrankGRDA <- function(object, newdata = NULL, W_new = NULL,
     object$V_scaled
   }
   eta <- matrix(rep(object$alpha, each = n_new), n_new, object$p)
+  if (!is.null(row_intercept_new)) {
+    br_new <- if (length(row_intercept_new) == 1L) rep(as.numeric(row_intercept_new), n_new) else as.numeric(row_intercept_new)
+    stopifnot(length(br_new) == n_new, all(is.finite(br_new)))
+    eta <- eta + matrix(br_new, n_new, object$p)
+  }
   if (object$r_raw > 0L) {
     if (is.null(W_new)) stop("Supply W_new matching the conditioning matrix W used during fitting.")
     eta <- eta + tcrossprod(as.matrix(W_new), object$Gamma)
@@ -410,8 +488,12 @@ predict.bestrankGRDA <- function(object, newdata = NULL, W_new = NULL,
   if (!is.null(offset_new)) {
     eta <- eta + (if (length(offset_new) == 1L) as.numeric(offset_new) else as.matrix(offset_new))
   }
+  if (!is.null(rownames(newdata))) rownames(eta) <- rownames(newdata)
+  if (!is.null(object$col_names_Y)) colnames(eta) <- object$col_names_Y
   if (type == "link") return(eta)
-  matrix(object$family$linkinv(c(eta)), n_new, object$p)
+  mu <- matrix(object$family$linkinv(c(eta)), n_new, object$p)
+  dimnames(mu) <- dimnames(eta)
+  mu
 }
 
 #' Extract reduced-rank regression coefficient matrix B = C V'
@@ -441,6 +523,7 @@ print.bestrankGRDA <- function(x, ...) {
       " | Y: ", x$n, " x ", x$p, " | X: ", x$n, " x ", x$q,
       if (x$r_raw > 0L) paste0(" | W: ", x$r_raw) else "", "\n", sep = "")
   cat("Canonical rank k = ", x$k, " | ", x$criterion, " | ", x$solver, sep = "")
+  if (isTRUE(x$row_intercept)) cat(" | row_intercept")
   if (!is.null(x$missing_fraction) && x$missing_fraction > 0)
     cat(sprintf(" | %.1f%% missing", 100 * x$missing_fraction))
   cat("\n")

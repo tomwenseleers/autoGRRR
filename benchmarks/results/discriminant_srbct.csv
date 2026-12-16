@@ -1,0 +1,6 @@
+"dataset","method","k_full","cv_k_mean","active_genes","cv_acc_pct","cv_logloss","fit_time_s"
+"SRBCT (63x2308, 4 classes)","grda_lda (SVD-ridge, auto k)",3,3,2308,98.1818181818182,0.293056307759655,0.0300000000000011
+"SRBCT (63x2308, 4 classes)","grda_multinom (SVD-ridge, auto k)",2,2,2308,96.7532467532468,0.273796429714358,0.139999999999986
+"SRBCT (63x2308, 4 classes)","glmnet multinomial (5-fold CV)",NA,NA,42,100,0.0535325186540082,0.350000000000023
+"SRBCT (63x2308, 4 classes)","mixOmics::splsda (fixed k=3)",3,3,60,93.006993006993,NA,0.0300000000000011
+"SRBCT (63x2308, 4 classes)","PCA-10 + MASS::lda",3,3,2308,94.9350649350649,0.353371148863996,0.0300000000000011

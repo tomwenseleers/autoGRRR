@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/examples.html">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -228,12 +229,12 @@ GRDA</div>
 </tr>
 <tr class="odd">
 <td align="right"><strong>Mean time</strong></td>
-<td align="center"><strong><code>1.5 ms</code></strong></td>
-<td align="center"><strong><code>2.8 ms</code></strong></td>
+<td align="center"><strong><code>2.1 ms</code></strong></td>
+<td align="center"><strong><code>1.9 ms</code></strong></td>
 <td align="center">
-<code>399 ms</code> (~150× slower)</td>
-<td align="center"><code>22 ms</code></td>
-<td align="center"><strong><code>2.3 ms</code></strong></td>
+<code>342 ms</code> (&gt;100× slower)</td>
+<td align="center"><code>18 ms</code></td>
+<td align="center"><strong><code>0.8 ms</code></strong></td>
 </tr>
 </tbody>
 </table>
@@ -245,7 +246,7 @@ MSE at every positive SNR</strong>.</li>
 <li>
 <code>GRDA support (Wishart)</code> matches
 <code>vegan::rda + anova</code> in weak-SNR rank detection without
-over-selecting at strong SNR, while running <strong>~150×
+over-selecting at strong SNR, while running <strong>more than 100×
 faster</strong>.</li>
 </ul>
 </div>
@@ -283,7 +284,7 @@ faster</strong>.</li>
 <td align="right"><strong>100%</strong></td>
 <td align="right"><strong><code>0.978</code></strong></td>
 <td align="right"><strong><code>0.964</code></strong></td>
-<td align="right"><code>0.21</code></td>
+<td align="right"><code>0.16</code></td>
 </tr>
 <tr class="even">
 <td align="right"><code>0.6</code></td>
@@ -310,7 +311,7 @@ faster</strong>.</li>
 <td align="right">0%</td>
 <td align="right"><code>0.400</code></td>
 <td align="right"><code>0.113</code></td>
-<td align="right"><code>0.02</code></td>
+<td align="right"><code>0.04</code></td>
 </tr>
 <tr class="odd">
 <td align="right"><code>0.9</code></td>
@@ -319,7 +320,7 @@ faster</strong>.</li>
 <td align="right"><strong>100%</strong></td>
 <td align="right"><strong><code>0.991</code></strong></td>
 <td align="right"><strong><code>0.980</code></strong></td>
-<td align="right"><code>0.20</code></td>
+<td align="right"><code>0.15</code></td>
 </tr>
 <tr class="even">
 <td align="right"><code>0.9</code></td>
@@ -337,7 +338,7 @@ faster</strong>.</li>
 <td align="right"><strong>100%</strong></td>
 <td align="right"><strong><code>0.995</code></strong></td>
 <td align="right"><strong><code>0.993</code></strong></td>
-<td align="right"><code>0.18</code></td>
+<td align="right"><code>0.14</code></td>
 </tr>
 <tr class="even">
 <td align="right"><code>1.3</code></td>
@@ -346,7 +347,7 @@ faster</strong>.</li>
 <td align="right">—</td>
 <td align="right"><code>0.865</code></td>
 <td align="right"><code>0.986</code></td>
-<td align="right"><code>0.01</code></td>
+<td align="right"><code>0.02</code></td>
 </tr>
 </tbody>
 </table>
@@ -385,7 +386,7 @@ axes)<a class="anchor" aria-label="anchor" href="#a--oribatid-mites-veganmite-70
 <tr class="odd">
 <td><strong><code>bestrankGRDA</code> NB2 (per-species <span class="math inline">\theta_j</span>)</strong></td>
 <td align="right"><strong>4</strong></td>
-<td align="right"><strong><code>1.12</code></strong></td>
+<td align="right"><strong><code>1.07</code></strong></td>
 <td align="right"><code>0.556</code></td>
 <td align="right"><strong><code>+436</code></strong></td>
 </tr>
@@ -393,7 +394,7 @@ axes)<a class="anchor" aria-label="anchor" href="#a--oribatid-mites-veganmite-70
 <td><strong><code>bestrankGRDA</code> NB2 Partial (<code>W</code> = 4
 PCNMs)</strong></td>
 <td align="right"><strong>3</strong></td>
-<td align="right"><strong><code>0.86</code></strong></td>
+<td align="right"><strong><code>0.88</code></strong></td>
 <td align="right">—</td>
 <td align="right">—</td>
 </tr>
@@ -403,7 +404,7 @@ PCNMs)</strong></td>
 <code>sd.errors = FALSE</code>)</td>
 <td align="right">4</td>
 <td align="right">
-<code>12.31</code> (11× slower)</td>
+<code>12.54</code> (12× slower)</td>
 <td align="right"><code>0.567</code></td>
 <td align="right"><code>+359</code></td>
 </tr>
@@ -411,7 +412,7 @@ PCNMs)</strong></td>
 <td>
 <code><a href="https://vegandevs.github.io/vegan/reference/cca.html" class="external-link">vegan::rda</a></code> (Hellinger + <code>anova.cca</code>)</td>
 <td align="right">2</td>
-<td align="right"><code>0.19</code></td>
+<td align="right"><code>0.18</code></td>
 <td align="right"><code>0.604</code></td>
 <td align="right">—</td>
 </tr>
@@ -442,7 +443,7 @@ PCNMs)</strong></td>
 <tr class="odd">
 <td><strong><code>bestrankGRDA</code> Bernoulli-logit</strong></td>
 <td align="right"><strong>6 (auto)</strong></td>
-<td align="right"><strong><code>28.14</code></strong></td>
+<td align="right"><strong><code>20.76</code></strong></td>
 <td align="right"><strong><code>0.8916</code></strong></td>
 <td align="right"><strong><code>0.1722</code></strong></td>
 <td align="right"><strong>6 / 6 (<span class="math inline">p &lt;
@@ -453,7 +454,7 @@ PCNMs)</strong></td>
 <code>bestrankGRDA</code> Sparse Gaussian RDA
 (<code>dgCMatrix</code>)</td>
 <td align="right">11 (auto)</td>
-<td align="right"><code>&lt; 0.01</code></td>
+<td align="right"><code>0.02</code></td>
 <td align="right"><code>0.8905</code></td>
 <td align="right"><code>0.1787</code></td>
 <td align="right">—</td>
@@ -463,7 +464,7 @@ PCNMs)</strong></td>
 <code>gllvm</code> Binomial (<code>EVA + L-BFGS-B</code>, single
 fixed <span class="math inline">k</span>)</td>
 <td align="right">3 (fixed)</td>
-<td align="right"><code>68.25</code></td>
+<td align="right"><code>71.23</code></td>
 <td align="right"><code>0.8743</code></td>
 <td align="right"><code>0.1800</code></td>
 <td align="right">—</td>
@@ -498,7 +499,7 @@ fixed <span class="math inline">k</span>)</td>
 <td><strong><code>bestrankGRDA</code> NB2 (per-taxon <span class="math inline">\theta_j</span> + library offset)</strong></td>
 <td align="right">4</td>
 <td align="right">985</td>
-<td align="right"><code>7.60</code></td>
+<td align="right"><code>6.58</code></td>
 <td align="right"><code>0.585</code></td>
 </tr>
 <tr class="even">
@@ -507,7 +508,7 @@ fixed <span class="math inline">k</span>)</td>
 <td align="right">6</td>
 <td align="right">
 <strong>406</strong> (<code>58.8%</code> pruned)</td>
-<td align="right"><code>4.97</code></td>
+<td align="right"><code>4.27</code></td>
 <td align="right">—</td>
 </tr>
 <tr class="odd">
@@ -515,7 +516,7 @@ fixed <span class="math inline">k</span>)</td>
 (<code>dgCMatrix</code>, <span class="math inline">\log(1+y)</span>)</strong></td>
 <td align="right">3</td>
 <td align="right">985</td>
-<td align="right"><code>&lt; 0.01</code></td>
+<td align="right"><code>0.01</code></td>
 <td align="right"><code>0.616</code></td>
 </tr>
 </tbody>
@@ -563,7 +564,7 @@ Models<a class="anchor" aria-label="anchor" href="#real-multi-omics-genomics-nin
 <td align="right"><strong><code>0.2485</code></strong></td>
 <td align="right">
 <code>87.1%</code> (61/70)</td>
-<td align="right"><code>0.41</code></td>
+<td align="right"><code>0.37</code></td>
 </tr>
 <tr class="even">
 <td><strong><code>bestrankGRDA</code> (<code>sparse = "both"</code>,
@@ -572,7 +573,7 @@ Models<a class="anchor" aria-label="anchor" href="#real-multi-omics-genomics-nin
 <td align="right">117</td>
 <td align="right"><code>0.2283</code></td>
 <td align="right"><strong><code>90.0%</code> (63/70)</strong></td>
-<td align="right"><code>0.38</code></td>
+<td align="right"><code>0.36</code></td>
 </tr>
 <tr class="odd">
 <td>
@@ -593,7 +594,7 @@ Models<a class="anchor" aria-label="anchor" href="#real-multi-omics-genomics-nin
 <td align="right"><code>0.2389</code></td>
 <td align="right">
 <code>88.6%</code> (62/70)</td>
-<td align="right"><code>0.51</code></td>
+<td align="right"><code>0.50</code></td>
 </tr>
 </tbody>
 </table>
@@ -623,7 +624,7 @@ biomarkers)<a class="anchor" aria-label="anchor" href="#b--rat-liver-toxicity-mi
 (<code>shrink = TRUE</code>)</strong></td>
 <td align="right">4</td>
 <td align="right">
-<strong><code>0.2064</code></strong> (+33.8% over
+<strong><code>0.2242</code></strong> (+46.2% over
 raw)</td>
 <td align="right"><strong><code>0.01</code></strong></td>
 </tr>
@@ -632,7 +633,7 @@ raw)</td>
 <code>bestrankGRDA</code> Correlation RDA
 (<code>shrink = FALSE</code>)</td>
 <td align="right">4</td>
-<td align="right"><code>0.1543</code></td>
+<td align="right"><code>0.1533</code></td>
 <td align="right"><code>0.01</code></td>
 </tr>
 <tr class="odd">
@@ -641,14 +642,14 @@ raw)</td>
 (<code>null_draws = 199</code>)</td>
 <td align="right">5</td>
 <td align="right">—</td>
-<td align="right"><code>0.02</code></td>
+<td align="right"><code>0.01</code></td>
 </tr>
 <tr class="even">
 <td>
 <code><a href="https://khliland.github.io/pls/reference/mvr.html" class="external-link">pls::plsr</a></code> (5-fold CV)</td>
 <td align="right">—</td>
-<td align="right"><code>0.2314</code></td>
-<td align="right"><code>0.36</code></td>
+<td align="right"><code>0.2496</code></td>
+<td align="right"><code>0.43</code></td>
 </tr>
 </tbody>
 </table>
@@ -710,9 +711,9 @@ nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math
 </td>
 <td align="right">
 <code>3</code> /
-<strong><code>0.01 s</code></strong>
+<strong><code>&lt; 0.01 s</code></strong>
 </td>
-<td align="right"><code>1.49 s</code></td>
+<td align="right"><code>1.22 s</code></td>
 </tr>
 <tr class="even">
 <td><code>10,000 × 2,000</code></td>
@@ -721,11 +722,11 @@ nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math
 <td align="right"><code>160 MB</code></td>
 <td align="right">
 <code>3</code> /
-<strong><code>0.19 s</code></strong>
+<strong><code>0.02 s</code></strong>
 </td>
 <td align="right">
 <code>3</code> /
-<strong><code>0.06 s</code></strong>
+<strong><code>0.01 s</code></strong>
 </td>
 <td align="right">—</td>
 </tr>
@@ -736,11 +737,11 @@ nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math
 <td align="right"><code>1,000 MB</code></td>
 <td align="right">
 <code>3</code> /
-<strong><code>0.33 s</code></strong>
+<strong><code>0.05 s</code></strong>
 </td>
 <td align="right">
 <code>3</code> /
-<strong><code>0.44 s</code></strong>
+<strong><code>0.05 s</code></strong>
 </td>
 <td align="right">—</td>
 </tr>
@@ -750,9 +751,9 @@ nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math
 <td align="right"><strong><code>30.0 MB</code></strong></td>
 <td align="right"><strong><code>4,000 MB</code></strong></td>
 <td align="right"><strong><code>3</code> /
-<code>1.04 s</code></strong></td>
+<code>0.14 s</code></strong></td>
 <td align="right"><strong><code>3</code> /
-<code>1.31 s</code></strong></td>
+<code>0.13 s</code></strong></td>
 <td align="right">—</td>
 </tr>
 </tbody>
@@ -784,31 +785,31 @@ nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math
 <tbody>
 <tr class="odd">
 <td>Poisson-log GRDA</td>
-<td align="right"><code>24.34 s</code></td>
-<td align="right"><code>16.07 s</code></td>
-<td align="right"><code>8.70 s</code></td>
-<td align="right"><strong><code>5.92 s</code></strong></td>
-<td align="right"><strong><code>4.11×</code></strong></td>
+<td align="right"><code>21.42 s</code></td>
+<td align="right"><code>12.39 s</code></td>
+<td align="right"><code>6.75 s</code></td>
+<td align="right"><strong><code>4.37 s</code></strong></td>
+<td align="right"><strong><code>4.90×</code></strong></td>
 <td align="center">Identical (<span class="math inline">k =
 3</span>)</td>
 </tr>
 <tr class="even">
 <td>NB2-log GRDA</td>
-<td align="right"><code>22.39 s</code></td>
-<td align="right"><code>13.38 s</code></td>
-<td align="right"><code>7.93 s</code></td>
-<td align="right"><strong><code>5.22 s</code></strong></td>
-<td align="right"><strong><code>4.29×</code></strong></td>
+<td align="right"><code>17.49 s</code></td>
+<td align="right"><code>10.07 s</code></td>
+<td align="right"><code>5.84 s</code></td>
+<td align="right"><strong><code>3.64 s</code></strong></td>
+<td align="right"><strong><code>4.80×</code></strong></td>
 <td align="center">Identical (<span class="math inline">k =
 3</span>)</td>
 </tr>
 <tr class="odd">
 <td>Bernoulli-logit GRDA</td>
-<td align="right"><code>10.32 s</code></td>
-<td align="right"><code>6.53 s</code></td>
-<td align="right"><code>3.84 s</code></td>
-<td align="right"><strong><code>2.55 s</code></strong></td>
-<td align="right"><strong><code>4.05×</code></strong></td>
+<td align="right"><code>10.87 s</code></td>
+<td align="right"><code>6.75 s</code></td>
+<td align="right"><code>3.80 s</code></td>
+<td align="right"><strong><code>2.41 s</code></strong></td>
+<td align="right"><strong><code>4.51×</code></strong></td>
 <td align="center">Identical (<span class="math inline">k =
 3</span>)</td>
 </tr>

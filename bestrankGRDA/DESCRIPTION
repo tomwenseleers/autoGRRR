@@ -1,7 +1,7 @@
 Package: bestrankGRDA
 Type: Package
 Title: Unified Generalised Exponential-Family Redundancy Analysis and GLM Reduced-Rank Regression with Automatic Best Rank Recovery
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
     email = "tom.wenseleers@kuleuven.be")
 Description: A unified, scalable framework for generalised exponential-family
@@ -14,17 +14,20 @@ Description: A unified, scalable framework for generalised exponential-family
     bi-sparse supervised biclustering), exponential-family GLM-RRR (Poisson,
     Bernoulli/binomial, negative-binomial with common or response-specific
     overdispersion, Gamma, and inverse-Gaussian with optional conditioning
-    covariates and missing response entries), and nonnegative constrained
-    factorisations all arise as special cases of one Fisher-information
-    penalised deviance objective. The canonical rank is selected automatically
-    in a single warm-started pass via projected Gavish-Donoho / Bunea-She-Wegkamp
-    prediction-risk penalties or finite-sample bidiagonal Wishart axis
-    detection, powered by OpenMP-parallelised C++17 cyclic scoring, out-of-sample
-    prediction with optimal singular-value shrinkage, split-sample axis
-    validation, and Freedman-Lane permutation tests.
+    covariates, row and column intercepts for pseudocount-free compositional
+    ordination, and missing response entries), Fisher linear and reduced-rank
+    multinomial logistic discriminant analysis, distance-based RDA, and
+    nonnegative constrained factorisations all arise as special cases of one
+    Fisher-information penalised deviance objective. The canonical rank is
+    selected automatically in a single warm-started pass via projected
+    Gavish-Donoho / Bunea-She-Wegkamp prediction-risk penalties or finite-sample
+    bidiagonal Wishart axis detection, powered by OpenMP-parallelised C++17
+    cyclic scoring, out-of-sample prediction with optimal singular-value
+    shrinkage, split-sample axis validation, Freedman-Lane permutation tests,
+    compositional helpers, and ggplot2-based ordination biplots and triplots.
 Depends: R (>= 4.1.0)
-Imports: Matrix, Rcpp, MASS, methods, parallel, stats, utils
-Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown, ggplot2, vegan, gllvm, VGAM, mixOmics, pls
+Imports: Matrix, Rcpp, MASS, methods, parallel, stats, utils, ggplot2, grDevices, grid, rlang
+Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown, ggrepel, vegan, gllvm, VGAM, mixOmics, pls, compositions, glmnet
 LinkingTo: Rcpp
 VignetteBuilder: knitr
 SystemRequirements: C++17
@@ -34,4 +37,4 @@ License: GPL (>= 2)
 Encoding: UTF-8
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown, knitr, rmarkdown, RSpectra
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
