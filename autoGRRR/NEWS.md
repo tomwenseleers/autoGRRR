@@ -6,10 +6,10 @@
 * `null = "subspace"` allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. `method` reports a conservative fallback if the likelihood cannot be certified. Response standardisation now allows a separate Gaussian validation variance per column. `validate_terms()` is an alias for `validate_axes()`.
 * Corrected the Gaussian screening reference when variance comes from an independent residual. The fit reports `scale_df`. With finite degrees of freedom the simulated comparison includes a fresh variance estimate in every draw.
 * Fixed prediction with adjustment variables and `materialize = FALSE`, sparse-coordinate screening in the R solver and response-specific negative-binomial updates. Added grouped forest-reserve assessment and breast tumour expression prediction.
-* Renamed `bestrankGRDA` to `autoGRRR`. Use `grrr()` to fit a model. The previous fitter name remains available as an alias.
+* Renamed `bestrankGRDA` to `autoGRRR`. Use `grrr()` to fit a model. The previous fitter name has been removed.
 * Use `validate_axes()` on independent observations with `control = "FWER"` for weighted Bonferroni or `control = "FDR"` for weighted e-BH. Signed deletion gains accompany likelihood-ratio evidence. Composite nulls use a likelihood supremum or an upper bound. Quasi-likelihood fits provide descriptive results.
 * Added `validate_rank()` for Gaussian rank caps with optional regression and nuisance designs. See the validation vignette for assumptions.
-* `grda()` and `grda_nb()` are aliases of `grrr()` and `grrr_nb()`. Conditional row-total tests handle unknown exposures in Poisson log models.
+* `glm_rrr()` and `grda()` are aliases of `grrr()`. `grda_nb()` is an alias of `grrr_nb()`. Conditional row-total tests handle unknown exposures in Poisson log models.
 * Added a reproducible case study and a vector figure on the package site.
 
 # autoGRRR 0.2.0

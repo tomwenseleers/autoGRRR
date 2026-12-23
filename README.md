@@ -4,7 +4,7 @@
 
 [Examples](https://tomwenseleers.github.io/autoGRRR/articles/examples.html) · [Inference](https://tomwenseleers.github.io/autoGRRR/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGRRR/reference/index.html) · [Paper](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf) · [Source](https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source)
 
-`grrr(Y, X)` relates several responses to the same predictors through a small number of fitted axes. Use `grda()` for the identical redundancy analysis interface. Both names fit the same model. Add `W` to adjust for other variables such as batch or spatial covariates.
+`grrr(Y, X)` relates several responses to the same predictors through a small number of fitted axes. Use `glm_rrr()` for reduced-rank regression or `grda()` for redundancy analysis. All three names call the same fitter. Add `W` to adjust for other variables such as batch or spatial covariates.
 
 * Use Gaussian responses for ordinary or partial redundancy analysis and `scale_Y = TRUE` for correlation RDA. For counts try `grrr_nb()`, also available as `grda_nb()`.
 * In wide designs, use `sparse = "predictors"` or `sparse = "both"`. Check how results change when the selected rank reaches `max_rank`.
@@ -19,7 +19,7 @@ install.packages(c("remotes", "RSpectra"))
 remotes::install_github("tomwenseleers/autoGRRR", subdir = "autoGRRR")
 ```
 
-Users of `bestrankGRDA` can switch to `library(autoGRRR)` and `grrr()`. The old fitting function is retained as an alias. Refit previously serialised models to obtain current metadata and validation behaviour.
+Users of `bestrankGRDA` can switch to `library(autoGRRR)` and `grrr()`. Refit previously serialised models to obtain current metadata and validation behaviour.
 
 ## A reproducible example
 

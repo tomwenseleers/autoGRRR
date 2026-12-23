@@ -4,7 +4,9 @@ test_that("a single Bernoulli contrast has an exact null expectation of one", {
     delta <- qlogis(p1)-qlogis(p0)
     expect_identical(grrr,grda)
     expect_identical(validate_terms,validate_axes)
-    expect_identical(grrr,bestrankGRDA)
+    expect_false("bestrankGRDA" %in% getNamespaceExports("autoGRRR"))
+    expect_false(exists("bestrankGRDA", asNamespace("autoGRRR"), inherits = FALSE))
+    expect_identical(grrr, glm_rrr)
     expect_identical(grrr_nb,grda_nb)
     obj <- structure(list(k=1L, q=2L, p=2L, family=binomial(),
         phi_vec=c(1,1), r_raw=0L, row_intercept=FALSE,

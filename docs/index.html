@@ -58,7 +58,7 @@
 </h1></div>
 <p><strong>Generalised reduced-rank regression and redundancy analysis</strong></p>
 <p><a href="https://tomwenseleers.github.io/autoGRRR/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGRRR/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf" class="external-link">Paper</a> · <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source" class="external-link">Source</a></p>
-<p><code>grrr(Y, X)</code> relates several responses to the same predictors through a small number of fitted axes. Use <code><a href="reference/grrr.html">grda()</a></code> for the identical redundancy analysis interface. Both names fit the same model. Add <code>W</code> to adjust for other variables such as batch or spatial covariates.</p>
+<p><code>grrr(Y, X)</code> relates several responses to the same predictors through a small number of fitted axes. Use <code><a href="reference/grrr.html">glm_rrr()</a></code> for reduced-rank regression or <code><a href="reference/grrr.html">grda()</a></code> for redundancy analysis. All three names call the same fitter. Add <code>W</code> to adjust for other variables such as batch or spatial covariates.</p>
 <ul>
 <li>Use Gaussian responses for ordinary or partial redundancy analysis and <code>scale_Y = TRUE</code> for correlation RDA. For counts try <code><a href="reference/grda_nb.html">grrr_nb()</a></code>, also available as <code><a href="reference/grda_nb.html">grda_nb()</a></code>.</li>
 <li>In wide designs, use <code>sparse = "predictors"</code> or <code>sparse = "both"</code>. Check how results change when the selected rank reaches <code>max_rank</code>.</li>
@@ -71,7 +71,7 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"remotes"</span>, <span class="st">"RSpectra"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoGRRR"</span>, subdir <span class="op">=</span> <span class="st">"autoGRRR"</span><span class="op">)</span></span></code></pre></div>
-<p>Users of <code>bestrankGRDA</code> can switch to <code><a href="https://tomwenseleers.github.io/autoGRRR/">library(autoGRRR)</a></code> and <code><a href="reference/grrr.html">grrr()</a></code>. The old fitting function is retained as an alias. Refit previously serialised models to obtain current metadata and validation behaviour.</p>
+<p>Users of <code>bestrankGRDA</code> can switch to <code><a href="https://tomwenseleers.github.io/autoGRRR/">library(autoGRRR)</a></code> and <code><a href="reference/grrr.html">grrr()</a></code>. Refit previously serialised models to obtain current metadata and validation behaviour.</p>
 </div>
 <div class="section level2">
 <h2 id="a-reproducible-example">A reproducible example<a class="anchor" aria-label="anchor" href="#a-reproducible-example"></a>

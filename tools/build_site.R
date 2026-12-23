@@ -27,7 +27,8 @@ for (p in file.path("docs", "reference", c("ordplot.autoGRRR.html",
 
 # Preserve links to former S3 method names within the new site.
 ref <- file.path("docs", "reference")
-former <- c("autoplot.bestrankGRDA.html",
+former <- c("glm_rrr.html",
+            "autoplot.bestrankGRDA.html",
             "coef.bestrankGRDA.html",
             "ordplot.bestrankGRDA.html",
             "plot.bestrankGRDA.html",
@@ -35,7 +36,7 @@ former <- c("autoplot.bestrankGRDA.html",
             "print.bestrankGRDA.html",
             "summary.bestrankGRDA.html")
 for (name in former) {
-    dest <- sub("bestrankGRDA", pkg, name, fixed = TRUE)
+    dest <- if (name == "glm_rrr.html") "grrr.html" else sub("bestrankGRDA", pkg, name, fixed = TRUE)
     stopifnot(file.exists(file.path(ref, dest)))
     h <- sprintf(paste0('<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<title>Moved to %1$s</title><link rel="canonical" href="%1$s">',

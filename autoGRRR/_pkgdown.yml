@@ -54,7 +54,6 @@ reference:
   desc: Fit classical/partial/correlation RDA, pseudocount-free compositional GRDA (row + column intercepts), high-dimensional sparse or SVD-ridge RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank selection on dense or sparse dgCMatrix inputs.
   contents:
   - grrr
-  - glm_rrr
   - grda_nb
   - predict.autoGRRR
   - coef.autoGRRR

@@ -13,13 +13,14 @@ grda_nb <- function(theta = NULL, link = "log") {
   f
 }
 
-#' Unified Generalised Exponential-Family Redundancy Analysis & GLM Reduced-Rank Regression
+#' Unified GLM Reduced-Rank Regression / Generalised Exponential-Family Redundancy Analysis
 #'
 #' Fits supervised constrained ordination (Generalised Redundancy Analysis, GRDA)
 #' and Generalised Linear Model Reduced-Rank Regression (GLM-RRR) across
 #' arbitrary exponential dispersion families and quasi-likelihoods while
 #' automatically choosing the canonical rank \eqn{k} in a single
-#' adaptive pass.
+#' adaptive pass. The aliases \code{glm_rrr()} and \code{grda()} use the
+#' same arguments and return the same fitted model as \code{grrr()}.
 #'
 #' Given an \eqn{n \times p} response matrix \code{Y} (dense \code{matrix} or
 #' sparse \code{Matrix::dgCMatrix}), an \eqn{n \times q} predictor matrix
@@ -424,10 +425,7 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
   finish(ans, P$f)
 }
 
-#' Alias for grrr (GLM Reduced-Rank Regression)
-#'
-#' @inheritParams grrr
-#' @return An object of class \code{"autoGRRR"}.
+#' @rdname grrr
 #' @export
 glm_rrr <- grrr
 
@@ -622,10 +620,6 @@ summary.autoGRRR <- function(object, ...) {
   }
   invisible(object)
 }
-
-#' @rdname grrr
-#' @export
-bestrankGRDA <- grrr
 
 #' @rdname grrr
 #' @export

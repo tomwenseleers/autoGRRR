@@ -2,9 +2,9 @@
 % Please edit documentation in R/grrr.R
 \name{grrr}
 \alias{grrr}
-\alias{bestrankGRDA}
+\alias{glm_rrr}
 \alias{grda}
-\title{Unified Generalised Exponential-Family Redundancy Analysis & GLM Reduced-Rank Regression}
+\title{Unified GLM Reduced-Rank Regression / Generalised Exponential-Family Redundancy Analysis}
 \usage{
 grrr(
   Y,
@@ -38,7 +38,7 @@ grrr(
   ncores = NULL
 )
 
-bestrankGRDA(
+glm_rrr(
   Y,
   X,
   W = NULL,
@@ -215,7 +215,8 @@ Fits supervised constrained ordination (Generalised Redundancy Analysis, GRDA)
 and Generalised Linear Model Reduced-Rank Regression (GLM-RRR) across
 arbitrary exponential dispersion families and quasi-likelihoods while
 automatically choosing the canonical rank \eqn{k} in a single
-adaptive pass.
+adaptive pass. The aliases \code{glm_rrr()} and \code{grda()} use the
+same arguments and return the same fitted model as \code{grrr()}.
 }
 \details{
 Given an \eqn{n \times p} response matrix \code{Y} (dense \code{matrix} or
