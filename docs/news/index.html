@@ -39,7 +39,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="autogrrr-030">autoGRRR 0.3.0<a class="anchor" aria-label="anchor" href="#autogrrr-030"></a></h2>
-<ul><li>
+<ul><li>Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.</li>
+<li>The exploratory <code><a href="../reference/permute_axes.html">permute_axes()</a></code> diagnostic now removes Gaussian offsets and uses training scales, trial totals and Pearson residuals. Use <code><a href="../reference/validate_axes.html">validate_axes()</a></code> and an independent sample for confirmatory inference.</li>
+<li>
 <code>null = "subspace"</code> allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. <code>method</code> reports a conservative fallback if the likelihood cannot be certified. Response standardisation now allows a separate Gaussian validation variance per column. <code><a href="../reference/validate_axes.html">validate_terms()</a></code> is an alias for <code><a href="../reference/validate_axes.html">validate_axes()</a></code>.</li>
 <li>Corrected the Gaussian screening reference when variance comes from an independent residual. The fit reports <code>scale_df</code>. With finite degrees of freedom the simulated comparison includes a fresh variance estimate in every draw.</li>
 <li>Fixed prediction with adjustment variables and <code>materialize = FALSE</code>, sparse-coordinate screening in the R solver and response-specific negative-binomial updates. Added grouped forest-reserve assessment and breast tumour expression prediction.</li>

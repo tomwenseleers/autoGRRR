@@ -207,6 +207,7 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
   finish <- function(ans, f = family) {
     ans$family <- f
     ans$trials <- trials
+    ans$scale_X <- isTRUE(scale_X)
     # A thin fit needs only the nuisance design, not an n x p prediction.
     ans$W_train <- if (des$r_raw && is.null(ans$eta)) des$W_raw else NULL
     ans$criterion <- ic

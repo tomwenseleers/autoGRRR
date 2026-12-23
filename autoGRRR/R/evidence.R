@@ -319,13 +319,17 @@
         g <- as.numeric(crossprod(Q, u$grad))
         # The lower eigenvalue bound is uniform throughout the ball.
         m <- .5 * exp(if (conditional) -2 else -1) * min(u$v)
-        gnorm <- sqrt(sum(g^2))
+        # Near separation a component of the score can round to zero even
+        # while the optimum is at infinity. Require a curvature margin
+        # larger than round-off in the score and its orthogonal projection.
+        guard <- 128*.Machine$double.eps *
+            (1 + abs(u$ll) + sum(abs(y)) + sum(abs(u$grad)) + sum(u$v))
+        gnorm <- sqrt(sum(g^2)) + guard
         if (!is.finite(gnorm)) break
         if (gnorm < m*R/2) {
             # Every boundary point is worse than the centre. By concavity,
             # the global supremum is inside. Maximise a quadratic envelope.
             gap <- (gnorm/m)*gnorm/2
-            guard <- 128*.Machine$double.eps * (1 + abs(u$ll) + sum(abs(y)))
             best <- min(best, max(origin, u$ll + gap + guard))
             certified <- TRUE
             if (gap <= 1e-10) break

@@ -218,3 +218,18 @@ test_that("heteroscedastic Gaussian subspace relaxation bounds every common slop
     expect_equal(z$log_e[1],num-den,tolerance=1e-8)
     expect_equal(z$method[1],"column projections")
 })
+
+test_that("a separated binomial stratum cannot certify a finite maximiser by round-off", {
+    # Two groups of four cells, each with two trials. In the first group
+    # the fitted success rate is one half. In the other it tends to zero.
+    a <- c(1,-1,1,-1,-1,1,-1,1)
+    y <- c(1,0,0,0,0,0,0,1)
+    for (mul in c(1, 1-2*.Machine$double.eps)) {
+        z <- .ev_count_max(y, 2.25*mul*a, cbind(2.25*mul*a,1),
+                           rep(2,8), "binomial", 1)
+        oracle <- sum(stats::dbinom(2*y[a>0], 2, .5, log=TRUE))
+        expect_true(z$fallback)
+        expect_gte(z$upper,oracle)
+        expect_equal(z$upper,0)
+    }
+})

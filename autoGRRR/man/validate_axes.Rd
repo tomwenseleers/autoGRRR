@@ -64,7 +64,7 @@ including normalising constants. Provide one entry per deletion. A
 numerically optimised candidate gives a lower bound and is insufficient.}
 
 \item{nuisance}{For \code{null="subspace"}, optional numeric matrix of
-additional Gaussian nuisance directions. One row per validation cell in
+additional nuisance directions on the link scale. One row per cell in
 column-major order, before masking. Fix this design independently of y.}
 }
 \value{

@@ -7,27 +7,36 @@
 permute_axes(object, Y, X, W = NULL, permutations = 199L, seed = NULL)
 }
 \arguments{
-\item{object}{A fitted \code{autoGRRR} object.}
+\item{object}{A fitted \code{autoGRRR} model.}
 
-\item{Y}{Training response matrix (dense or sparse \code{Matrix::dgCMatrix}).}
+\item{Y}{Training response matrix, dense or sparse.}
 
-\item{X}{Training predictor matrix.}
+\item{X}{Training predictor matrix in the original row order.}
 
-\item{W}{Optional training conditioning matrix.}
+\item{W}{Conditioning matrix used in training, if applicable.}
 
-\item{permutations}{Number of row permutations (default 199).}
+\item{permutations}{Integer number of permutations, at least 19.}
 
 \item{seed}{Optional RNG seed.}
 }
 \value{
-Data frame with \code{axis}, \code{statistic} (squared projected
-  score singular value), \code{perm_mean}, and \code{p_value}.
+A data frame with \code{axis}, \code{statistic} (squared
+  singular value), \code{perm_mean} and \code{p_value}. For a zero-rank
+  fit, the leading direction is shown as a diagnostic.
 }
 \description{
-Permute rows of the residualised predictor basis and compare ordered
-squared singular values. Exchangeability must be justified by the design.
-Conditioning variables, response-dependent choices of rank, structured
+Compare ordered squared singular values after permuting the rows of
+the residualised predictor basis. For a complete Gaussian response,
+remove offsets and conditioning terms and use the fitted response scales
+and dispersions. The projection preserves a sparse response matrix.
+With other families or missing values, use the Pearson residuals about
+the fitted nuisance terms alone. A binomial proportion based on w trials
+has variance \eqn{\phi V(\mu)/w}. Unobserved cells contribute zero.
+The generalised calculation materialises the residual matrix.
+}
+\details{
+The output contains exploratory, unadjusted tail areas. Exchangeability
+has to follow from the study design. Conditioning, rank selection, shared
 errors and generalised responses can invalidate a permutation reference.
-These are descriptive, unadjusted permutation tail areas. Use
-\code{\link{validate_axes}} for independent likelihood-ratio tests.
+Use \code{\link{validate_axes}} for independent likelihood-ratio tests.
 }

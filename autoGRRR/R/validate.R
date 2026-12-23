@@ -20,7 +20,7 @@
 #'   including normalising constants. Provide one entry per deletion. A
 #'   numerically optimised candidate gives a lower bound and is insufficient.
 #' @param nuisance For \code{null="subspace"}, optional numeric matrix of
-#'   additional Gaussian nuisance directions. One row per validation cell in
+#'   additional nuisance directions on the link scale. One row per cell in
 #'   column-major order, before masking. Fix this design independently of y.
 #' @details
 #' Use independent observations with independent cells under the specified
@@ -143,97 +143,108 @@ validate_terms <- validate_axes
 
 #' Exploratory permutation diagnostics for constrained axes
 #'
-#' Permute rows of the residualised predictor basis and compare ordered
-#' squared singular values. Exchangeability must be justified by the design.
-#' Conditioning variables, response-dependent choices of rank, structured
-#' errors and generalised responses can invalidate a permutation reference.
-#' These are descriptive, unadjusted permutation tail areas. Use
-#' \code{\link{validate_axes}} for independent likelihood-ratio tests.
+#' Compare ordered squared singular values after permuting the rows of
+#' the residualised predictor basis. For a complete Gaussian response,
+#' remove offsets and conditioning terms and use the fitted response scales
+#' and dispersions. The projection preserves a sparse response matrix.
+#' With other families or missing values, use the Pearson residuals about
+#' the fitted nuisance terms alone. A binomial proportion based on w trials
+#' has variance \eqn{\phi V(\mu)/w}. Unobserved cells contribute zero.
+#' The generalised calculation materialises the residual matrix.
 #'
-#' @param object A fitted \code{autoGRRR} object.
-#' @param Y Training response matrix (dense or sparse \code{Matrix::dgCMatrix}).
-#' @param X Training predictor matrix.
-#' @param W Optional training conditioning matrix.
-#' @param permutations Number of row permutations (default 199).
+#' The output contains exploratory, unadjusted tail areas. Exchangeability
+#' has to follow from the study design. Conditioning, rank selection, shared
+#' errors and generalised responses can invalidate a permutation reference.
+#' Use \code{\link{validate_axes}} for independent likelihood-ratio tests.
+#'
+#' @param object A fitted \code{autoGRRR} model.
+#' @param Y Training response matrix, dense or sparse.
+#' @param X Training predictor matrix in the original row order.
+#' @param W Conditioning matrix used in training, if applicable.
+#' @param permutations Integer number of permutations, at least 19.
 #' @param seed Optional RNG seed.
-#' @return Data frame with \code{axis}, \code{statistic} (squared projected
-#'   score singular value), \code{perm_mean}, and \code{p_value}.
+#' @return A data frame with \code{axis}, \code{statistic} (squared
+#'   singular value), \code{perm_mean} and \code{p_value}. For a zero-rank
+#'   fit, the leading direction is shown as a diagnostic.
 #' @export
 permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NULL) {
-  stopifnot(inherits(object, "autoGRRR"), permutations >= 19L)
-  if (!is.null(seed)) set.seed(seed)
-  n <- object$n; p <- object$p
-  col_int <- if (!is.null(object$column_intercept)) isTRUE(object$column_intercept) else isTRUE(object$intercept)
+  if (!inherits(object, "autoGRRR")) stop("Supply a grrr fit.")
+  if (!is.numeric(permutations) || length(permutations) != 1L ||
+      !is.finite(permutations) || permutations < 19 ||
+      permutations > .Machine$integer.max || permutations != floor(permutations))
+    stop("Supply an integer number of permutations of at least 19.")
+  n <- object$n
+  p <- object$p
+  if (!identical(dim(Y), c(n, p)) || !identical(dim(X), c(n, object$q)))
+    stop("Supply the training response and predictor matrices.")
+  if ((object$r_raw > 0L && !identical(dim(W), c(n, object$r_raw))) ||
+      (!object$r_raw && !is.null(W) && !identical(dim(W), c(n, 0L))))
+    stop("Supply the same W as in training.")
+  if (is.data.frame(Y)) Y <- as.matrix(Y)
+  if (!inherits(Y, "sparseMatrix") && !is.numeric(Y)) stop("Supply numeric responses.")
+  yy <- if (inherits(Y, "sparseMatrix")) Y@x else Y
+  if (any(is.nan(yy) | is.infinite(yy)) || anyNA(yy) != isTRUE(object$has_na))
+    stop("Check observed training responses and the missing-value mask.")
+  col_int <- if (is.null(object$column_intercept)) isTRUE(object$intercept) else
+    isTRUE(object$column_intercept)
   row_int <- isTRUE(object$row_intercept)
-  des <- .prepare_designs(X, W, n, col_int, scale_X = TRUE)
-  # Compute null-model whitened residual score matrix R (n x p)
-  if (object$family$family == "gaussian" && object$family$link == "identity" && !isTRUE(object$has_na)) {
-    thin <- inherits(Y, "sparseMatrix")
-    # Project Y onto Q_X directly (matrix-free on sparse Y!)
-    if (thin) {
-      Q_W <- des$Q_W
-      M_obs <- .crossprod_Y(des$Q_X, Y)
-      if (isTRUE(object$scale_Y)) M_obs <- sweep(M_obs, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
-      if (row_int) M_obs <- M_obs - rowMeans(M_obs)
-      sv_obs <- svd(M_obs, nu = 0L, nv = 0L)$d^2
-      k_test <- max(1L, object$k)
-      k_test <- min(k_test, length(sv_obs))
-      stat_obs <- sv_obs[seq_len(k_test)]
-      # Permute rows of Q_X (residualised predictors, retaining sparse Y)
-      perm_stats <- replicate(permutations, {
-        idx <- sample.int(n)
-        Q_p <- des$Q_X[idx, , drop = FALSE]
-        if (ncol(Q_W) > 0L) Q_p <- Q_p - Q_W %*% crossprod(Q_W, Q_p)
-        M_p <- .crossprod_Y(Q_p, Y)
-        if (isTRUE(object$scale_Y)) M_p <- sweep(M_p, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
-        if (row_int) M_p <- M_p - rowMeans(M_p)
-        svd(M_p, nu = 0L, nv = 0L)$d[seq_len(k_test)]^2
-      })
-    } else {
-      Ym <- as.matrix(Y)
-      if (ncol(des$Q_W) > 0L) Ym <- Ym - des$Q_W %*% crossprod(des$Q_W, Ym)
-      if (row_int) Ym <- Ym - rowMeans(Ym)
-      if (isTRUE(object$scale_Y)) Ym <- sweep(Ym, 2L, ifelse(object$y_scale > 0, 1 / object$y_scale, 0), "*")
-      sv_obs <- svd(crossprod(des$Q_X, Ym), nu = 0L, nv = 0L)$d^2
-      k_test <- min(max(1L, object$k), length(sv_obs))
-      stat_obs <- sv_obs[seq_len(k_test)]
-      perm_stats <- replicate(permutations, {
-        idx <- sample.int(n)
-        svd(crossprod(des$Q_X[idx, , drop = FALSE], Ym), nu = 0L, nv = 0L)$d[seq_len(k_test)]^2
-      })
+  scale_x <- is.null(object[["scale_X"]]) || isTRUE(object[["scale_X"]])
+  des <- .prepare_designs(X, W, n, col_int, scale_X = scale_x)
+  qx <- des$Q_X
+  qw <- des$Q_W
+  phi <- object$phi_vec
+  identity_model <- object$family$family == "gaussian" && object$family$link == "identity"
+  if (identity_model && !isTRUE(object$has_na)) {
+    sd_y <- sqrt(phi)
+    if (isTRUE(object$scale_Y)) sd_y <- sd_y * object$y_scale
+    inv <- 1/sd_y
+    # Q' (I - P_W) (Y - offset) is evaluated from the left so Y can
+    # stay sparse. The last projection removes free row intercepts in
+    # the whitened metric. With equal variances this is row centring.
+    project <- function(Q) {
+      if (ncol(qw)) Q <- Q - qw %*% crossprod(qw, Q)
+      M <- .crossprod_Y(Q, Y)
+      if (length(object$offset) == 1L) {
+        if (object$offset != 0)
+          M <- sweep(M, 1L, colSums(Q) * object$offset, "-")
+      } else {
+        M <- M - crossprod(Q, object$offset)
+      }
+      M <- sweep(M, 2L, inv, "*")
+      if (row_int) M <- M - tcrossprod(as.numeric(M %*% inv)/sum(inv^2), inv)
+      M
     }
   } else {
-    # General EDF: null Pearson residual score matrix R = w*(Y - mu0)/sqrt(phi*V(mu0))
-    if (inherits(Y, "sparseMatrix")) Y <- as.matrix(Y)
-    Ym <- as.matrix(Y); obs <- !is.na(Ym); Ym[!obs] <- 0
-    eta0 <- matrix(rep(object$alpha, each = n), n, p)
-    if (row_int && !is.null(object$beta_row)) eta0 <- eta0 + matrix(object$beta_row, n, p)
-    if (ncol(object$Gamma) > 0L && !is.null(W)) {
-      eta0 <- eta0 + tcrossprod(as.matrix(W), object$Gamma)
-    }
-    if (length(object$offset) == 1L) eta0 <- eta0 + object$offset else eta0 <- eta0 + object$offset
-    mu0 <- matrix(object$family$linkinv(c(eta0)), n, p)
-    d0 <- matrix(object$family$mu.eta(c(eta0)), n, p)
-    v0 <- if (grepl("^negative binomial", tolower(object$family$family))) {
-      mu0 * (1 + sweep(mu0, 2L, object$theta_vec, "/"))
+    Ym <- as.matrix(Y)
+    obs <- !is.na(Ym)
+    eta0 <- matrix(rep(object$alpha, each = n), n, p) + object$offset
+    if (row_int && !is.null(object$beta_row))
+      eta0 <- eta0 + matrix(object$beta_row, n, p)
+    if (object$r_raw > 0L) eta0 <- eta0 + tcrossprod(as.matrix(W), object$Gamma)
+    mu0 <- matrix(object$family$linkinv(as.numeric(eta0)), n, p)
+    if (startsWith(tolower(object$family$family), "negative binomial")) {
+      v0 <- mu0 * (1 + sweep(mu0, 2L, object$theta_vec, "/"))
     } else {
-      matrix(object$family$variance(c(mu0)), n, p)
+      v0 <- matrix(object$family$variance(as.numeric(mu0)), n, p)
     }
-    R <- ifelse(obs, (Ym - mu0) * d0 / sqrt(pmax(1e-12, sweep(v0, 2L, object$phi_vec, "*"))), 0)
-    sv_obs <- svd(crossprod(des$Q_X, R), nu = 0L, nv = 0L)$d^2
-    k_test <- min(max(1L, object$k), length(sv_obs))
-    stat_obs <- sv_obs[seq_len(k_test)]
-    perm_stats <- replicate(permutations, {
-      idx <- sample.int(n)
-      svd(crossprod(des$Q_X[idx, , drop = FALSE], R), nu = 0L, nv = 0L)$d[seq_len(k_test)]^2
-    })
+    totals <- object$trials
+    if (inherits(totals, "Matrix")) totals <- as.matrix(totals)
+    variance <- sweep(v0, 2L, phi, "*") / totals
+    if (any(!is.finite(mu0[obs])) ||
+        any(!is.finite(variance[obs]) | variance[obs] < 0) ||
+        any(variance[obs] == 0 & Ym[obs] != mu0[obs]))
+      stop("The nuisance prediction does not define finite Pearson residuals.")
+    use <- obs & variance > 0
+    R <- matrix(0, n, p)
+    R[use] <- (Ym[use] - mu0[use]) / sqrt(variance[use])
+    project <- function(Q) crossprod(Q, R)
   }
-  if (!is.matrix(perm_stats)) perm_stats <- matrix(perm_stats, nrow = 1L)
-  pvals <- vapply(seq_len(k_test), function(d) (1 + sum(perm_stats[d, ] >= stat_obs[d])) / (permutations + 1), 0.)
-  data.frame(
-    axis = seq_len(k_test),
-    statistic = stat_obs,
-    perm_mean = rowMeans(perm_stats),
-    p_value = pvals
-  )
+  k <- min(max(1L, object$k), ncol(qx), p)
+  score <- function(Q) svd(project(Q), nu = 0L, nv = 0L)$d[seq_len(k)]^2
+  observed <- score(qx)
+  if (!is.null(seed)) set.seed(seed)
+  perm <- matrix(replicate(permutations, score(qx[sample.int(n), , drop = FALSE])),
+                 nrow = k)
+  data.frame(axis = seq_len(k), statistic = observed, perm_mean = rowMeans(perm),
+             p_value = (1 + rowSums(perm >= observed))/(1 + permutations))
 }
