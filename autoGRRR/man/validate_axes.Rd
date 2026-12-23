@@ -120,8 +120,11 @@ different amplitudes per column, a conservative enlargement.
 For log-linked Poisson and negative binomial or logit binomial, a score
 and curvature bound certifies a global likelihood upper bound. An
 unknown negative-binomial size uses additional interval bounds. A
-singular design or failed certificate can give a saturated denominator
-with no power. The validation vignette gives the argument and examples.
+singular design or failed certificate can give a saturated denominator.
+With sparse directions, \code{partial saturation} keeps the likelihood
+contribution of each cell whose mean cannot vary with the free coefficients.
+For a row-conditioned count, this applies to a whole row of fixed
+probabilities. The validation vignette gives the argument and examples.
 
 \code{"conditional"} allows a separate unknown additive row intercept.
 For a Poisson log link, condition on the observed total within each row.

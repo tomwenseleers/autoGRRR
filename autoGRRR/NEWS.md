@@ -1,5 +1,6 @@
 # autoGRRR 0.3.0
 
+* Sparse validation now preserves contributions that the remaining directions cannot change. This can retain power under separation or a singular nuisance design. The `method` column identifies partial saturation.
 * Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.
 * The exploratory `permute_axes()` diagnostic now removes Gaussian offsets and uses training scales, trial totals and Pearson residuals. Use `validate_axes()` and an independent sample for confirmatory inference.
 * `null = "subspace"` allows free amplitudes and nuisance covariates in log-Poisson, logit-binomial and log-negative-binomial deletion tests. `method` reports a conservative fallback if the likelihood cannot be certified. Response standardisation now allows a separate Gaussian validation variance per column. `validate_terms()` is an alias for `validate_axes()`.

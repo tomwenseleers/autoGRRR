@@ -275,11 +275,34 @@ conditioning on row totals gives a multinomial log likelihood. Each
 probability stays above <span class="math inline">e^{-2}</span> times
 its central value. The negative Hessian is a sum of row variances times
 row totals. Minimising over row constants gives the same lower bound on
-the space of centred row contrasts, with <span class="math inline">e^{-2}</span> in place of <span class="math inline">e^{-1}</span>. A singular design, an unresolved
-optimum or separation can lead to the saturated bound. This permits a
-separate mean for every observation and cannot yield a rejection. The
-<code>method</code> column records the calculation. All numerical checks
-use ordinary floating-point arithmetic.</p>
+the space of centred row contrasts, with <span class="math inline">e^{-2}</span> in place of <span class="math inline">e^{-1}</span>.</p>
+<p>A singular design, separation or an unresolved optimum may require a
+conservative bound. A <strong>saturated</strong> model allows each
+observation to have its own mean. Applied to all observations this gives
+no power. The <code>method</code> column records whether the calculation
+used this fallback. All numerical checks use ordinary floating-point
+arithmetic.</p>
+<p>Sparsity can help. Suppose that a deleted term was the only one with
+nonzero loading on a particular set of genes, and the null has no free
+intercept there. Changing the other amplitudes leaves the predictions
+for those genes fixed. Write <span class="math inline">I</span> for the
+observations whose entire row of free coefficients is zero and <span class="math inline">J</span> for the remainder. For independent
+observations and a given dispersion or size,</p>
+<p><span class="math display">
+\sup_b L_0(b) = L_{0,I}\sup_b L_{0,J}(b)
+              \le L_{0,I} L_{\rm sat,J}.
+</span></p>
+<p>In this case <code>partial saturation</code> keeps the first factor.
+Even when each remaining count can be fitted perfectly, the null still
+makes a testable prediction on <span class="math inline">I</span>.
+Adding a free intercept across all cells can remove this advantage. An
+arbitrarily small nonzero coefficient still counts as free. For Gaussian
+data the same argument keeps the sum of squared residuals over <span class="math inline">I</span> when the remaining fit is singular.</p>
+<p>With conditional Poisson counts the independent contributions are
+entire rows. A coefficient that changes every log rate in a row by the
+same amount leaves its conditional probabilities fixed. A single
+unchanged log rate in an otherwise changing row cannot be treated as
+fixed because the sum of rates also changes.</p>
 <p>For negative-binomial size <span class="math inline">t</span>, let
 <span class="math inline">s(t)</span> be the log probability at the
 observed count with its own mean and let <span class="math inline">h(t;\mu)</span> be the amount lost at mean <span class="math inline">\mu</span>. Both increase with <span class="math inline">t</span>. For a single cell, <span class="math inline">h'(t)=u-1-\log u</span> with <span class="math inline">u=(t+y)/(t+\mu)</span>, and <span class="math inline">h''(t)=-(y-\mu)^2/[(t+y)(t+\mu)^2]\leq0</span>.

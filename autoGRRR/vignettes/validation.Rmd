@@ -200,11 +200,38 @@ totals gives a multinomial log likelihood. Each probability stays above
 $e^{-2}$ times its central value. The negative Hessian is a sum of row
 variances times row totals. Minimising over row constants gives the
 same lower bound on the space of centred row contrasts, with $e^{-2}$
-in place of $e^{-1}$. A singular design, an
-unresolved optimum or separation can lead to the saturated bound. This
-permits a separate mean for every observation and cannot yield a
-rejection. The `method` column records the calculation. All numerical
-checks use ordinary floating-point arithmetic.
+in place of $e^{-1}$.
+
+A singular design, separation or an unresolved optimum may require a
+conservative bound. A **saturated** model allows each observation to
+have its own mean. Applied to all observations this gives no power.
+The `method` column records whether the calculation used this fallback.
+All numerical checks use ordinary floating-point arithmetic.
+
+Sparsity can help. Suppose that a deleted term was the only one with
+nonzero loading on a particular set of genes, and the null has no free
+intercept there. Changing the other amplitudes leaves the predictions
+for those genes fixed. Write $I$ for the observations whose entire row
+of free coefficients is zero and $J$ for the remainder. For independent
+observations and a given dispersion or size,
+
+$$
+\sup_b L_0(b) = L_{0,I}\sup_b L_{0,J}(b)
+              \le L_{0,I} L_{\rm sat,J}.
+$$
+
+In this case `partial saturation` keeps the first factor. Even when
+each remaining count can be fitted perfectly, the null still makes
+a testable prediction on $I$. Adding a free intercept across all cells
+can remove this advantage. An arbitrarily small nonzero coefficient
+still counts as free. For Gaussian data the same argument keeps the
+sum of squared residuals over $I$ when the remaining fit is singular.
+
+With conditional Poisson counts the independent contributions are
+entire rows. A coefficient that changes every log rate in a row by
+the same amount leaves its conditional probabilities fixed. A single
+unchanged log rate in an otherwise changing row cannot be treated
+as fixed because the sum of rates also changes.
 
 For negative-binomial size $t$, let $s(t)$ be the log probability at
 the observed count with its own mean and let $h(t;\mu)$ be the amount

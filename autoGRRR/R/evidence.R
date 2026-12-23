@@ -230,10 +230,51 @@
 
 .ev_gauss_project <- function(r, Z, dimension) {
     Q <- .ev_basis(Z)
-    if (is.null(Q) || ncol(Q) >= dimension)
-        return(list(r = numeric(length(r)), fallback = TRUE))
+    if (is.null(Q) || ncol(Q) >= dimension) {
+        # The free columns cannot change a residual at a zero design row.
+        # Preserve these coordinates even if the remaining fit is singular.
+        fixed <- if (all(is.finite(Z))) rowSums(Z != 0) == 0L else rep(FALSE, length(r))
+        r[!fixed] <- 0
+        return(list(r = r, fallback = TRUE, partial = any(fixed)))
+    }
     if (ncol(Q)) r <- as.numeric(r - Q %*% crossprod(Q, r))
     list(r = r, fallback = FALSE)
+}
+
+# Remove contributions that do not depend on any free coefficient. A
+# zero design row fixes an independent cell. For the conditional law a
+# common shift within an entire row cancels from the softmax, whereas a
+# single zero entry in a varying row does not fix that probability.
+# Test exact equality. Even tiny nonzero coefficients are unrestricted.
+.ev_count_max <- function(y, eta, Z, w, fam, theta, row = NULL) {
+    if (!ncol(Z) || !all(is.finite(Z)))
+        return(.ev_count_free(y, eta, Z, w, fam, theta, row))
+    if (is.null(row)) {
+        fixed <- rowSums(Z != 0) == 0L
+    } else {
+        different <- rowSums(Z != Z[match(row, row), , drop = FALSE]) > 0L
+        fixed <- !(row %in% row[different])
+    }
+    if (!any(fixed)) return(.ev_count_free(y, eta, Z, w, fam, theta, row))
+    take <- function(a, i) if (length(a) > 1L) a[i] else a
+    if (is.null(row)) {
+        a <- eta[fixed]
+        link <- if (fam == "binomial") "logit" else "log"
+        mu <- if (fam == "binomial") stats::plogis(a) else exp(a)
+        constant <- sum(.ev_ll(y[fixed], mu, take(w, fixed), fam, 1,
+                               take(theta, fixed), a, link))
+    } else constant <- .ev_cond(eta[fixed], y[fixed], row[fixed])
+    if (all(fixed)) return(list(upper = constant, fallback = FALSE))
+    i <- !fixed
+    fit <- .ev_count_free(y[i], eta[i], Z[i, , drop = FALSE], take(w, i),
+                          fam, take(theta, i), if (!is.null(row)) row[i])
+    fit$upper <- constant + fit$upper
+    fit$partial <- fit$fallback
+    fit
+}
+
+.ev_fallback <- function(fit) {
+    if (isTRUE(fit$partial)) "partial saturation" else "saturated"
 }
 
 # Bound a concave log likelihood on the full affine predictor space.
@@ -244,7 +285,7 @@
 # probability stays at least exp(-2) times its current value. Weighted
 # variance is a minimum over constants, so the latter factor also bounds
 # the conditional curvature on row contrasts. See the validation vignette.
-.ev_count_max <- function(y, eta, Z, w, fam, theta, row = NULL) {
+.ev_count_free <- function(y, eta, Z, w, fam, theta, row = NULL) {
     conditional <- !is.null(row)
     result <- function(val, fallback = FALSE) list(upper = val, fallback = fallback)
     if (conditional) {
@@ -370,7 +411,7 @@
 .ev_nb_space <- function(y, eta, Z, size, groups = NULL) {
     g <- if (is.null(groups)) rep(1L, length(y)) else groups
     upper <- 0
-    loose <- FALSE
+    loose <- partial <- FALSE
     for (ii in split(seq_along(y), g)) {
         obs <- y[ii]
         if (!ncol(Z)) {
@@ -382,11 +423,13 @@
             if (is.infinite(b)) sum(stats::dpois(obs, obs, log = TRUE)) else
                 sum(stats::dnbinom(obs, b, mu = obs, log = TRUE))
         }
-        lower <- vapply(anchors, function(a) {
+        bounds <- vapply(anchors, function(a) {
             sol <- .ev_count_max(obs, eta[ii], Z[ii,,drop=FALSE], 1, "nb", a)
-            if (sol$fallback) return(0)
-            max(0, sat(a) - sol$upper)
-        }, numeric(1L))
+            # Even a partially saturated value yields a valid loss bound.
+            c(loss = max(0, sat(a) - sol$upper), partial = isTRUE(sol$partial))
+        }, numeric(2L))
+        lower <- bounds[1L, ]
+        partial <- partial || any(bounds[2L, ] != 0)
         loose <- loose || all(lower == 0)
         left <- 0
         cap <- -Inf
@@ -396,7 +439,7 @@
         }
         upper <- upper + cap
     }
-    list(upper = upper, fallback = loose)
+    list(upper = upper, fallback = loose, partial = partial)
 }
 
 # All likelihoods refer to observed validation cells only. Conditioning on
@@ -532,7 +575,7 @@
                 fit0 <- .ev_count_max(z, eta0, design[,-i,drop=FALSE],
                                       w, fam, theta, row)
                 log_e[i] <- ll1 - fit0$upper
-                method[i] <- if (fit0$fallback) "saturated" else "row totals + profile"
+                method[i] <- if (fit0$fallback) .ev_fallback(fit0) else "row totals + profile"
             }
             next
         }
@@ -561,10 +604,11 @@
             Z <- design[, -i, drop = FALSE]
             if (free_nb) {
                 fit0 <- .ev_nb_space(z, eta0, Z, theta, groups)
-                method[i] <- if (fit0$fallback) "size + saturated" else "size + profile"
+                method[i] <- if (fit0$partial) "size + partial saturation" else
+                    if (fit0$fallback) "size + saturated" else "size + profile"
             } else {
                 fit0 <- .ev_count_max(z, eta0, Z, w, fam, theta)
-                method[i] <- if (fit0$fallback) "saturated" else "count profile"
+                method[i] <- if (fit0$fallback) .ev_fallback(fit0) else "count profile"
             }
             log_e[i] <- sum(ll1) - fit0$upper
         } else if (null %in% c("scale","subspace","conditional") && fam == "gaussian") {
@@ -585,12 +629,13 @@
                     for (ii in split(seq_along(z), j)) {
                         proj <- .ev_gauss_project(r0[ii], Z[ii,,drop=FALSE], length(ii))
                         r0[ii] <- proj$r
-                        if (proj$fallback) method[i] <- "saturated"
+                        if (proj$fallback && method[i] != "partial saturation")
+                            method[i] <- .ev_fallback(proj)
                     }
                 } else {
                     proj <- .ev_gauss_project(r0, Z, obs_dim)
                     r0 <- proj$r
-                    if (proj$fallback) method[i] <- "saturated"
+                    if (proj$fallback) method[i] <- .ev_fallback(proj)
                 }
             }
             log_e[i] <- .ev_gauss(r1, r0, null == "scale" || free_scale, groups, obs_dim)
