@@ -1,0 +1,53 @@
+source("benchmarks/plot_style.R")
+fig <- file.path("autoGRRR-paper","source","figures")
+z <- read_table("breast_expression_prediction")
+g <- head(read_table("breast_expression_genes"),10)
+st <- read_table("breast_expression_strata")
+new_figure("breast-expression",width=6.52,height=5.15)
+layout(matrix(c(1,1,2,3),nrow=2,byrow=TRUE),heights=c(1,1.08),widths=c(1.13,1))
+par(cex=1,mar=c(3.1,9.3,1.95,1.0))
+ord <- c("Ridge","DenseCV","SparseCV","Dense","Sparse","Both","Detection","Cap24")
+z <- z[match(ord,z$method),]
+lab <- c("Ridge, tuned","Dense, tuned","Sparse, tuned","Dense, cap 6","Sparse, cap 6",
+         "Both, cap 6","Support, cap 6","Sparse, cap 24")
+plot(0,0,type="n",xlim=c(-.012,.415),ylim=c(.3,9.85),axes=FALSE,xlab="",ylab="")
+heading("A","Prediction of 200 transcripts in 70 held-out tumours")
+abline(v=seq(0,.35,.05),col=pale)
+abline(h=5.5,col=line)
+axis(1,seq(0,.35,.05),sprintf("%.0f",seq(0,35,5)),col=line)
+axis(2,8:1,lab,tick=FALSE,col.axis=ink)
+title(xlab="Reduction in squared error (%)")
+segments(z$lo,8:1,z$hi,8:1,col=teal,lwd=1.5)
+points(z$r2,8:1,col="white",bg=teal,pch=21,cex=1.22,lwd=.55)
+points(z$r2_within,8:1,pch=17,col=amber,cex=.91)
+text(.36,8:1,sprintf("%.1f%%",100*z$r2),adj=0,font=2,cex=.86,col=teal)
+legend("top",horiz=TRUE,bty="n",legend=c("Overall, 95% bootstrap interval","Within subtype"),pch=c(16,17),
+       col=c(teal,amber),cex=.84,x.intersp=.55,inset=c(0,-.018))
+par(mar=c(3.1,5.25,2.1,.4))
+plot(0,0,type="n",xlim=c(-.34,.76),ylim=c(.3,10.75),axes=FALSE,xlab="",ylab="")
+heading("B","Individual transcripts")
+abline(v=seq(-.25,.75,.25),col=pale)
+abline(v=0,col=muted)
+axis(1,seq(-.25,.75,.25),seq(-25,75,25),col=line)
+axis(2,10:1,g$gene,tick=FALSE,col.axis=ink)
+title(xlab="Reduction in squared error (%)")
+segments(g$R2,10:1,g$R2_within,10:1,col=line,lwd=1.7)
+points(g$R2,10:1,pch=16,col=teal)
+points(g$R2_within,10:1,pch=17,col=amber,cex=.88)
+par(mar=c(3.1,6.4,2.1,.8))
+plot(0,0,type="n",xlim=c(0,.415),ylim=c(.3,4.08),axes=FALSE,xlab="",ylab="")
+heading("C","Tumour subtypes")
+abline(v=seq(0,.4,.1),col=pale)
+axis(1,seq(0,.4,.1),seq(0,40,10),col=line)
+sub <- st[st$method=="Sparse",]
+axis(2,3:1,paste0(c("Basal","HER2","Luminal A")," (",sub$n,")"),tick=FALSE,col.axis=ink)
+title(xlab="Reduction in squared error (%)")
+for (i in 1:2) {
+    d <- st[st$method==c("Sparse","Ridge")[i],]
+    j <- 3:1+c(.11,-.11)[i]
+    col <- c(blue,plum)[i]
+    segments(0,j,d$R2,j,lwd=2,col=col)
+    points(d$R2,j,pch=c(16,17)[i],cex=.90,col=col)
+}
+legend("top",legend=c("Sparse","Ridge"),col=c(blue,plum),pch=c(16,17),cex=.86,bty="n",horiz=TRUE)
+finish_figure("autoGRRR","breast-expression")

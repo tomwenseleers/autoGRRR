@@ -1,0 +1,136 @@
+\section{Prediction across molecular assays and across reserves}
+\label{sec:cases}
+
+\subsection{How much of a transcript profile can be predicted from microRNAs?}
+
+\paragraph{Data and split.}
+We used the breast tumour example from The Cancer Genome Atlas \citep{tcga}, distributed as \code{breast.TCGA} with \pkg{mixOmics} \citep{rohart,singh}. The version identified by the analysis script has 184 microRNAs and 200 messenger RNA measurements per tumour. It is a preprocessed, selected panel. Availability of a third assay, the protein measurements, determined the split into 150 tumours with all three assays and 70 with only the first two. We fit models to the 150 and predicted the mRNA profiles of the 70 from their microRNA measurements. We used neither protein abundance nor tumour subtype as a predictor.
+
+Although no test tumour is in the training matrix, these panels precede our split analysis and the split is neither random nor a validation in another clinical cohort. Our question is how much information can be transferred between the two supplied assays. An association of a microRNA with a transcript can also arise through tumour subtype, cell composition or other shared factors. A regression coefficient alone cannot establish molecular regulation.
+
+\paragraph{Evaluation.}
+For test tumour $i$, let $y_i$ be its vector of transcript measurements and $\widehat y_i$ the prediction. We report the reduction in squared error relative to predicting each transcript by its training mean $\bar y_{\rm tr}$,
+\begin{equation}
+ R^2_{\rm test}
+  =1-\frac{\sum_i\|y_i-\widehat y_i\|_2^2}
+               {\sum_i\|y_i-\bar y_{\rm tr}\|_2^2}.
+ \label{eq:R2}
+\end{equation}
+This measure can be negative. It weights transcripts by their contribution to the total variation in the supplied units. For descriptive uncertainty we resampled the 70 test tumours with replacement 2,000 times, carrying all 200 measurements and all predictions together. Each resample used the same training means and the same fitted models. The resulting percentile intervals describe variability among these test tumours conditional on the trained fits. They leave out uncertainty from model training, panel design and selection of the split.
+
+\paragraph{What does restricting the rank buy?}
+We first used the six-axis limit in the original comparison, with the predictor penalty parameter \code{ridge\_c=0.5}. The predictor-sparse model selected all six axes, used 127 of 184 microRNAs, and reduced the test squared error by 24.9\% (bootstrap interval 19.5--30.1\%). Requiring sparse transcript loadings as well gave a reduction of 22.8\%. A dense six-axis model gave 27.3\%. With the same limit and penalty parameter the detection rule used 124 predictors for 24.5\%. In a separate comparison sparse partial least squares with six components and a five-fold choice of the number of components for ordinary partial least squares gave 23.8 and 23.9\%, respectively \citep{rohart,mevik}.
+
+Increasing the limit from six to twelve let the predictor-sparse search retain eight axes. A limit of 24 gave the same predictions to numerical precision. The new fit used 138 microRNAs and reduced test error by 23.0\%. This is a useful check on the meaning of automatic rank selection. The original six was a boundary choice. Eight was stable to a further increase in the boundary. Neither result implies that its rank maximises the reduction in test error.
+
+\begin{figure}[tbp]
+\centering
+\fig{breast-expression.pdf}
+\caption{Prediction across assays in breast tumours. (A) Overall and within-subtype performance. Intervals use whole-tumour resampling. The first three models used the same five training folds for tuning. The next four used a six-axis limit and the final one a limit of 24. Both refers to sparse predictor weights and loadings. (B) Ten transcripts chosen by the variability of the fitted training means in the six-axis predictor-sparse fit. Each line connects two evaluations of the same predictions. (C) Within each test subgroup we compare the sparse fit and ridge with the same overall training means. This is different from removing subtype means as in panels A and B.}
+\label{fig:tcga}
+\end{figure}
+
+\paragraph{Comparing with shrinkage alone.}
+The number of predictors exceeds the training sample size. An important comparator is therefore ridge regression of every transcript on the full panel, without restricting how many scores the transcripts can share. We standardised predictors in each training fold, centred the responses and minimised the sum of squared residuals divided by the fold training size plus $\lambda\|B\|_F^2$. Five-fold cross-validation on a grid from $10^{-3}$ to $10^3$ selected $\lambda=1.778$. This method gave $R^2_{\rm test}=0.288$. In paired bootstrap replicates, the six-axis predictor-sparse model minus ridge gave a difference of $-3.99$ percentage points (interval $-6.40$ to $-1.88$).
+
+To check sensitivity to the original tuning constant, we used the same training folds for a dense and a predictor-sparse regression, each with a rank ceiling of 24. The selected \code{ridge\_c} values were 0.316 and 0.25, respectively. Their test scores were 26.7 and 20.9\% (Figure~\ref{fig:tcga}A). These parameters have different scales on the two fitting paths (Appendices~\ref{app:ridge} and~\ref{app:search}). The full ridge model gave the smallest aggregate prediction error in this comparison. The reduced-rank fits instead provide a smaller set of combinations to inspect.
+
+\paragraph{Shared subtype differences or variation within a subtype?}
+A prediction can work because it recognises that two tumour subtypes have different average profiles. To assess how much predictive performance remains within those subtypes we subtracted the test mean of each transcript within each subtype from its observed values, and similarly subtracted the within-subtype mean of its predictions. We then compared the residual sum of squares with the corresponding centred sum of squares. This diagnostic uses subtype labels and test outcomes after prediction. We use this calculation only to investigate the source of the association.
+
+The six-axis sparse model gave a within-subtype reduction of 8.0\%, compared with 14.7\% for ridge. There was substantial heterogeneity among transcripts. For example, among the ten transcripts with highest variability of fitted values in training, the score for \emph{STC2} fell from 53.1\% to 1.1\% after centring, whereas for \emph{POSTN} it fell from 60.3\% to 53.5\% (Figure~\ref{fig:tcga}B). These contrasts suggest different sources of shared variation worth examining in independent data. In each of the three subgroups, ridge gave the larger reduction when measured against the original training means (Figure~\ref{fig:tcga}C).
+
+\paragraph{Which axes contribute to the prediction?}
+If the first sparse axis is removed with everything else fixed, $R^2_{\rm test}$ falls from 24.85\% to 6.56\%. The separate changes attributable to axes two to four are 3.57, 2.95 and 2.17 percentage points. Removing axis five or six \emph{improves} the prediction by 0.71 or 1.27 points, respectively. We checked these changes both from the signed deletion gains and by setting the respective loadings to zero and recalculating the entire test prediction. Such changes need not sum to the full $R^2$ because fitted products may be correlated. Using their signs to redesign the fit and then reporting performance on these same 70 tumours would require a correction for test-set reuse. We report these as predictive diagnostics given the dependence among transcripts.
+
+\subsection{Do environmental associations transfer to new forest reserves?}
+
+The fungal occurrence study of \citet{abrego} provides a different challenge. Several logs belong to the same reserve. Randomly withholding individual logs would allow the training data to contain close neighbours of the test observations. We used the \code{fungi} data distributed in \pkg{gllvm} \citep{gllvm}, retaining 1,666 logs with complete covariates in 53 reserves. We coded positive observations of each species as presence. The seven predictor columns represented diameter at breast height in centimetres, decay stage and its square, forest connectivity, annual temperature range, annual precipitation and log reserve area.
+
+We assigned whole reserves to five groups of ten or eleven reserves. For each held-out group we retained species observed on at least ten training logs, giving 148 to 158 species across folds. We fitted binomial regressions with logit link using the prediction criterion and allowing all seven axes. The baseline forecast for each species was its training prevalence with half an observation added to each outcome. Thus a species seen on $m$ out of $n_{\rm tr}$ training logs had baseline probability $(m+1/2)/(n_{\rm tr}+1)$. The same training filter and held-out logs were used for both methods.
+
+\begin{figure}[tbp]
+\centering
+\fig{fungi.pdf}
+\caption{Prediction of species occurrences in previously unseen forest reserves. (A) The logistic regression (circles) gives a lower log loss than training prevalence (triangles) in each of five folds. (B) The same two methods evaluated by ranking the sampled logs separately for each species, or by ranking all log--species pairs together. (C) Change in held-out log likelihood on retaining each fitted product, per 1,000 observations. Within each group, points run from fold 1 to 5 from left to right. An axis number orders products within a fit and does not guarantee that the same biological association was fitted in every fold.}
+\label{fig:reserves}
+\end{figure}
+
+The mean negative log probability assigned to observed outcomes fell from 0.2087 under the baseline to 0.1944 for the fitted regressions. We averaged the five fold means with equal weights. Improvement occurred in every fold (Figure~\ref{fig:reserves}A). The number of selected axes was seven in each case. The low-rank search therefore used the entire predictor space. Here the evidence for prediction concerns environmental associations. There is little indication that fewer linear combinations would summarise them adequately under this criterion.
+
+The area under a receiver operating characteristic curve (AUC) estimates the probability of ranking a random presence above a random absence, giving half credit for ties. Pooling all species and logs gave mean AUCs of 0.809 for baseline prevalence and 0.850 for the model. The first number may seem surprisingly high for a forecast that assigns the same probability to every log for a given species. It is possible because common species tend to contribute the presences and rare species the absences. Asking which logs are more likely to carry \emph{the same} species removes this source of discrimination. Averaging the AUCs separately calculated for species with both outcomes in a fold gave 0.500 for prevalence and 0.706 for regression. Between 137 and 144 species were eligible for that comparison in each fold.
+
+Figure~\ref{fig:reserves}C shows why even a useful multivariate fit needs checking. Retaining each of the first two products improved log likelihood in every fold. The seventh made prediction worse in three of the five folds. The dependence among species on the same log and among logs in a reserve prevents a direct interpretation of the product of Bernoulli probabilities as a joint validation likelihood. There is no independent-cell significance claim for these axes.
+
+\subsection{Other response structures}
+
+\paragraph{Relative abundances.}
+For a sequencing sample the total read count can depend on the protocol. Probabilities conditional on that total, or ratios of expected abundances, can then be particularly useful \citep{aitch,lin,townes}. The log-link Poisson model with a row shift describes a composition through exponentiating and normalising each row of the predictor. Differences of log means are unchanged by a row shift. This observation motivates centred loadings for interpretation. Row-normalising independent negative binomial means also yields a composition, although the conditional distribution of independent negative binomial counts generally differs from the Poisson multinomial law.
+
+In an exploratory comparison using the Arctic soil data in \pkg{gllvm}, a full-panel filter retained 985 microbial groups observed in at least five of the 56 samples. We evaluated five-fold predictions of proportions conditional on this choice of panel. We measured the difference between observed and predicted compositions by the Jensen--Shannon divergence, the average divergence from each of the two compositions to their midpoint. Smaller values indicate closer compositions. The training mean composition gave 0.197. Negative binomial regressions gave 0.127 with sample shifts and 0.124 with library size offsets. Gaussian RDA on centred log ratios after adding 0.5 gave 0.147. A centred arcsine transformation \citep{clr} gave 0.115. Explicit count models have a useful interpretation and do not require a constant to be added to zero counts. Other transformations can predict well too. Since the filter used the full table this comparison concerns a fixed panel and is exploratory.
+
+\paragraph{A single class per sample.}
+A sample assigned to one of $J$ classes can be encoded by a row of $J$ indicators with total one. Under a Poisson model with a free row effect, conditioning on that total gives multinomial probabilities. At most $J-1$ independent log odds are required. The package also offers a Gaussian discriminant construction related to optimal scoring \citep{lda}. In the four-class small round blue cell tumour example \citep{khan}, the 63 training samples distributed in \pkg{mixOmics} have 2,308 expression measurements each. Mean accuracy across five test folds was 91.3\% for the reduced-rank multinomial fit and 98.2\% for the dense ridge discriminant fit. Multinomial regression with a penalty chosen by internal cross-validation in \pkg{glmnet} \citep{glmnet} classified every held-out sample correctly in this partition. Results on so few samples can change substantially with individual observations. The analysis illustrates the distinction between predicting a class and predicting expression, even when both use shared scores.
+
+\section{Experiments in which the generating rank is known}
+\label{sec:sim}
+
+\subsection{Which effect comes from the rank and which comes from shrinkage?}
+
+On a simulated test set we can score predictions against the true mean, eliminating the extra randomness contributed by new measurement errors. We generated 120 training and 80 test rows of 15 independent standard normal predictors. Each of the 50 responses had an intercept drawn from a standard normal distribution. We added independent Gaussian errors of variance one to the training means. With signal present the coefficient matrix had three singular values $s_0(1.15,1,0.85)$ and random orthonormal left and right directions, obtained by orthonormalising independent standard Gaussian matrices. At $s_0=0$ the true rank is zero. The test target was the generating mean of each response for each new row, including its intercept.
+
+We compared the prediction criterion and the two detection screens at level 0.05. Each estimated the common variance from the unrestricted residual space. The simulated screen used 199 draws incorporating the uncertainty in this variance (Appendix~\ref{app:scale}). At each of seven strengths we generated 400 training and test designs. Each procedure used the same design and observations within a replicate. We calculated the mean squared error per response twice for each fit, using first the estimated singular values and then the optional shrinkage. This distinguishes the price of retaining an axis from the contribution of changing its amplitude. Table~\ref{tab:shrink} gives the three settings around the transition to reliable recovery.
+
+\begin{table}[tbp]
+\centering
+\caption{Recovery of three Gaussian directions and prediction of 80 new mean profiles. Exact counts the fits of rank three among 400. Raw and shrunk give errors for the same retained directions. The last column gives the mean paired difference between raw errors for this rule and the prediction rule, with Monte Carlo standard error in parentheses.}
+\label{tab:shrink}
+\small
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+$s_0$&Rule&Mean rank&Exact&Raw&Shrunk&Difference\\
+\midrule
+0.85&Prediction&1.21&0&0.05016&0.04190&\\
+    &Analytic&0.61&0&0.05074&0.04671&$0.00058$ (0.00019)\\
+    &Wishart&2.26&124&0.05134&0.03581&$0.00118$ (0.00028)\\
+\addlinespace
+1.15&Prediction&2.48&194&0.05250&0.04233&\\
+    &Analytic&1.95&37&0.05735&0.04947&$0.00485$ (0.00031)\\
+    &Wishart&2.95&379&0.04923&0.03761&$-0.00327$ (0.00027)\\
+\addlinespace
+1.50&Prediction&3.00&399&0.04609&0.03886&\\
+    &Analytic&2.91&363&0.04809&0.04086&$0.00200$ (0.00033)\\
+    &Wishart&3.00&399&0.04615&0.03883&$0.00005$ (0.00009)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $s_0=0.85$ the simulated detection rule recovered all three directions in 124 replicates and the prediction criterion in none. The latter nevertheless had a smaller average raw error. Shrinking amplitudes reversed this comparison. At $s_0=1.15$ the simulated detection rule was the more accurate of these two procedures with either choice of amplitude. By $s_0=2$ both recovered three directions in at least 399 of 400 replicates. The analytic bound is conservative near the transition. None of these comparisons implies a universal ordering on a new design. The loss used to derive the hard threshold concerns the projected training signal, whereas the test loss also reflects how well the fitted map extrapolates.
+
+\paragraph{Why the variance estimate matters.}
+Under the global null in this experiment, prediction and analytic detection retained zero axes in all 400 fits. The simulated detection screen retained a nonzero rank in 25 of 400 fits. With so few null draws, a tail rate is imprecisely estimated. We therefore also considered a smaller independent experiment with 11 observations, four orthogonal predictor columns, an intercept, five responses and 30 residual degrees of freedom. This deliberately makes the uncertainty about scale appreciable.
+
+Across 10,000 independent white Gaussian null matrices, each with a fresh simulation reference of size 199, the screen with a known variance selected a spurious axis 481 times. Substituting an estimated variance in the observed statistic while retaining the fixed-variance calibration increased the count to 1,133. Applying the same variance-estimation law to each simulated reference statistic gave 482 selections (4.82\%, exact binomial interval 4.41--5.26\%). The larger simulation concerns a different design. It checks the distribution in Proposition~\ref{prop:student}.
+
+\subsection{Sparse predictors and different sampling laws}
+
+To see when sparsity can improve prediction, we generated 100 training and 80 test observations, 200 independent standard Gaussian predictors and 40 Gaussian responses. Only twelve predictors were active. The three scores used disjoint sets of four, with mixed signs. The loadings were independent Gaussian draws with standard deviation 0.8, and observation noise had unit variance. We varied the common multiplier on the predictor weights over 0.6, 0.9 and 1.3, using twelve replicates per setting. The fit was allowed up to six axes.
+
+At multiplier 0.6 the predictor-sparse and dense regressions both selected three directions in every replicate. The fractions of the squared test signal recovered, measured relative to a zero prediction, averaged 0.978 and 0.442. The mean $F_1$ score for the union of selected predictors was 0.961 for the sparse fit. Here $F_1$ is twice the number of selected active predictors divided by the sum of the numbers selected and truly active. Sparse partial least squares supplied with the true rank gave 0.823 for signal recovery and 0.937 for $F_1$. The disjoint, highly informative sets were designed to favour a sparse representation. The smaller gains from sparsity in the tumour panel in Section~\ref{sec:cases} are a useful qualification.
+
+We also simulated nine settings covering ordinary, partial and scaled Gaussian regressions, Poisson counts, negative binomial counts with common or separate sizes, binomial observations with one or ten trials, and Gamma responses. With 35 responses we used six null matrices and twelve matrices with a strong two-axis signal per setting. The prediction criterion selected zero axes on the 54 null matrices and two on the 108 signal matrices. These are small tests of implementation in favourable settings. In particular six null replicates for one model give little information on rare errors. The full generators and additional comparisons are available in the simulation script.
+
+\subsection{Sensitivity of the independent rank tests}
+
+We next varied the precision of the \emph{training} prediction while keeping the validation experiment unchanged. A $30\times3$ design had orthonormal columns and no intercept. We used the first column and a fixed unit vector on four responses to form a rank-one product of Frobenius norm one. Multiplying it by $s$ gave a mean of norm $s$. We added independent Gaussian noise with variance one per cell. The training sample was either one matrix or the mean of sixteen independent matrices with this same signal. We fitted at most one axis using the correct training variance. A fresh matrix with noise variance one was used for both rank tests. Every scenario was replicated 400 times.
+
+\begin{figure}[tbp]
+\centering
+\fig{validation-design.pdf}
+\caption{Fitting a regression axis and rejecting rank zero on an independent response. Both panels use the same test design. The dotted line shows selection of rank one in training. The solid and dashed lines give rejection percentages for rank zero with known noise variance and with a free common null variance. Each procedure separately controls FWER at 5\% across the two rank caps, zero and one.}
+\label{fig:power}
+\end{figure}
+
+For validation, we used the full predictor design in Equation~\eqref{eq:ranktest}. With two equally weighted tests each needed an e-value of at least 40. When $s=5$, fitting one training matrix produced 350 rank-one fits. There were 288 rejections of rank zero with known variance and 269 with variance free under the null. With the more precise training mean these counts were 400, 382 and 373 (Figure~\ref{fig:power}). A useful training fit can therefore make a substantial difference even though the number of validation observations is unchanged. The simulations produced no rejections of the true cap of one. In fact the trained predictor lies within this larger null, so the supremum in its denominator already includes the numerator at the stipulated variance. This is a structural consequence of the design.
+
+With no signal a poor alternative may almost never reject. We checked separately the behaviour when a signal-based training prediction is evaluated on an independent \emph{null} matrix. At $s=3$ and sixteen training replicates this gave two rejections among 400 at known variance and one at unknown variance. These exercises quantify conservatism and power for fixed alternatives. The finite-sample error argument is in Appendix~\ref{app:composite}.

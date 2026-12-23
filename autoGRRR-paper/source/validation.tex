@@ -1,0 +1,73 @@
+\section{Independent likelihood comparisons}
+\label{app:composite}
+
+\subsection{Single tests and a family chosen on the training data}
+
+\begin{theorem}
+Condition on the training observations, all choices made from them and a validation design. For every hypothesis $j$, let $p_{1j}$ be a fixed predictive density or mass function for the validation observations. Under its null suppose the conditional density $p$ satisfies $p(y)\le U_j(y)$ for every outcome in the validation space. Let $E_j=p_{1j}/U_j$ on positive denominators, taking zero evidence for an infinite denominator. Then each true null has conditional $\E_p E_j\le1$. The two procedures in Section~\ref{sec:test} control their respective error criteria at level $\alpha$, conditionally and hence unconditionally.
+\end{theorem}
+\begin{proof}
+With respect to the common measure on the space of validation outcomes, restriction to the support of $p$ gives
+\[
+  \E_p E_j
+  =\int_{\{p>0\}} p_{1j}(y)\frac{p(y)}{U_j(y)}\,{\rm d}y
+  \le \int p_{1j}(y)\,{\rm d}y=1 .
+\]
+This covers a conditional law given a row total by applying the result separately at each possible total and then averaging. For FWER control, Markov's inequality and the union bound give
+$\Prob(\text{any false rejection})\le\alpha\sum_{j\in\mathcal H_0} w_j\le\alpha$, where $\mathcal H_0$ now indexes true null hypotheses. For FDR let $R$ be the number of rejections. Every rejected hypothesis has $w_jE_j\ge1/(\alpha R)$, whence
+\[
+  \frac{\sum_{j\in\mathcal H_0}\mathbf 1\{j\text{ rejected}\}}
+       {\max(1,R)}
+   \le \alpha\sum_{j\in\mathcal H_0} w_jE_j .
+\]
+The expectation of the right-hand side is at most $\alpha$. Neither proof factors a joint distribution of the different tests.
+\end{proof}
+
+The capped reciprocal $\min(1,1/E_j)$ is a valid, generally conservative $p$-value. The software additionally provides its unweighted Holm adjustment. For FDR the reported adjusted level at ordered position $i$ is the smaller of one and $\min_{r\ge i}1/(r w_{(r)} E_{(r)})$. Tests for which no evidence is available do not receive a decision and their original allocations remain in the family. Multiplicity calculations are performed on a logarithmic scale.
+
+\subsection{Gaussian conditional and composite hypotheses}
+
+With an independent Gaussian error model, standardise observed cells by their training standard deviations. If relative variances are known but the common multiplier is unknown, the null fit is allowed to rescale them all. For a row shift project the standardised residuals onto the orthogonal complement of the vector of inverse standard deviations in that row. This is equivalent to taking coordinates in any orthonormal basis for the contrasts in the whitened observation space. Use the same transformation on the prediction and all design columns. Each observed row removes one dimension. A single observed response in a row then contributes no contrast.
+
+For a subspace comparison write the surviving product matrices as vectors on the observed cells and include the specified nuisance directions. The null permits an arbitrary scalar multiplier of each vector. The squared distance to their span, after subtracting the fixed baseline, is the minimum residual sum. With known variances this gives the exact maximum density. If each column has its own unknown scale, we also allow column-specific amplitudes in the denominator to obtain an upper bound. This applies when the response scales were learned by standardising training observations, even if a common dispersion was supplied on the transformed scale. For an ill-conditioned subspace design the code uses the larger saturated density, corresponding to zero residual, as a bound.
+
+For unknown common variance on $N$ coordinates and squared residual $R$, the log likelihood is $-N\log(2\pi\phi)/2-R/(2\phi)$. Its maximum is at $\phi=R/N$ for $R>0$ and its supremum is infinite for $R=0$ and $N>0$. Subtracting the maximised log likelihood from the frozen predictive log density gives Equation~\eqref{eq:profile}. The divisor $N$ comes from the dimension of the likelihood. One does not subtract the number of regression slopes as in an unbiased variance estimate. For separate column scales the maximisation is repeated within each column when the null permits it. The row contrast method requires fixed relative variances, and has no such extension to arbitrary unknown column scales in this implementation.
+
+\subsection{Positive observations and count data}
+
+For inverse Gaussian observations with fixed means and common dispersion, the log density is
+\[
+ -\tfrac12\sum_i \log(2\pi\phi y_i^3)
+ -\frac{1}{2\phi}\sum_i\frac{(y_i-\mu_i)^2}{y_i\mu_i^2}.
+\]
+It is maximised as for the Gaussian with the indicated sum of unit deviances. For Gamma data take $a=1/\phi$, with mean $\mu_i$ and shape $a$. The lower bound
+$\log\Gamma(a)\ge(a-\tfrac12)\log a-a+\tfrac12\log(2\pi)$ implies
+\[
+  \log p(y)\le \frac{N}{2}\log(a/2\pi)-\sum_i\log y_i
+      -a\sum_i\{y_i/\mu_i-1-\log(y_i/\mu_i)\}.
+\]
+The maximum of this upper bound is at $a=N/\sum_i d(y_i,\mu_i)$ if the denominator is positive. We use an infinite upper bound when the sum vanishes. The comparison with a prescribed Gamma scale uses the exact normalised numerator.
+
+For an integer count $y$ and mean $\mu>0$, denote by $f_t(y;\mu)$ the negative binomial probability with size $t>0$. Let $s(t)=\log f_t(y;y)$ be the saturated log probability and let $h(t)=s(t)-\log f_t(y;\mu)$ be half the unit deviance. The conventions for $y=0$ give $s(t)=0$. Differentiation for integer $y$ gives
+\[
+ s'(t)=\sum_{j=0}^{y-1}\frac{1}{t+j}-\log(1+y/t)\ \ge0,\qquad
+ h'(t)=u-1-\log u\ \ge0,\quad u=\frac{t+y}{t+\mu}.
+\]
+The first inequality compares the left sum of a decreasing function with its integral. The second follows from $\log u\le u-1$. For any interval with endpoints $l,r$ containing $t$ we therefore have
+$\log f_t(y;\mu)\le s(r)-h(l)$. Use $h(0)=0$ and the Poisson saturated probability at $r=\infty$. For each group with a common size, sum these bounds within an interval and maximise the resulting sums over intervals. Adding the group maxima gives an upper bound on the joint null log likelihood. The grid uses powers of two from $2^{-12}$ to $2^{18}$ at half-unit exponent increments and includes both unbounded-end limits. A finite list of candidate sizes evaluated without the interval bounds could underestimate the likelihood supremum.
+
+\subsection{Free amplitudes in count regression}
+
+An amplitude is a single multiplier for a trained product of an axis score and response loadings. Allow all remaining amplitudes and any prespecified nuisance coefficients to vary. Vectorise the observed cells and write changes to the predictor as $Qh$ in an orthonormal basis $Q$. For Poisson log, binomial logit and negative binomial log at fixed size $t$, the negative second derivatives per cell are $\mu$, $w p(1-p)$ and $(y+t)p(1-p)$ respectively. In the last expression $p=\mu/(\mu+t)$. Their logarithms have derivatives bounded by one in absolute value. Since $\norm{h}\leq1$ changes each predictor by at most one, half the smallest central weight divided by $\exp(1)$ bounds the curvature below in every unit direction.
+
+For Poisson rows with unknown intercepts use the conditional multinomial law throughout the comparison. Omit zero totals and centre the allowed directions within each row. The negative directional second derivative is a sum of row totals times the within-row variances of the direction under fitted probabilities. As each predictor changes by at most one, no probability decreases by a factor exceeding $\exp(2)$. Writing each variance as the minimum over row constants of a weighted sum of squares shows that half the smallest fitted cell count among all cells in the retained rows, divided by $\exp(2)$, is a conservative lower curvature bound on orthonormal contrasts.
+
+Let $m>0$ denote the corresponding lower bound and $g$ the gradient at a numerical candidate. Then $\ell(h)-\ell(0)\leq g^\top h-m\norm{h}^2/2$ for $\norm{h}\leq1$. If $\norm{g}<m/2$, all boundary values are smaller than the central value. Concavity makes this true outside as well. A global upper bound is therefore $\ell(0)+\norm{g}^2/(2m)$. When the check fails, the saturated likelihood remains available.
+
+For an unknown negative binomial size the loss at one cell satisfies $h''(t)=-(y-\mu)^2/[(t+y)(t+\mu)^2]\leq0$. Consequently $h(t)\geq\min(1,t/a)h(a)$ at any anchor $a>0$. At $a$ the sum of losses is bounded below by the saturated log likelihood minus the certified upper bound on the reduced log likelihood. Apply the inequality at each lower interval endpoint and use the saturated probability at the upper endpoint. For response-specific sizes we enlarge the null by allowing separate amplitude choices for each response.
+
+\subsection{Conditions on the validation design}
+
+Only cells observed in the validation set contribute. Ignoring a mask presumes that the law specified for those cells is valid conditional on the mask. For a binomial response, the validation probability is for the success count at the given number of trials. A custom upper bound must be on the same sample space as the numerator and include its normalising constants. Offsets, library sizes and other quantities estimated from validation responses cannot generally be treated as fixed without accounting for the conditioning. The Poisson row-total reduction is one instance where conditioning supplies the required account.
+
+A related exploratory routine, \code{permute\_axes}, uses row permutations to assess association. Permutation arguments in regression in the presence of nuisance variables require an invariance assumption \citep{pfl}. Arbitrary shuffling can destroy spatial or subject-level dependence, and residuals after projection need not be exchangeable. These descriptive permutation tails have no role in the likelihood-ratio proof. Nor does the proof condition on a polyhedral event defined by a model selected from the validation observations. The choice of hypotheses was completed before those observations were used.

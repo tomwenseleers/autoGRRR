@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "autoGRRR - Generalised reduced-rank regression and redundancy analysis",
+  author  = person("Tom", "Wenseleers"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoGRRR/"
+)

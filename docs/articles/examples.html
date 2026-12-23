@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics • bestrankGRDA</title>
+<title>Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics • autoGRRR</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics">
@@ -20,9 +20,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGRRR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 <li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/validation.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -42,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGRDA/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGRRR/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -57,49 +58,47 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/bestrankGRDA/blob/main/bestrankGRDA/vignettes/examples.Rmd" class="external-link"><code>vignettes/examples.Rmd</code></a></small>
+
+
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR/vignettes/examples.Rmd" class="external-link"><code>vignettes/examples.Rmd</code></a></small>
       <div class="d-none name"><code>examples.Rmd</code></div>
     </div>
 
-    
-    
-<p><code>bestrankGRDA</code> brings classical redundancy analysis (RDA),
+
+
+<p><code>autoGRRR</code> brings classical redundancy analysis (RDA),
 partial and correlation RDA, high-dimensional sparse reduced-rank
 regression (<span class="math inline">q &gt; n</span>), and generalised
 exponential-family constrained ordination (GLM-RRR) into one unified
-interface with automatic canonical-rank recovery. Below are six
-practical workflows spanning community ecology, soil microbiomes,
-evolutionary biology, multi-omics genomics, and biostatistics.</p>
+interface with automatic rank selection. Below are six practical
+workflows spanning community ecology, soil microbiomes, evolutionary
+biology, multi-omics genomics, and biostatistics.</p>
 <hr>
 <div class="section level2">
 <h2 id="community-ecology-partial-negative-binomial-grda-with-spatial-conditioning">1. Community Ecology: Partial Negative-Binomial GRDA with Spatial
 Conditioning<a class="anchor" aria-label="anchor" href="#community-ecology-partial-negative-binomial-grda-with-spatial-conditioning"></a>
 </h2>
-<p>In community ecology, species abundance counts are strongly
-overdispersed with species-specific meanâ€“variance relationships, and
-sites are often spatially structured. Classical RDA on Hellinger- or
-<span class="math inline">\log(1+y)</span>-transformed abundances
-conflates mean and variance and relies on slow permutation tests to
-choose the number of canonical axes.</p>
-<p>With <code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code>, we fit an exact Negative-Binomial
-(NB2) log-link GRDA with per-species dispersion <span class="math inline">\theta_j</span>
+<p>Species counts often vary more than a Poisson model would predict. A
+second issue is that sites close to one another may resemble one another
+even after adjusting for habitat. The mite example lets us address these
+two questions separately.</p>
+<p>With <code><a href="../reference/grrr.html">grrr()</a></code>, we fit a negative-binomial (NB2) log-link
+GRDA with per-species dispersion <span class="math inline">\theta_j</span>
 (<code>dispersion_mode = "column"</code>), while conditioning out
 broad-scale spatial eigenvectors <code>W</code> (PCNM axes):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">mite</span>, <span class="va">mite.env</span>, <span class="va">mite.pcnm</span>, package <span class="op">=</span> <span class="st">"vegan"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">mite</span><span class="op">)</span>  <span class="co"># 70 sites x 35 Oribatid mite species counts</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">SubsDens</span> <span class="op">+</span> <span class="va">WatrCont</span> <span class="op">+</span> <span class="va">Substrate</span> <span class="op">+</span> <span class="va">Shrub</span> <span class="op">+</span> <span class="va">Topo</span> <span class="op">-</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">mite.env</span><span class="op">)</span></span>
 <span><span class="va">W</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">mite.pcnm</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span>  <span class="co"># condition out broad-scale spatial structure</span></span>
 <span></span>
-<span><span class="co"># Unconditioned NB2 GRDA (auto-selects k = 4 in ~1.1 s)</span></span>
-<span><span class="va">fit_uncond</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
+<span><span class="co"># Unconditioned NB2 GRDA</span></span>
+<span><span class="va">fit_uncond</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Partial NB2 GRDA conditioning on spatial PCNM axes (auto-selects k = 3 in ~0.9 s)</span></span>
-<span><span class="va">fit_partial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, W <span class="op">=</span> <span class="va">W</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
+<span><span class="co"># Partial NB2 GRDA conditioning on spatial PCNM axes</span></span>
+<span><span class="va">fit_partial</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y</span>, <span class="va">X</span>, W <span class="op">=</span> <span class="va">W</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_partial</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Canonical site scores F = X C, species loadings V, and estimated species dispersions theta_j</span></span>
@@ -111,66 +110,58 @@ broad-scale spatial eigenvectors <code>W</code> (PCNM axes):</p>
 wood-decaying fungi binary ordination, and Arctic soil 16S
 microbiome</div>
 </div>
-<p>Conditioning on the four broad-scale spatial PCNM eigenvectors
-removes one spatially confounded axis (<span class="math inline">k = 4
-\to 3</span>), cleanly isolating substrate water content, bulk density,
-and hummock microtopography gradients.</p>
+<p>The selected count fell from four to three after adjusting for the
+four spatial variables. The change tells us that the estimated
+environmental gradients depend on the adjustment. It does not identify a
+causal effect of any one habitat variable.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="species-distribution-modelling-large-scale-binary-presenceâabsence-grda">2. Species Distribution Modelling: Large-Scale Binary
-Presenceâ€“Absence GRDA<a class="anchor" aria-label="anchor" href="#species-distribution-modelling-large-scale-binary-presence%C3%A2absence-grda"></a>
+<h2 id="species-occurrence-in-new-forest-reserves">2. Species occurrence in new forest reserves<a class="anchor" aria-label="anchor" href="#species-occurrence-in-new-forest-reserves"></a>
 </h2>
-<p>Presenceâ€“absence surveys often span thousands of sites and hundreds
-of species. Using <code>family = binomial("logit")</code>,
-<code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code> fits logistic constrained ordination
-directly via compiled OpenMP C++17 cyclic scoring and validates every
-recovered axis on an independent test split using
-<code><a href="../reference/validate_axes.html">validate_axes()</a></code>:</p>
+<p>The <code>gllvm</code> dataset contains 1,666 logs from 53 reserves.
+To assess transport to new sites, keep all observations from a reserve
+together. Choose species using training occurrences alone.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">fungi</span>, package <span class="op">=</span> <span class="st">"gllvm"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">fungi</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="va">Y</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">10</span><span class="op">]</span>  <span class="co"># 1,666 logs x 166 fungal species (276,556 cells)</span></span>
-<span><span class="va">X_df</span> <span class="op">&lt;-</span> <span class="va">fungi</span><span class="op">$</span><span class="va">X</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DBH.CM"</span>, <span class="st">"AVERDP"</span>, <span class="st">"CONNECT10"</span>, <span class="st">"TEMPR"</span>, <span class="st">"PRECIP"</span>, <span class="st">"log.AREA"</span>, <span class="st">"REGION"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">ok</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases</a></span><span class="op">(</span><span class="va">X_df</span><span class="op">)</span></span>
-<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="va">Y</span><span class="op">[</span><span class="va">ok</span>, <span class="op">]</span></span>
-<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">DBH.CM</span> <span class="op">+</span> <span class="va">AVERDP</span> <span class="op">+</span> <span class="va">CONNECT10</span> <span class="op">+</span> <span class="va">TEMPR</span> <span class="op">+</span> <span class="va">PRECIP</span> <span class="op">+</span> <span class="va">log.AREA</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">REGION</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span>,</span>
-<span>                  data <span class="op">=</span> <span class="va">X_df</span><span class="op">[</span><span class="va">ok</span>, <span class="op">]</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.8</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span>, <span class="va">tr</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="st">"logit"</span><span class="op">)</span>,</span>
-<span>                        ic <span class="op">=</span> <span class="st">"prediction"</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Out-of-sample occurrence probabilities and independent split-sample axis confirmation</span></span>
-<span><span class="va">prob_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_bin</span>, newdata <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">te</span>, <span class="op">]</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit_bin</span>, <span class="va">Y</span><span class="op">[</span><span class="va">te</span>, <span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="va">te</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p>On the 333 held-out logs, <code><a href="../reference/validate_axes.html">validate_axes()</a></code> confirms all 6
-recovered canonical axes (<span class="math inline">p &lt;
-10^{-53}</span>) while achieving higher ROC AUC (<code>0.8916</code>)
-and lower log-loss (<code>0.1722</code>) than fixed-rank
-<code>gllvm</code> (<code>0.8743</code>, <code>0.1800</code>) in less
-than half the runtime.</p>
+<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">1</span> <span class="op">*</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">fungi</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">DBH.CM</span> <span class="op">+</span> <span class="va">AVERDP</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">AVERDP</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">+</span> <span class="va">CONNECT10</span> <span class="op">+</span></span>
+<span>                    <span class="va">TEMPR</span> <span class="op">+</span> <span class="va">PRECIP</span> <span class="op">+</span> <span class="va">log.AREA</span>, <span class="va">fungi</span><span class="op">$</span><span class="va">X</span><span class="op">)</span><span class="op">[</span>, <span class="op">-</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="va">id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">fungi</span><span class="op">$</span><span class="va">X</span><span class="op">$</span><span class="va">RESERVE</span><span class="op">)</span></span>
+<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"radix"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5062</span><span class="op">)</span></span>
+<span><span class="va">fold</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">groups</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">groups</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">fold</span> <span class="op">!=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="va">te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">fold</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="va">keep</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">Y</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="fl">10L</span></span>
+<span><span class="va">fit_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y</span><span class="op">[</span><span class="va">tr</span>, <span class="va">keep</span><span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, max_rank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">prob</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_bin</span>, newdata <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="va">te</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit_bin</span>, <span class="va">Y</span><span class="op">[</span><span class="va">te</span>, <span class="va">keep</span><span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="va">te</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">scores</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"axis"</span>, <span class="st">"gain"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>The <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/fungal_reserves.R" class="external-link">complete
+five-fold analysis</a> gave mean log loss 0.1944 compared with 0.2086
+for species prevalence alone. Logs from the same reserve can share
+exposures and species can co-occur. We therefore interpret the signed
+predictive gains descriptively. A product of independent Bernoulli
+probabilities would require additional justification for inference.</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="soil-gut-microbiomes-sparse-dgcmatrix-16s-counts-with-library-size-offsets">3. Soil &amp; Gut Microbiomes: Sparse <code>dgCMatrix</code> 16S
 Counts with Library-Size Offsets<a class="anchor" aria-label="anchor" href="#soil-gut-microbiomes-sparse-dgcmatrix-16s-counts-with-library-size-offsets"></a>
 </h2>
-<p>Amplicon (16S/ITS) and metagenomic count tables are typically sparse
-(<code>60%â€“95%</code> zeros), heavily overdispersed, and vary
-dramatically in sequencing depth across samples.
-<code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code> accepts <code>Matrix::dgCMatrix</code>
-directly, accounts for sequencing depth through a log library-size
-<code>offset</code>, estimates per-taxon dispersion <span class="math inline">\theta_j</span>, and optionally selects indicator
-taxa via <code>sparse = "responses"</code>:</p>
+<p>The 16S table has different sequencing depths across sites. The
+offset uses each row total relative to the median. Here the total is
+calculated from the retained counts. For a new composition the total
+need not be known, since a common multiplicative factor cancels on
+normalisation. The iterative count solver accepts a sparse input and
+converts it to a dense matrix for the fit. Use
+<code>sparse = "responses"</code> to select a subset of taxa with
+nonzero loadings.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://codeberg.org/jaganmn/Matrix" class="external-link">Matrix</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">microbialdata</span>, package <span class="op">=</span> <span class="st">"gllvm"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">Y_raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">microbialdata</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span></span>
@@ -179,11 +170,11 @@ taxa via <code>sparse = "responses"</code>:</p>
 <span><span class="va">lib_offset</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Dense-loading NB2 ordination with library-size offset</span></span>
-<span><span class="va">fit_mic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_soil</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span><span class="va">fit_mic</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_soil</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>                        offset <span class="op">=</span> <span class="va">lib_offset</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Indicator-OTU selection (prunes ~59% of uninformative taxa automatically)</span></span>
-<span><span class="va">fit_mic_sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_soil</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span><span class="co"># Select OTUs with nonzero fitted loadings</span></span>
+<span><span class="va">fit_mic_sparse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_soil</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>                               offset <span class="op">=</span> <span class="va">lib_offset</span>, dispersion_mode <span class="op">=</span> <span class="st">"column"</span>,</span>
 <span>                               sparse <span class="op">=</span> <span class="st">"responses"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fit_mic_sparse</span><span class="op">$</span><span class="va">V</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span>  <span class="co"># active indicator OTUs</span></span></code></pre></div>
@@ -192,32 +183,37 @@ taxa via <code>sparse = "responses"</code>:</p>
 <div class="section level2">
 <h2 id="multi-omics-bioinformatics-high-dimensional-q-n-sparse-bi-sparse-grda">4. Multi-Omics Bioinformatics: High-Dimensional <span class="math inline">q &gt; n</span> Sparse &amp; Bi-Sparse GRDA<a class="anchor" aria-label="anchor" href="#multi-omics-bioinformatics-high-dimensional-q-n-sparse-bi-sparse-grda"></a>
 </h2>
-<p>When integrating regulatory layers such as miRNA expression (<span class="math inline">q = 184</span>) predicting downstream mRNA
-transcription (<span class="math inline">p = 200</span>) across <span class="math inline">n = 150</span> breast-cancer tumours, <span class="math inline">q &gt; n</span> makes classical unpenalised RDA
-degenerate (ordinary least squares interpolates the training matrix with
-zero residual).</p>
+<p>We use 184 microRNAs measured on 150 training tumours to predict 200
+messenger RNAs. With more predictors than tumours, many coefficient
+matrices can produce the same fitted means. The preprocessed panel and
+split match the <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R" class="external-link">reproduction
+script</a>.</p>
 <p>Setting <code>sparse = "predictors"</code> (or
 <code>sparse = "both"</code> for supervised biclustering of co-regulated
-miRNAâ€“mRNA modules) switches to Kraft-coded entrywise <span class="math inline">\ell_0</span> support selection with scale-invariant
+miRNA–mRNA modules) switches to Kraft-coded entrywise <span class="math inline">\ell_0</span> support selection with scale-invariant
 ridge stabilisation (<code>ridge_c</code>), automatically selecting both
-the canonical rank and the active regulatory features:</p>
+the canonical rank and the active predictors.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">breast.TCGA</span>, package <span class="op">=</span> <span class="st">"mixOmics"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">X_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.train</span><span class="op">$</span><span class="va">mirna</span><span class="op">)</span>  <span class="co"># 150 patients x 184 miRNAs (q &gt; n)</span></span>
 <span><span class="va">Y_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.train</span><span class="op">$</span><span class="va">mrna</span><span class="op">)</span>   <span class="co"># 150 patients x 200 mRNAs</span></span>
-<span><span class="va">X_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.test</span><span class="op">$</span><span class="va">mirna</span><span class="op">)</span>   <span class="co"># 70 independent test patients</span></span>
+<span><span class="va">X_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.test</span><span class="op">$</span><span class="va">mirna</span><span class="op">)</span>   <span class="co"># 70 held-out tumours</span></span>
 <span><span class="va">Y_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">breast.TCGA</span><span class="op">$</span><span class="va">data.test</span><span class="op">$</span><span class="va">mrna</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Sparse predictor selection (highest held-out mRNA R^2 = 0.2485 in 0.37 s)</span></span>
-<span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"predictors"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="co"># Sparse predictor selection (original six-axis cap)</span></span>
+<span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"predictors"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Bi-sparse supervised biclustering (highest unsupervised subtype 5-NN = 90.0% in 0.36 s)</span></span>
-<span><span class="va">fit_bi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"both"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
+<span><span class="co"># Bi-sparse supervised biclustering (using sparsity on both sides)</span></span>
+<span><span class="va">fit_bi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_tr</span>, <span class="va">X_tr</span>, sparse <span class="op">=</span> <span class="st">"both"</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span>, max_rank <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">pred_mrna</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sp</span>, newdata <span class="op">=</span> <span class="va">X_te</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit_sp</span>, <span class="va">Y_te</span>, <span class="va">X_te</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit_sp</span>, <span class="va">Y_te</span>, <span class="va">X_te</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"axis"</span>, <span class="st">"gain"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>Assayed transcripts may share regulation. Use the gains as
+descriptive diagnostics. The <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R" class="external-link">expanded
+benchmark</a> varies the rank cap, repeats tuning within training and
+compares with a full ridge model on exactly the same tumours.</p>
 <div class="float">
 <img src="figures/fig3_genomics_and_edf.png" alt="TCGA breast cancer independent test projection, held-out mRNA R^2, and 9-family simulation grid"><div class="figcaption">TCGA breast cancer independent test projection,
 held-out mRNA R^2, and 9-family simulation grid</div>
@@ -228,17 +224,15 @@ held-out mRNA R^2, and 9-family simulation grid</div>
 <h2 id="evolutionary-biology-morphometrics-correlation-rda-with-phylogenetic-conditioning">5. Evolutionary Biology &amp; Morphometrics: Correlation RDA with
 Phylogenetic Conditioning<a class="anchor" aria-label="anchor" href="#evolutionary-biology-morphometrics-correlation-rda-with-phylogenetic-conditioning"></a>
 </h2>
-<p>In evolutionary biology, phenotypic traits (body mass, wing shape,
-physiological rates, gene expression) are measured on incommensurable
-units, and species or populations share phylogenetic history. Setting
-<code>scale_Y = TRUE</code> performs <strong>Correlation RDA</strong>
-(standardising each response trait to unit variance) while
-<code>W</code> conditions out phylogenetic eigenvectors (or
-family/population covariates), and
-<code>predict(..., shrink = TRUE)</code> applies optimal Gavishâ€“Donoho
-singular-value shrinkage:</p>
+<p>Body mass and physiological rates can have very different units. Set
+<code>scale_Y = TRUE</code> to scale each trait by its residual standard
+deviation after adjusting for <code>W</code>. The example uses simulated
+adjustment variables to stand in for shared history. Standardisation
+changes the null distribution, so the simulated Wishart comparison is an
+approximate screen here. Permutation of adjusted residuals needs
+exchangeability. Closely related species may violate it.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 90 populations, 30 traits on widely differing scales, 8 ecological predictors, 3 phylo axes</span></span>
@@ -254,15 +248,15 @@ singular-value shrinkage:</p>
 <span>           <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="va">p</span><span class="op">)</span>, <span class="va">n</span>, <span class="va">p</span><span class="op">)</span></span>
 <span><span class="va">Y_trait</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">Y_std</span>, <span class="fl">2</span>, <span class="va">scales</span>, <span class="st">"*"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Partial Correlation RDA with finite-sample bidiagonal Wishart calibration</span></span>
-<span><span class="va">fit_evo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_trait</span>, <span class="va">X_eco</span>, W <span class="op">=</span> <span class="va">W_phylo</span>, scale_Y <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span><span class="co"># Partial correlation RDA with a simulated reference</span></span>
+<span><span class="va">fit_evo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_trait</span>, <span class="va">X_eco</span>, W <span class="op">=</span> <span class="va">W_phylo</span>, scale_Y <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                        ic <span class="op">=</span> <span class="st">"support"</span>, null_draws <span class="op">=</span> <span class="fl">199L</span><span class="op">)</span></span>
 <span><span class="va">fit_evo</span></span>
-<span><span class="co">#&gt; bestrankGRDA  gaussian / identity | Y: 90 x 30 | X: 90 x 8 | W: 3</span></span>
+<span><span class="co">#&gt; autoGRRR  gaussian / identity | Y: 90 x 30 | X: 90 x 8 | W: 3</span></span>
 <span><span class="co">#&gt; Canonical rank k = 2 | support | exact spectral RDA</span></span>
 <span><span class="co">#&gt; Scaled deviance 2507.093  penalty 148.2159  criterion 2655.309</span></span>
 <span></span>
-<span><span class="co"># Freedman-Lane partial permutation test (conditioning on phylogenetic axes W)</span></span>
+<span><span class="co"># Exploratory residual permutations, conditional on W</span></span>
 <span><span class="fu"><a href="../reference/permute_axes.html">permute_axes</a></span><span class="op">(</span><span class="va">fit_evo</span>, <span class="va">Y_trait</span>, <span class="va">X_eco</span>, W <span class="op">=</span> <span class="va">W_phylo</span>, permutations <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">42</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   axis statistic perm_mean p_value</span></span>
 <span><span class="co">#&gt; 1    1  947.0715 120.10138   0.005</span></span>
@@ -276,27 +270,18 @@ Matrix-Free Sparse Scaling<a class="anchor" aria-label="anchor" href="#biostatis
 <p>Real clinical and ecological tables frequently have missing response
 measurements (<code>NA</code>) and/or massive sparse
 <code>Matrix::dgCMatrix</code> dimensions.</p>
-<ul>
-<li>
-<strong>Missing response entries (<code>NA</code>)</strong>:
-<code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code> sets observation weight <span class="math inline">w_{ij} = 0</span> on missing cells automatically (no
-ad-hoc imputation), computes Fisher participation ratios over observed
-cells only, and returns completed predictions via
-<code>fit$mu</code>.</li>
-<li>
-<strong>Matrix-free sparse <code>dgCMatrix</code> RDA</strong>: When
-<code>Y</code> (and optionally <code>X</code>) is a
-<code>Matrix::dgCMatrix</code> under <code>family = gaussian()</code>
-without sparsity/nonnegativity constraints, <code><a href="../reference/bestrankGRDA.html">bestrankGRDA()</a></code>
-executes the entire Partial Covariance or Correlation RDA, unbiased
-residual variance estimation, and <code><a href="../reference/permute_axes.html">permute_axes()</a></code>
-<strong>without ever densifying <code>Y</code></strong>, scaling to
-<code>50,000 Ã— 10,000</code> (500 million cells) in ~1 second.</li>
-</ul>
+<p>When an entry is missing, its weight in the fitting criterion is
+zero. This does not model dependence of missingness on the unobserved
+value. The following binomial example uses proportions out of ten
+trials. Use <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> for fitted means.</p>
+<p>The second example uses a sparse response in a complete Gaussian
+projection. That path can avoid materialising the full response,
+although the predictor basis and projected response still consume
+memory. Large fitted matrices can be avoided with
+<code>materialize = FALSE</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/bestrankGRDA/">bestrankGRDA</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://codeberg.org/jaganmn/Matrix" class="external-link">Matrix</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: package 'Matrix' was built under R version 4.5.3</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://Matrix.R-forge.R-project.org" class="external-link">Matrix</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">7</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># (A) Binomial GLM-RRR with 15% missing response cells</span></span>
@@ -305,15 +290,15 @@ residual variance estimation, and <code><a href="../reference/permute_axes.html"
 <span><span class="va">eta</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">X</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">q</span> <span class="op">*</span> <span class="fl">2</span><span class="op">)</span>, <span class="va">q</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">p</span> <span class="op">*</span> <span class="fl">2</span>, sd <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span>, <span class="va">p</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">Y_bin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="va">p</span>, <span class="fl">10</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">eta</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10</span>, <span class="va">n</span>, <span class="va">p</span><span class="op">)</span></span>
 <span><span class="va">Y_bin</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_bin</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.15</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_bin</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
-<span><span class="va">fit_na</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/glm_rrr.html">glm_rrr</a></span><span class="op">(</span><span class="va">Y_bin</span>, <span class="va">X</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="st">"logit"</span><span class="op">)</span>, trials <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Recovered rank with 15% NA:"</span>, <span class="va">fit_na</span><span class="op">$</span><span class="va">k</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Recovered rank with 15% NA: 2</span></span>
+<span><span class="va">fit_na</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_bin</span>, <span class="va">X</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="st">"logit"</span><span class="op">)</span>, trials <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Selected rank with 15% NA:"</span>, <span class="va">fit_na</span><span class="op">$</span><span class="va">k</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Selected rank with 15% NA: 2</span></span>
 <span></span>
-<span><span class="co"># (B) Matrix-free sparse Partial Correlation RDA (zero densification)</span></span>
+<span><span class="co"># (B) Sparse input to partial correlation RDA</span></span>
 <span><span class="va">Y_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/rsparsematrix.html" class="external-link">rsparsematrix</a></span><span class="op">(</span><span class="fl">2000</span>, <span class="fl">500</span>, density <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
 <span><span class="va">X_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2000</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="fl">2000</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="va">W_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2000</span> <span class="op">*</span> <span class="fl">3</span><span class="op">)</span>, <span class="fl">2000</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bestrankGRDA.html">bestrankGRDA</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_sp</span>, W <span class="op">=</span> <span class="va">W_sp</span>, scale_Y <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y_sp</span>, <span class="va">X_sp</span>, W <span class="op">=</span> <span class="va">W_sp</span>, scale_Y <span class="op">=</span> <span class="cn">TRUE</span>, materialize <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Matrix-free sparse null rank:"</span>, <span class="va">fit_sp</span><span class="op">$</span><span class="va">k</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Matrix-free sparse null rank: 0</span></span></code></pre></div>
 </div>

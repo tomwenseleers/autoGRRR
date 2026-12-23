@@ -12,7 +12,7 @@ runs/
 cache/
 inputs/
 *.zip
-!bestrankGRDA-paper/bestrankGRDA-LaTeX.zip
+!autoGRRR-paper/autoGRRR-LaTeX.zip
 .DS_Store
 */inst/doc/
 */Meta/
@@ -24,4 +24,4 @@ inputs/
 *.bbl
 *.synctex.gz
 sandbox/
-bestrankGRDA-paper/artifacts/
+*-paper/artifacts/

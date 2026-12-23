@@ -1,0 +1,78 @@
+---
+title: "Theory, Calibration, and Computational Complexity"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Theory, Calibration, and Computational Complexity}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+## What is the rank of a regression?
+
+Let $Y$ contain $p$ responses on $n$ individuals. The $q$ predictors in $X$ are of scientific interest and the columns of $W$ are adjustment variables. Include an intercept in $Z=[\mathbf 1,W]$ if required. Let $O$ contain known offsets, such as a log exposure. A reduced-rank model specifies
+
+$$
+\eta=O+Z\Gamma+(XC)V^\top,\qquad \mu=h(\eta).
+$$
+
+The inverse link $h$ converts a linear prediction to a mean. For example $h(t)=\exp(t)$ gives a positive mean for a Poisson count. A column of $C$ assigns predictor weights to one axis. A column of $V$ records how each response uses that axis. With $k$ columns in both, $B=CV^\top$ has rank at most $k$. The log link can transform a low-rank predictor into a full-rank mean.
+
+For a proposed fit we add axis prices to
+
+$$
+\sum_{(i,j)\in\Omega}\frac{w_{ij}}{\phi_j}d(Y_{ij},\mu_{ij}),
+$$
+
+where $\Omega$ indexes observed entries, $d$ is unit deviance, $\phi_j$ is response dispersion and $w_{ij}$ is one or a binomial trial total. With independent exponential-family observations at fixed dispersion this is twice the log likelihood lost relative to a separate mean in every cell. Quasi-likelihood can still guide estimation without specifying a joint density.
+
+## Why the response projection matters
+
+In complete unregularised Gaussian regression, let $Q_Z$ span $Z$ and $Q_X$ span the predictors after projecting out $Z$. Both bases have orthonormal columns. Subtract the known offsets and call the result $Y_0$. The part orthogonal to both bases cannot be changed by varying $B$. The best rank-$k$ fitted contribution is therefore the rank-$k$ singular value truncation of $M=Q_X^\top Y_0$, mapped back by $Q_X$.
+
+Consider the following two predictor directions. The first coefficient is larger, but its predictor varies far less. The mean squared prediction error of retaining the first coefficient is 1. Retaining the second costs only 0.16. This example follows the input-distribution comparison in [Feng](https://arxiv.org/abs/2612.21913), Section 13.1.
+
+```{r design}
+x <- sqrt(2) * diag(c(.1, 1))
+b <- diag(c(4, 1))
+y <- x %*% b
+loss <- function(estimate) sum((y - x %*% estimate)^2) / nrow(y)
+c(first = loss(diag(c(4, 0))), second = loss(diag(c(0, 1))))
+```
+
+![How the variation of a predictor affects the cost of dropping it](figures/predictor-variation.png)
+
+Under independent Gaussian noise with common variance $\sigma^2$, orthogonal projection leaves independent entries with variance $\sigma^2$ in $M$. Its dimensions are $a=\mathrm{rank}(Q_X)$ and $b=p$ when there are no row effects. The orthogonal residual has $(n-\mathrm{rank}(Z)-a)b$ noise coordinates. Its mean square estimates dispersion when enough degrees of freedom remain. A nearly saturated design needs another scale estimate. Neither ridge-weighted singular coordinates nor data-dependent response standardisation automatically preserve this white-noise law.
+
+## What does each threshold do?
+
+With strength $S$ measured in squared singular values divided by variance and fixed positive dimensions $a,b$, put $g=\max(2\sqrt{ab},S-a-b)$ and $\tau=(g+\sqrt{g^2-4ab})/2$. For support cost $C$ the prediction price is
+
+$$
+2(a+b+2ab/\tau+C).
+$$
+
+The unpenalised dense-support case has $C=0$. Comparing strength with this price gives the Gavish--Donoho hard threshold. This is a rank penalty in the sense of Bunea, She and Wegkamp. A nuclear norm instead penalises the sum of singular values. Optional shrinkage attenuates retained singular directions. Its analytic justification concerns a white-noise matrix experiment and does not guarantee improvement in new patients.
+
+With known variance, the analytic detection price is $(\sqrt a+\sqrt b+\sqrt{2(C+\log(1/\alpha))})^2$. The alternative `grda_wishart_threshold()` simulates the largest squared singular value of a standard Gaussian matrix by drawing just the entries of a bidiagonal matrix. For dense Gaussian noise, strict exceedance of the simulated order statistic $\lceil (1-\alpha)(B+1)\rceil$ among $B$ draws has probability at most $\alpha$ by exchangeability. This is a global-null calculation. It needs the actual statistic to follow the simulated distribution.
+
+### What changes when variance is estimated?
+
+Suppose the error variance is estimated from the residual orthogonal to the adjustment variables and all predictors. In the complete unregularised Gaussian model above, that residual is independent of the projected response. The variance estimate divided by the true variance follows $\chi^2_\nu/\nu$ with $\nu=(n-\mathrm{rank}(Z)-a)b>0$. Accordingly `scale_df = nu` divides each simulated largest squared singular value by an independent draw of this ratio. The analytic bound divides the error probability between an upper tail for the numerator and a lower tail for the denominator.
+
+For 11 samples, an intercept, four independent predictor directions and five responses we have $\nu=30$. In [10,000 null simulations](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/orthogonal_calibration.R) with 199 reference draws per comparison, the 5% rule selected a direction in 4.81% of runs when variance was known. Reusing the same reference after estimating the variance gave 11.33%. The corrected comparison gave 4.82%. Rank screening in a regularised or non-Gaussian fit remains approximate.
+
+## Sparse axes and non-Gaussian responses
+
+There are $\binom{q}{s}$ ways to select $s$ out of $q$ predictors. A code using $\log q + \log\binom qs$ natural units allocates total mass one across all nonempty subsets, since each size receives mass $1/q$. This accounts for a support search. Sparse response loadings have their own code. Structural zeros are defined in the original predictor coordinates after standardisation, so an arbitrary rotation of the predictors changes the question.
+
+The local information at a cell is proportional to the squared derivative of the inverse link divided by its variance. If only a few rows or responses inform an axis, the software discounts the corresponding effective dimensions. This is an adaptive approximation. In particular, a fitted count model is not a fresh independent Gaussian experiment. See the [validation guide](https://tomwenseleers.github.io/autoGRRR/articles/validation.html) for a separate likelihood-ratio calculation that handles composite nulls and multiplicity.
+
+A free row intercept in Poisson log regression absorbs an unknown total. Conditional on the observed total, independent Poisson cells are multinomial. This explains the conditional option for validating compositions. Normalising independent negative-binomial means can be useful descriptively, but the same multinomial identity need not hold.
+
+## Computational cost
+
+The complete Gaussian projection can use a sparse response without constructing its dense version. It still stores a predictor basis and an $a$ by $p$ projection. Forming that projection takes work proportional to the number of nonzero responses times $a$ for a dense basis. The general cyclic solver materialises the response and updates one direction at a time. Its cost also depends on the number of predictor passes, trial starts and rejected candidates. Inspect `fit$solver` and `fit$cap_reached` when comparing runs.

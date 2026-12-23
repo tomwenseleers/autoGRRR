@@ -1,0 +1,8 @@
+^examples$
+^_pkgdown\.yml$
+^pkgdown$
+^README\.Rmd$
+^\.github$
+^articles$
+^vignettes/articles$
+^README\.md$

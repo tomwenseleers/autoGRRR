@@ -1,0 +1,220 @@
+---
+title: "Testing a trained component or a rank cap"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Testing a trained component or a rank cap}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+A useful check starts by writing down which prediction a new observation
+could contradict. Deleting a particular fitted component keeps the other
+directions fixed. Testing a rank cap lets all the directions change. The
+second question is often harder. Here we can ask both because the noise
+is independent Gaussian with variance one.
+
+```{r setup, message=FALSE}
+library(autoGRRR)
+set.seed(329)
+x <- matrix(rnorm(270),90,3)
+y <- outer(x[,1],c(-3,-2,-1,1,2,3)) + rnorm(90*6)
+fit <- grrr(y[1:60,], x[1:60,], dispersion=1, ncores=1)
+test <- y[61:90,]
+xt <- x[61:90,]
+```
+
+## A frozen deletion
+
+Use new rows and the matching predictors, in training column order. Split before feature selection, imputation, tuning, estimating
+normalisation parameters or choosing which hypotheses to report. Allocate
+the error budget using training information alone. An entry marked `NA`
+is omitted only if the validation law remains correct given that mask.
+
+```{r test}
+a <- validate_axes(fit, test, xt)
+a[, c("axis", "gain", "null", "log_e", "adjusted", "confirmed")]
+```
+
+Let $q$ denote the predictive density trained on one sample and $p_i$ the
+density obtained by deleting component $i$, with all other coefficients
+fixed. Both are evaluated on the independent sample. With known dispersion
+and no new nuisance effects, `gain` is $2\log(q/p_i)$. A negative value
+means that deletion improved the prediction. Even a very large gain can
+reflect a badly specified baseline. Rejection concerns that particular
+reduced probability model. It does not identify a biological pathway or
+prove that every lower-rank representation fails.
+
+For example, consider one Bernoulli outcome with deletion probability
+0.10 and full probability 0.99. A success has likelihood ratio 9.9. Its
+usual one-degree-of-freedom chi-squared tail area for twice the log ratio
+is below 0.05, although the success occurs with probability 0.10 under
+the deletion. The calibrated reciprocal is $1/9.9$. With frozen fits there
+is no reference chi-squared distribution.
+
+## A composite null
+
+Suppose that other coefficients are free under the null. Choose an upper
+bound $B_i(y)$ that dominates every null density at every possible outcome.
+Set $E_i=q(y)/B_i(y)$. Conditional on training, every null density $p$
+satisfies
+$$
+\mathbb E_p E_i=\int_{\{p>0\}} q(y)\frac{p(y)}{B_i(y)}\,dy
+\leq \int q(y)\,dy=1.
+$$
+This is the split likelihood-ratio argument of [Wasserman, Ramdas and
+Balakrishnan](https://doi.org/10.1073/pnas.1922664117). A local maximum
+in a nonconvex reduced fit can lie *below* the required supremum. Using it
+can inflate the evidence.
+
+* `null="auto"` uses supported probability models. An estimated continuous
+  dispersion is allowed to vary under the deletion. Gaussian and inverse
+  Gaussian profiles are analytic. The Gamma denominator uses an upper bound
+  from Stirling's inequality. For an estimated negative-binomial size the
+  denominator bounds the likelihood over intervals covering all positive
+  sizes. Quasi-likelihood fits return descriptive gains and unavailable
+  decisions.
+* `null="subspace"` allows all amplitudes of the remaining trained
+  directions to vary. Additional nuisance columns must have one row per
+  response cell in R's column-major order. Gaussian identity models use
+  orthogonal projection. Log-linked Poisson and negative-binomial models
+  and logit-binomial models use the likelihood bound proved below.
+* `null="conditional"` removes arbitrary row effects by conditioning on
+  observed row totals for Poisson log models or by projecting out whitened
+  row directions for Gaussian identity models. In regression with row
+  intercepts these options are chosen automatically when supported.
+* `null="bound"` accepts a vector of **certified upper bounds** via
+  `null_loglik`, one per hypothesis, on the joint log density including
+  constants. A user-supplied bound carries the burden of proof. A numeric
+  optimiser returning its best candidate is insufficient.
+
+```{r composite}
+validate_axes(fit, test, xt, null = "subspace")[
+    , c("axis", "gain", "log_e", "confirmed")]
+```
+
+
+If response columns were standardised using training data, their sample
+standard deviations need not be proportional to the error standard
+deviations in the new measurements. The automatic Gaussian deletion
+therefore allows a separate unknown variance in each column. The
+subspace version also allows the remaining amplitudes to vary by
+column in this case. This enlarges the reduced model and can cost power.
+
+### Allowing for a change in overall abundance
+
+Suppose a second assay might differ in overall exposure. A column of
+ones in the nuisance design lets the log mean shift by any common
+constant under the null. The numerator still makes a frozen prediction.
+The extra freedom can reduce power, but protects against mistaking a
+global exposure difference for a missing component.
+
+```{r count-profile}
+set.seed(164)
+x <- cbind(runif(100, -1, 1), runif(100, -1, 1))
+eta <- 1 + outer(x[, 1], seq(-2, 2, length.out = 14))
+y <- matrix(rpois(length(eta), exp(eta)), nrow(eta))
+counts <- grrr(y[1:60, ], x[1:60, ], family = poisson(), offset = 1,
+               column_intercept = FALSE, max_rank = 2, ncores = 1)
+held <- y[61:100, ]
+check <- validate_axes(counts, held, x[61:100, ], offset = 1,
+                       null = "subspace", nuisance = matrix(1, length(held), 1))
+check[, c("axis", "gain", "null", "method", "log_e", "confirmed")]
+```
+
+## Choosing an error rate
+
+With `control="FWER"` (the default), a rejection needs $w_i E_i\ge
+1/\alpha$. Markov's inequality and a union bound control the probability
+of even one false rejection. All $w_i$ are positive and sum to one.
+For `control="FDR"` sort $w_iE_i$ in decreasing order and reject through
+the largest position $r$ with $w_{(r)} E_{(r)}\ge 1/(\alpha r)$.
+This weighted [e-BH rule](https://doi.org/10.1111/rssb.12489) controls
+the expected fraction of false discoveries among rejections, with fraction
+zero for an empty list. Indeed, with $R$ discoveries each rejected true
+null contributes at most $\alpha w_i E_i$ to the fraction. Neither proof
+requires independence across tests.
+
+```{r fdr}
+validate_axes(fit, test, xt, control = "FDR")[
+    , c("axis", "log_e", "allocation", "adjusted", "confirmed")]
+```
+
+Use `confirmed` for the chosen rule. The optional `p_holm` column is
+an unweighted Holm adjustment of capped reciprocal e-values. Selecting
+the more favourable rule, split, weight or set of hypotheses after seeing
+the results voids the stated guarantee. The two rules are shown here
+for teaching. They do not form one combined procedure.
+
+## Letting the directions vary
+
+For complete independent Gaussian entries with common variance, a rank
+cap admits a computable upper bound on the likelihood. The squared
+singular values after the cap sum to the best matrix residual. For CP
+tensors the largest such tail across unfoldings is a lower bound on
+the residual, hence gives an upper bound on the null density. With
+`unknown_scale=TRUE` the null also maximises over all positive common
+variances. `dispersion` always specifies the frozen numerator variance.
+
+```{r rank}
+validate_rank(test, predict(fit,newdata=xt), 0:2, dispersion=1,
+              unknown_scale=FALSE, design=xt, nuisance=matrix(1,nrow(xt),1))
+```
+
+With FWER control, one plus the largest rejected cap is a simultaneous
+lower confidence bound on rank, using zero if no cap is rejected.
+FDR decisions alone do not provide this confidence statement.
+Here `design` restricts the signal to the predictor space and `nuisance`
+allows a free intercept for each response under every rank cap.
+
+Independent cells here are a modelling assumption. Cells sharing a donor,
+correlated genes, paired measurements and relative abundances require a
+justified joint or conditional likelihood. A split by donor prevents
+donor leakage. It does not, by itself, justify multiplying independent
+gene-level likelihoods.
+
+## Why a fitted count likelihood needs a certificate
+
+To test a deletion with the other amplitudes free, write the reduced
+linear predictor as $\eta_0+Qb$. The columns of $Q$ give orthonormal
+coordinates for the permitted changes. Let $\ell$ be the validation log
+likelihood and $g$ its gradient in those coordinates at a trial fit $b$.
+Suppose the smallest eigenvalue of the negative Hessian is at least $m>0$
+throughout a ball of radius $R$ about $b$. Taylor's formula then gives
+$$
+\ell(b+h)\leq\ell(b)+g^\top h-m\|h\|^2/2,\qquad \|h\|\leq R.
+$$
+If $\|g\|<mR/2$, the whole boundary is worse than the centre. Concavity
+excludes any larger value outside the ball. Completing the square gives
+a global upper bound $\ell(b)+\|g\|^2/(2m)$. The numerical fit only
+chooses where to check this inequality.
+
+The radius limits each change in linear predictor to one. The curvature
+weights for Poisson with a log link, binomial with a logit link and
+negative binomial with a log link at size $t$ are respectively
+$\mu$, $w p(1-p)$ and $(y+t)p(1-p)$, where $w$ counts trials and
+$p=\mu/(\mu+t)$ in the last expression. Each weight stays above $e^{-1}$
+times its value at the centre, since the absolute derivative of its
+logarithm is at most one. Half the smallest such lower bound suffices
+for an orthonormal basis. In a Poisson regression with unknown row effects, conditioning on row
+totals gives a multinomial log likelihood. Each probability stays above
+$e^{-2}$ times its central value. The negative Hessian is a sum of row
+variances times row totals. Minimising over row constants gives the
+same lower bound on the space of centred row contrasts, with $e^{-2}$
+in place of $e^{-1}$. A singular design, an
+unresolved optimum or separation can lead to the saturated bound. This
+permits a separate mean for every observation and cannot yield a
+rejection. The `method` column records the calculation. All numerical
+checks use ordinary floating-point arithmetic.
+
+For negative-binomial size $t$, let $s(t)$ be the log probability at
+the observed count with its own mean and let $h(t;\mu)$ be the amount
+lost at mean $\mu$. Both increase with $t$. For a single cell,
+$h'(t)=u-1-\log u$ with $u=(t+y)/(t+\mu)$, and
+$h''(t)=-(y-\mu)^2/[(t+y)(t+\mu)^2]\leq0$. The limit $h(0;\mu)=0$
+gives $h(t;\mu)\geq\min(1,t/a)h(a;\mu)$ for every anchor $a>0$.
+A certified upper log likelihood at $a$ therefore supplies a uniform
+lower bound on the loss over each interval of sizes. Use the saturated
+probability at the upper endpoint and the loss bound at the lower
+endpoint. This covers the entire positive axis, including its tails.
+When the size varies by column, separate amplitude fits for the columns
+enlarge the null and preserve the bound.

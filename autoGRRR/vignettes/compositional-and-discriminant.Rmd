@@ -1,0 +1,147 @@
+---
+title: "Compositional Ordination, Discriminant Analysis, and Ordination Coverage"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Compositional Ordination, Discriminant Analysis, and Ordination Coverage}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+How does an environmental gradient affect the mix of taxa in a soil sample? Can tumour measurements help distinguish disease subtypes? Both problems involve several responses per individual. The first requires attention to sequencing depth and the second to the fact that class probabilities must add up to one.
+
+## Counts, proportions and sequencing depth
+
+Let $Y_{ij}$ be the count for taxon $j$ in site $i$. With a log link, a row intercept $b_i$ multiplies every fitted mean in that sample by the same amount. A column intercept $a_j$ gives each taxon its own baseline abundance. With predictors $X$ and low-rank coefficient matrix $CV^\top$,
+$$
+\log\mu_{ij}=b_i+a_j+(XCV^\top)_{ij}.
+$$
+If the exposure $s_i$ is known, use the offset $\log s_i$ in place of $b_i$. An observed library total calculated from the same taxa can itself change when one taxon blooms.
+
+For independent Poisson cells, conditioning on $N_i=\sum_jY_{ij}$ gives a multinomial distribution. The fitted probabilities are the fitted means divided by their row sum. For fixed slopes and positive totals, maximising over $b_i$ gives the same likelihood for the remaining parameters up to a constant. Zero observations are valid counts. A row with zero total supplies no information about its composition.
+
+Under a negative-binomial model, variance is $\mu_{ij}+\mu_{ij}^2/\theta_j$. Use `dispersion_mode = "column"` to allow a separate size $\theta_j$ for each taxon. Normalising the fitted means remains useful for prediction, but the same multinomial identity generally fails. Multiplying an observed count vector by a constant can change the fitted slopes because observations with different depths carry different amounts of information.
+
+For positive continuous proportions, the isometric log-ratio transformation (ILR) expresses ratios in $p-1$ orthonormal coordinates. Centred log ratios (CLR) retain $p$ coordinates summing to zero. Log ratios require a treatment of zeros. The centred arcsine contrast (CAC) can be calculated directly on proportions with zeros. `coda_transform()` implements these transformations.
+
+## When does fitting a sample effect help?
+
+The [script](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/05_compositional_and_discriminant.R) compares the models on simulated counts, Arctic soil data and a sediment composition. Jensen–Shannon divergence (JSD) is the mean of the two Kullback–Leibler divergences to the midpoint of the observed and predicted compositions. Bray–Curtis distance on proportions is half the sum of absolute differences. Smaller values indicate closer agreement.
+
+![Composition prediction in the simulation and in held-out soil samples](figures/fig5_coda_grda_benchmark.png)
+
+### A simulated bloom
+
+Four abundant taxa changed sharply along the first gradient in 10 simulated data sets with two underlying directions, 200 taxa, 120 training samples, 20-fold depth variation and negative-binomial size four. The row-effect model selected two directions in all ten runs and the fixed-offset model in four. Their average test JSDs were 0.00080 and 0.00146. The ILR model with pseudocount 0.5 gave 0.00103. [All methods and scores](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/coda_grda_sim_summary.csv) are available.
+
+### Arctic soil microbiome
+
+For each of 56 samples we have counts and environmental predictors. We retained an operational taxonomic unit (OTU) if detected in five or more **training** samples. This yielded 911 to 944 OTUs per fold. All models in a fold were scored on compositions restricted to its training panel. The table gives equal weight to the five folds. The rank and active counts describe a separate fit to all 56 samples with 985 OTUs. The rank ceiling for the three count fits was five in training folds and six for the full data fit.
+
+| Model | Full rank estimate | Active OTUs | Test JSD | Test Bray–Curtis |
+|:--|--:|--:|--:|--:|
+| Negative binomial, row effects | 4 | 985 | 0.1250 | 0.3605 |
+| Sparse response loadings, row effects | 5 | 406 | 0.1468 | 0.3909 |
+| Negative binomial, fixed offset | 4 | 985 | 0.1226 | 0.3570 |
+| CLR with pseudocount 0.5 | 3 | 985 | 0.1447 | 0.3842 |
+| Centred arcsine contrast | 3 | 985 | 0.1137 | 0.3389 |
+| Mean training composition | 0 | 0 | 0.1957 | 0.4748 |
+
+The centred arcsine model gave the smallest average errors here. The sparse count fit used fewer taxa for its environmental gradients at the cost of higher prediction error. Selected OTUs can be candidates for further study. Selection alone supplies no significance test. The [fold-level scores](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/coda_arctic_folds.csv) allow paired comparisons.
+
+```r
+library(autoGRRR)
+data(microbialdata, package = "gllvm")
+Y <- as.matrix(microbialdata$Y)
+Y <- Y[, colSums(Y > 0) >= 5, drop = FALSE]
+X <- model.matrix(~ pH + SOM + Phosp + Soiltype + Region - 1,
+                  data = microbialdata$X)
+colnames(X) <- make.names(colnames(X))
+basis <- qr(scale(X))
+X <- X[, basis$pivot[seq_len(basis$rank)], drop = FALSE]
+fit <- grrr(Y, X, family = grrr_nb(), row_intercept = TRUE,
+            column_intercept = TRUE, dispersion_mode = "column",
+            max_rank = 6L)
+P <- fitted_compositions(fit)
+stopifnot(max(abs(rowSums(P) - 1)) < 1e-8)
+head(clr_loadings(fit))
+ordplot(fit, X = X[, c("pH", "SOM", "Phosp")],
+        groups = microbialdata$X$Region,
+        top_predictors = 3, top_responses = 0, ellipses = TRUE)
+```
+
+![Soil samples and environmental variables on the first two fitted axes](figures/ordplot_arctic_coda.png)
+
+### Sand, silt and clay
+
+For `compositions::ArcticLake`, depth and log depth were used to model the three strictly positive sediment proportions. Both the Gamma log-link model with row and column effects and Gaussian regression on ILR coordinates selected one axis. Their fitted JSDs were 0.0117 and 0.0119. These are in-sample summaries.
+
+## Classifying tumours
+
+With $K$ classes, let $G$ have one column per class and one 1 per row. The columns sum to a constant, so at most $K-1$ independent class contrasts are available.
+
+* `grda_lda()` uses optimal scoring. It scales the indicators by inverse square roots of class counts and regresses orthogonal contrasts on the measured features. When the within-class covariance is nonsingular and all discriminant directions are retained, the unregularised dense fit spans the Fisher discriminant space. Automatic truncation, ridge regularisation and sparsity change the rule.
+* `grda_multinom()` uses Poisson regression with a row intercept on $G$. Conditioning on a row total of one yields class probabilities proportional to the exponentials of the linear predictors. These probabilities sum to one. Calibration must be assessed separately.
+
+```r
+library(autoGRRR)
+data(srbct, package = "mixOmics")
+fit_mult <- grda_multinom(srbct$gene, srbct$class, ridge_c = 1)
+fit_lda <- grda_lda(srbct$gene, srbct$class, ridge_c = 1)
+head(predict(fit_mult, type = "posterior"))
+ordplot(fit_mult, X = srbct$gene, top_predictors = 0, ellipses = TRUE)
+```
+
+![Discriminant scores of the training samples in the paediatric tumour data](figures/ordplot_srbct_multinom.png)
+
+The small round blue cell tumour panel (SRBCT) contains 63 profiles, 2,308 genes and four classes. Its scores below average the five stratified validation folds, giving each fold equal weight. The multinomial fit selected two axes on all samples and averaged 1.8 across training folds. The breast cancer example uses the supplied 150/70 split, 200 transcripts and three subtypes. For both data sets the gene counts refer to the training fit on the full development sample. A dash indicates a score that was not computed.
+
+| Panel | Rule | Genes | Accuracy | Log loss |
+|:--|:--|--:|--:|--:|
+| SRBCT | Ridge LDA | 2,308 | 98.2% | 0.293 |
+| SRBCT | Ridge multinomial | 2,308 | 91.3% | 0.321 |
+| SRBCT | `glmnet` multinomial | 42 | 100.0% | 0.054 |
+| SRBCT | Sparse partial least squares | 60 | 93.0% | — |
+| SRBCT | 10 principal components and LDA | 2,308 | 94.9% | 0.353 |
+| Breast | Ridge LDA | 200 | 98.6% | 0.237 |
+| Breast | Sparse multinomial | 6 | 84.3% | 0.415 |
+| Breast | Sparse LDA | 5 | 84.3% | 0.537 |
+| Breast | `glmnet` multinomial | 51 | 95.7% | 0.155 |
+| Breast | Sparse partial least squares | 39 | 95.7% | — |
+| Breast | 15 principal components and LDA | 200 | 98.6% | 0.180 |
+
+These preprocessed panels illustrate the effect of reducing the number of measurements. In particular, two rules can have the same proportion of correct classifications and different log losses. Independent cohorts would be required to evaluate clinical use.
+
+## Distances and shared ancestry
+
+For Bray–Curtis dissimilarities, `grda_dbrda()` double-centres squared distances and uses the positive principal coordinates as responses. The optional Lingoes or Cailliez correction changes the distances to address negative eigenvalues.
+
+```r
+library(autoGRRR)
+data(mite, mite.env, mite.pcnm, package = "vegan")
+D <- vegan::vegdist(mite, method = "bray")
+X <- model.matrix(~ SubsDens + WatrCont + Substrate + Shrub + Topo - 1,
+                  data = mite.env)
+fit_db <- grda_dbrda(D, X, W = mite.pcnm[, 1:4], add = "lingoes")
+ordplot(fit_db, X = X, groups = mite.env$Topo)
+```
+
+For a known positive-definite covariance across species, generalised least squares uses a different transformation. Factor the covariance as $LL^\top$ and premultiply the response, predictors **and intercept** by $L^{-1}$. Align the rows to the same species first. This example assumes a tree `tree`, traits `Y` and predictors `X` with unique species names.
+
+```r
+V <- ape::vcv(tree)
+id <- rownames(V)
+stopifnot(!anyDuplicated(id), !anyDuplicated(rownames(Y)),
+          !anyDuplicated(rownames(X)), all(id %in% rownames(Y)),
+          all(id %in% rownames(X)))
+L <- t(chol(V))
+white <- function(A) forwardsolve(L, as.matrix(A))
+fit_phylo <- grrr(white(Y[id, , drop = FALSE]), white(X[id, , drop = FALSE]),
+                  W = white(matrix(1, length(id), 1)),
+                  column_intercept = FALSE, scale_X = FALSE, scale_Y = FALSE)
+```
+
+The fit now concerns transformed responses. Back-transforming fitted means uses multiplication by $L$. Estimating the covariance from the same observations requires additional treatment of uncertainty. For valid independent tests see the [validation guide](https://tomwenseleers.github.io/autoGRRR/articles/validation.html).

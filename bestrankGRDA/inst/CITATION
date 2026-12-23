@@ -1,8 +1,0 @@
-bibentry(
-  bibtype = "Manual",
-  title   = "bestrankGRDA: Unified Generalised Exponential-Family Redundancy Analysis and GLM Reduced-Rank Regression with Automatic Best Rank Recovery",
-  author  = person("Tom", "Wenseleers"),
-  year    = "2026",
-  note    = "R package version 0.2.0",
-  url     = "https://tomwenseleers.github.io/bestrankGRDA/"
-)

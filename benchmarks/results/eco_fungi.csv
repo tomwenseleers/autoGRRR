@@ -1,4 +1,4 @@
 "dataset","method","k_selected","fit_time_s","test_auc","test_logloss"
-"gllvm::fungi (1666x166 binary)","bestrankGRDA Bernoulli-logit",6,20.76,0.891608279020831,0.172237786917636
-"gllvm::fungi (1666x166 binary)","bestrankGRDA Sparse Gaussian RDA",11,0.019999999999996,0.890475645403887,0.178684441650186
-"gllvm::fungi (1666x166 binary)","gllvm Binomial (fixed single k)",3,71.23,0.874266107161182,0.179990171974248
+"gllvm::fungi (1666x159 binary)","autoGRRR Bernoulli-logit",6,22.46,0.888846316109195,0.1684722710792
+"gllvm::fungi (1666x159 binary)","autoGRRR Sparse Gaussian RDA",11,0.00999999999999091,0.88973821214773,0.173410702113743
+"gllvm::fungi (1666x159 binary)","gllvm Binomial (fixed single k)",3,81.69,0.868006653294708,0.178041020399431

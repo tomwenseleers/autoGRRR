@@ -1,11 +1,11 @@
 # Benchmark 3: Multi-Omics Genomics (TCGA Breast Cancer miRNA -> mRNA, q > n;
 # Rat Liver Toxicity 3,116 genes) + Matrix-Free Sparse & OpenMP Scaling
-library(bestrankGRDA)
+library(autoGRRR)
 library(Matrix)
 library(mixOmics)
 library(pls)
 set.seed(5003)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/benchmarks/results"
+res_dir <- "benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 # ==============================================================================
@@ -31,24 +31,24 @@ knn_acc <- function(F_tr, y_tr, F_te, y_te, k_nn = 5L) {
   mean(pred == as.character(y_te))
 }
 
-# 1. Sparse bestrankGRDA (sparse = "predictors", automatic rank & miRNA selection!)
+# 1. Sparse grrr (sparse = "predictors", automatic rank & miRNA selection!)
 t0 <- proc.time()[3]
-f_tcga_sp <- bestrankGRDA(Y_tr, X_tr, sparse = "predictors", ic = "prediction",
+f_tcga_sp <- grrr(Y_tr, X_tr, sparse = "predictors", ic = "prediction",
                           max_rank = 6L, ridge_c = 0.5, ncores = 8L)
 t_sp <- proc.time()[3] - t0
 pr_sp <- predict(f_tcga_sp, newdata = X_te)
 r2_sp <- 1 - sum((Y_te - pr_sp)^2) / sum(sweep(Y_te, 2L, colMeans(Y_tr), "-")^2)
-F_te_sp <- bestrankGRDA:::.compute_new_scores(f_tcga_sp, X_te)
+F_te_sp <- autoGRRR:::.compute_new_scores(f_tcga_sp, X_te)
 acc_sp <- knn_acc(f_tcga_sp$F, sub_tr, F_te_sp, sub_te)
 
-# 2. Bi-sparse bestrankGRDA (sparse = "both")
+# 2. Bi-sparse grrr (sparse = "both")
 t0 <- proc.time()[3]
-f_tcga_bi <- bestrankGRDA(Y_tr, X_tr, sparse = "both", ic = "prediction",
+f_tcga_bi <- grrr(Y_tr, X_tr, sparse = "both", ic = "prediction",
                           max_rank = 6L, ridge_c = 0.5, ncores = 8L)
 t_bi <- proc.time()[3] - t0
 pr_bi <- predict(f_tcga_bi, newdata = X_te)
 r2_bi <- 1 - sum((Y_te - pr_bi)^2) / sum(sweep(Y_te, 2L, colMeans(Y_tr), "-")^2)
-F_te_bi <- bestrankGRDA:::.compute_new_scores(f_tcga_bi, X_te)
+F_te_bi <- autoGRRR:::.compute_new_scores(f_tcga_bi, X_te)
 acc_bi <- knn_acc(f_tcga_bi$F, sub_tr, F_te_bi, sub_te)
 
 # 3. pls::plsr (5-fold CV over 1..10 components)
@@ -73,12 +73,12 @@ pr_ms <- pr_ms_obj$predict[, , max(2L, f_tcga_sp$k)]
 r2_ms <- 1 - sum((Y_te - pr_ms)^2) / sum(sweep(Y_te, 2L, colMeans(Y_tr), "-")^2)
 acc_ms <- knn_acc(ms_tcga$variates$X, sub_tr, pr_ms_obj$variates, sub_te)
 
-# Independent held-out axis confirmation on 70 test patients!
-va_tcga <- validate_axes(f_tcga_sp, Y_te, X_te)
+# Correlated transcripts. Only report signed predictive gains.
+va_tcga <- validate_axes(f_tcga_sp, Y_te, X_te)[,c("axis","gain")]
 print(va_tcga, digits = 3, row.names = FALSE)
 
 tcga_df <- data.frame(
-  method = c("bestrankGRDA (sparse miRNA)", "bestrankGRDA (bi-sparse)",
+  method = c("grrr (sparse miRNA)", "grrr (bi-sparse)",
              "mixOmics::spls (fixed k, keepX=25)", "pls::plsr (5-fold CV)"),
   k_selected = c(f_tcga_sp$k, f_tcga_bi$k, max(2L, f_tcga_sp$k), k_pls),
   nnz_mirna = c(sum(rowSums(abs(f_tcga_sp$C)) > 0), sum(rowSums(abs(f_tcga_bi$C)) > 0),
@@ -107,19 +107,19 @@ med_time <- function(expr_fun, reps = 5L) {
   for (i in seq_len(reps)) { t0 <- proc.time()[3]; out <- expr_fun(); tt[i] <- proc.time()[3] - t0 }
   list(fit = out, time = stats::median(tt))
 }
-mt <- med_time(function() bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "prediction", ncores = 8L))
+mt <- med_time(function() grrr(Y_liv, X_liv, scale_Y = TRUE, ic = "prediction", ncores = 8L))
 f_liv_corr <- mt$fit; t_liv_corr <- mt$time
 
-mt <- med_time(function() bestrankGRDA(Y_liv, X_liv, scale_Y = TRUE, ic = "support", null_draws = 199L, ncores = 8L))
+mt <- med_time(function() grrr(Y_liv, X_liv, scale_Y = TRUE, ic = "support", null_draws = 199L, ncores = 8L))
 f_liv_wish <- mt$fit; t_liv_wish <- mt$time
 
-# 5-fold CV comparing bestrankGRDA (shrunk & unshrunk) vs pls::plsr (CV)
+# 5-fold CV comparing grrr (shrunk & unshrunk) vs pls::plsr (CV)
 folds_l <- sample(rep(1:5, length.out = nrow(Y_liv)))
 r2_liv_raw <- numeric(5); r2_liv_shr <- numeric(5); r2_liv_pls <- numeric(5)
 t_liv_pls_all <- 0
 for (fl in 1:5) {
   te <- which(folds_l == fl); tr <- setdiff(seq_len(nrow(Y_liv)), te)
-  fg <- bestrankGRDA(Y_liv[tr, ], X_liv[tr, ], scale_Y = TRUE, ic = "prediction", ncores = 8L)
+  fg <- grrr(Y_liv[tr, ], X_liv[tr, ], scale_Y = TRUE, ic = "prediction", ncores = 8L)
   pr_raw <- predict(fg, newdata = X_liv[te, ], shrink = FALSE)
   pr_shr <- predict(fg, newdata = X_liv[te, ], shrink = TRUE)
   denom <- sum(sweep(Y_liv[te, ], 2L, colMeans(Y_liv[tr, ]), "-")^2)
@@ -137,8 +137,8 @@ for (fl in 1:5) {
 }
 
 liv_df <- data.frame(
-  method = c("bestrankGRDA Corr. RDA (shrunk)", "bestrankGRDA Corr. RDA (raw)",
-             "bestrankGRDA Wishart (199 draws)", "pls::plsr (5-fold CV)"),
+  method = c("autoGRRR Corr. RDA (shrunk)", "autoGRRR Corr. RDA (raw)",
+             "autoGRRR Wishart (199 draws)", "pls::plsr (5-fold CV)"),
   k_full = c(f_liv_corr$k, f_liv_corr$k, f_liv_wish$k, NA),
   cv_gene_r2 = c(mean(r2_liv_shr), mean(r2_liv_raw), NA, mean(r2_liv_pls)),
   fit_time_s = c(t_liv_corr, t_liv_corr, t_liv_wish, t_liv_pls_all / 5)
@@ -174,10 +174,10 @@ for (sz in sp_sizes) {
   mem_sparse_mb <- as.numeric(object.size(Y_sp)) / 1e6
   mem_dense_mb <- 8 * as.double(nn) * pp / 1e6
 
-  mt <- med_time(function() bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = FALSE, ic = "prediction", ncores = 8L))
+  mt <- med_time(function() grrr(Y_sp, X_big, W = W_big, scale_Y = FALSE, ic = "prediction", ncores = 8L))
   f_cov <- mt$fit; t_cov <- mt$time
 
-  mt <- med_time(function() bestrankGRDA(Y_sp, X_big, W = W_big, scale_Y = TRUE, ic = "prediction", ncores = 8L))
+  mt <- med_time(function() grrr(Y_sp, X_big, W = W_big, scale_Y = TRUE, ic = "prediction", ncores = 8L))
   f_cor <- mt$fit; t_cor <- mt$time
 
   # Compare against dense vegan::rda only on smallest size (2000 x 1000)
@@ -212,9 +212,9 @@ Y_bo <- matrix(rbinom(n_o * p_o, 1L, plogis((eta_o - 1.4) * 2)), n_o, p_o)
 omp_rows <- list()
 for (nc_t in c(1L, 2L, 4L, 8L)) {
   for (job in list(
-    list(name = "Poisson-log GRDA (400x150)", expr = quote(bestrankGRDA(Y_po, X_o, family = poisson("log"), ic = "prediction", max_rank = 6L, ncores = nc_t))),
-    list(name = "NB2-log GRDA (400x150)", expr = quote(bestrankGRDA(Y_nbo, X_o, family = grda_nb(8), ic = "prediction", max_rank = 6L, ncores = nc_t))),
-    list(name = "Bernoulli-logit GRDA (400x150)", expr = quote(bestrankGRDA(Y_bo, X_o, family = binomial("logit"), ic = "prediction", max_rank = 6L, ncores = nc_t)))
+    list(name = "Poisson-log GRDA (400x150)", expr = quote(grrr(Y_po, X_o, family = poisson("log"), ic = "prediction", max_rank = 6L, ncores = nc_t))),
+    list(name = "NB2-log GRDA (400x150)", expr = quote(grrr(Y_nbo, X_o, family = grda_nb(8), ic = "prediction", max_rank = 6L, ncores = nc_t))),
+    list(name = "Bernoulli-logit GRDA (400x150)", expr = quote(grrr(Y_bo, X_o, family = binomial("logit"), ic = "prediction", max_rank = 6L, ncores = nc_t)))
   )) {
     t0 <- proc.time()[3]
     fit <- eval(job$expr)

@@ -1,0 +1,98 @@
+\section{Projection, regularisation and the noise reference}
+\label{app:projection}
+
+\subsection{The design behind a rank cap}
+
+\begin{proposition}
+Let $Z,X,Y_0$ have the meanings in Section~\ref{sec:selection}. Use orthonormal bases for the column spaces of $Z$ and $(I-P_Z)X$. Put $P_X=Q_XQ_X^\top$. With the empty projection interpreted as zero, the minimum of
+$\|Y_0-Z\Gamma-XB\|_F^2$ over all $\Gamma$ and $\rank B\le k$ is
+\begin{equation}
+  \|(I-P_Z-P_X)Y_0\|_F^2+
+             \sum_{d>k}s_d^2(Q_X^\top Y_0).
+  \label{eq:tail}
+\end{equation}
+A fitted value attaining it is $P_ZY_0+Q_XM_k$.
+\end{proposition}
+
+\begin{proof}
+For fixed $B$, least squares over $\Gamma$ leaves
+$(I-P_Z)Y_0-X_\perp B$. Write $X_\perp=Q_XT$ with $T$ of full row rank. Orthogonal decomposition separates its squared norm into the first term of Equation~\eqref{eq:tail} and $\|M-TB\|_F^2$. Multiplication by $T$ cannot increase rank. Conversely every matrix $A$ of rank at most $k$ in this space has the representation $A=TB$ with $B=T^\dagger A$, where $T^\dagger$ is the Moore--Penrose inverse. The best low-rank matrix approximation theorem \citep{ey} now gives the result. If $X_\perp$ has rank zero the constrained term contributes nothing.
+\end{proof}
+
+To calculate predictions it is helpful to specify the convention used when the design has a kernel. Write $X_s$ for the training design centred when an intercept is present and optionally divided by the predictor standard deviations. Let $D_Z=Z^\dagger X_s$ and decompose $X_s-ZD_Z=Q_X D R^\top$, where $D$ contains the positive singular values. For a fitted matrix $M_k$, the minimum-norm coefficient in the standardised design is $B_s=RD^{-1}M_k$. The link prediction for a new design $X_{s*},Z_*$ using the training means and scales is
+\[
+  O_*+Z_*Z^\dagger Y_0 + (X_{s*}-Z_*D_Z)B_s.
+\]
+If a new observation lies outside the row space of the training design, the choice of inverse can affect the prediction. Rescaling predictors can then change the meaning of minimum norm.
+
+The same proof with validation designs gives Equation~\eqref{eq:ranktest}. Numerical rank uncertainty requires care in a test. For a rank-deficient nuisance or predictor matrix the implementation may keep extra orthogonal columns from a complete basis for its column positions. Enlarging the nuisance space or the residualised predictor space can only lower the optimal residual. Indeed any old fit can still be represented by projecting its coefficients onto the enlarged spaces and absorbing the extra nuisance part. This gives a conservative upper likelihood bound. A residual indistinguishable from zero relative to the original sum of squares is rounded down to zero.
+
+\subsection{Noise, row contrasts and estimated dispersion}
+\label{app:scale}
+
+Suppose the elements of the error matrix are independent $N(0,\phi)$, and the designs and offset are fixed. To allow for a free common shift within each row, let $H$ have orthonormal columns spanning $\mathbf 1_p^\perp$. In the absence of such shifts take $H=I_p$. Denote the number of columns of $H$ by $b_0$. Multiplying on the right by $H$ expresses the $p-1$ contrasts without redundancy when a row shift is required. Multiplying the fitted contrast coordinates back by $H^\top$ returns row-centred effects. Subtracting row means gives the same nonzero singular values without forming $H$.
+
+Let $r_Z=\rank Z$ and $\nu=(n-r_Z-a)b_0$. Complete $[Q_Z,Q_X]$ to an orthogonal matrix using columns $Q_R$. Gaussian rotation invariance implies that $Q_X^\top Y_0H$ and $Q_R^\top Y_0H$ have independent errors, each with variance $\phi$ per entry. The second matrix has zero mean if the unrestricted mean model is correct. Hence
+\begin{equation}
+   \widehat\phi=\frac{\|Q_R^\top Y_0H\|_F^2}{\nu},\qquad
+   \nu\widehat\phi/\phi\ \sim\ \chi^2_\nu.
+   \label{eq:variance}
+\end{equation}
+No rank estimate appears in this formula. It uses residual directions unavailable even to the full constrained regression. The implementation uses it when there are at least five such row directions and a positive residual. At smaller residual dimension a spectral median estimate is available. That estimate divides the squared median singular value by the larger dimension and by the median of the associated Mar\v{c}enko--Pastur law \citep{mp,gd}. Its justification is asymptotic and it depends on the projected data.
+
+\begin{proposition}
+\label{prop:student}
+Under the global constrained null and the fixed-design assumptions above, the largest squared projected singular value divided by $\widehat\phi$ from Equation~\eqref{eq:variance} has the distribution
+\begin{equation}
+  T=\frac{\|G\|_{\rm op}^2}{D_\nu/\nu},
+  \qquad G_{ij}\ \overset{\rm iid}{\sim}\ N(0,1),\quad
+  D_\nu\sim\chi^2_\nu,\quad D_\nu\ \text{independent of }G,
+  \label{eq:student}
+\end{equation}
+where $G$ is $a\times b_0$ and $\|\cdot\|_{\rm op}$ is the largest singular value. An analytic level-$\alpha_{\rm s}$ cutoff is
+\[
+  \frac{\{\sqrt a+\sqrt{b_0}+\sqrt{2\log(2/\alpha_{\rm s})}\}^2}
+       {q_{\alpha_{\rm s}/2}(\chi^2_\nu)/\nu},
+\]
+where $q_u$ is the lower $u$ quantile. Alternatively the Monte Carlo order statistic in Section~\ref{sec:selection}, using independent draws of $T$, gives a level-$\alpha_{\rm s}$ comparison under repeated sampling.
+\end{proposition}
+\begin{proof}
+Under the null the first projected matrix has zero mean. The independent coordinates used in Equation~\eqref{eq:variance} give the ratio law. For the analytic comparison, the numerator exceeds its stated bound with probability at most $\alpha_{\rm s}/2$ by Gaussian concentration. The denominator falls below its lower quantile with probability $\alpha_{\rm s}/2$. Outside the union of those events $T$ cannot exceed the cutoff. For the simulation comparison let $j$ be the chosen order and $B_{\rm sim}$ the number of simulations. Among $B_{\rm sim}+1$ independent continuous observations the rank of the observed statistic is uniform. Strict exceedance has probability $(B_{\rm sim}+1-j)/(B_{\rm sim}+1)\le\alpha_{\rm s}$. The spectral selection with a common per-axis penalty is nonempty only on such an exceedance.
+\end{proof}
+
+When $a=1$, $T/b_0$ has the $F_{b_0,\nu}$ distribution, a useful independent implementation check. With fixed $\phi$ omit the denominator and use Equation~\eqref{eq:priceS}. Neither argument applies unchanged to empirical response standardisation, ridge shrinkage, a scale based on the projected median, or adaptive variance modelling. The implementation reports the residual degrees of freedom in \code{scale\_df} when Equation~\eqref{eq:student} is used. An infinite value means the calibration used a fixed reference scale, which may be a plug-in approximation.
+
+\subsection{The prediction crossing}
+\label{app:threshold}
+
+For fixed $a,b_0>0$ and $L\ge0$, let $A=a+b_0$ and $P=ab_0$. With $S>E_0$, the map $t\mapsto t+A+P/t$ is increasing for $t>\sqrt P$ and its inverse is the $t$ in Equation~\eqref{eq:priceP}. Thus the gain minus the price can be written
+\[
+       S-C^{\mathrm P}(S)=t-A-2L-3P/t .
+\]
+This is strictly increasing with $t$. At $S=E_0$ it is negative, and below the edge the price stays fixed at $2(E_0+L)$. There is one crossing, at
+\[
+    t_*=\frac{A+2L+\sqrt{(A+2L)^2+12P}}{2},
+    \qquad S_*=A+t_*+P/t_* .
+\]
+For $L=0$, $S_*=2A+8P/(A+\sqrt{A^2+12P})$, the squared rectangular hard threshold in unit noise \citep{gd}. Since $S_d$ decreases with $d$, the minimising prefix on this path includes exactly those terms with $S_d>S_*$ up to the ceiling. This last assertion needs dimensions and penalty weights fixed across terms. For overlapping sparse axes the loss is generally not a sum of the individual strengths.
+
+\subsection{Fixed support screening}
+\label{app:screen}
+
+Consider a predeclared predictor subset $I$ and response subset $J$ with no free row effects. Let $a_I$ be the rank of the residualised predictor subset. Under a white Gaussian global null the projected noise on these responses has $a_I$ rows and $|J|$ columns. A bound on the expected largest singular value by $\sqrt{a_I}+\sqrt{|J|}$ and the 1-Lipschitz property of that singular value give Equation~\eqref{eq:priceS} at level $\alpha_{\rm s}e^{-L_{I,J}}$ \citep{ds}. A union bound over the nonempty supports is valid because
+\[
+ \sum_{s=1}^q \binom qs\frac{1}{q\binom qs}=1
+\]
+and the same identity holds for the responses. Independence across the supports is unnecessary. Restricting signs within a support cannot enlarge its supremum. The exact finite-sample statement concerns fixed dimensions, a correctly specified noise law and a common known scale. It does not imply a bound after successively refitting nuisance parameters under different models, adapting information weights to the data or using a working likelihood for correlated responses.
+
+\subsection{Ridge regression and projected sums of squares}
+\label{app:ridge}
+
+For the spectral path consider the criterion $\|(I-P_Z)Y_0-X_\perp B\|_F^2+\lambda\|B\|_F^2$ on the standardised design. With $X_\perp=Q_XDR^\top$ as above, coefficients outside the span of $R$ only increase the penalty. Write $B=RA$. Completing the square gives a constant plus
+\[
+  \big\|(D^2+\lambda I)^{1/2}A-
+       D(D^2+\lambda I)^{-1/2}Q_X^\top Y_0\big\|_F^2 .
+\]
+Thus truncating the singular values of $M_\lambda=D(D^2+\lambda I)^{-1/2}Q_X^\top Y_0$ is exact for each fixed rank. The gain in this penalised objective is the sum of the retained squared singular values. It includes the ridge penalty and differs from the gain in residual sum of squares alone. The code uses $\lambda=\texttt{ridge\_c}\,\sum_iD_{ii}^2/a$ and substitutes $\sum_i D_{ii}^2/(D_{ii}^2+\lambda)$ as an effective predictor dimension. This trace is a measure of smoothing for the full ridge fit. Degrees of freedom for adaptive reduced-rank fits are more involved \citep{df}.
+
+For a sparse response the unregularised null residual sum of squares after adjustment is obtained as $\|Y\|_F^2-\|Q_Z^\top Y\|_F^2$. The calculation can be done per column for response scaling. Removing an additional row effect subtracts $p\|(I-P_Z)Y\mathbf 1_p/p\|_2^2$. Subtracting $\|Q_X^\top YH\|_F^2$ then yields the numerator in Equation~\eqref{eq:variance}. With $\lambda>0$ the corresponding smoother calculation includes signal shrinkage and loses the independence in Equation~\eqref{eq:student}.

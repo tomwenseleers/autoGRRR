@@ -5,14 +5,14 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Benchmarks: Simulations, Ecology, Multi-Omics Genomics, and Scaling • bestrankGRDA</title>
+<title>Prediction and rank benchmarks • autoGRRR</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Benchmarks: Simulations, Ecology, Multi-Omics Genomics, and Scaling">
+<meta property="og:title" content="Prediction and rank benchmarks">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -20,9 +20,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGRRR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 <li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/validation.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -42,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGRDA/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGRRR/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -56,766 +57,334 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Benchmarks: Simulations, Ecology, Multi-Omics Genomics, and Scaling</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/bestrankGRDA/blob/main/bestrankGRDA/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
+      <h1>Prediction and rank benchmarks</h1>
+
+
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
       <div class="d-none name"><code>benchmarks.Rmd</code></div>
     </div>
 
-    
-    
-<p>All benchmark scripts and CSV outputs are reproducible from the
-<code>benchmarks/</code> directory of the <a href="https://github.com/tomwenseleers/bestrankGRDA/tree/main/benchmarks" class="external-link">repository</a>
-(<code>01_simulation_calibration.R</code>,
-<code>02_ecology_benchmarks.R</code>,
-<code>03_genomics_and_scaling.R</code>, <code>04_make_figures.R</code>,
-and <code>check_results.R</code>). All timings were recorded on an
-8-core / 16-thread desktop workstation using the default
-<code>ncores = 8</code> OpenMP setting (except the explicit 1–8 thread
-scaling study).</p>
-<hr>
+
+
+<p>The <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/benchmarks" class="external-link">benchmark
+directory</a> contains R scripts and machine-readable tables. The
+comparisons below separate prediction of new responses, recovery of a
+generating rank and tests of rank hypotheses. These answer different
+questions.</p>
 <div class="section level2">
-<h2 id="simulation-calibration-null-control-snr-sweep-and-q-n-sparse-grda">1. Simulation Calibration: Null Control, SNR Sweep, and <span class="math inline">q &gt; n</span> Sparse GRDA<a class="anchor" aria-label="anchor" href="#simulation-calibration-null-control-snr-sweep-and-q-n-sparse-grda"></a>
+<h2 id="predicting-a-second-assay-in-breast-tumours">Predicting a second assay in breast tumours<a class="anchor" aria-label="anchor" href="#predicting-a-second-assay-in-breast-tumours"></a>
 </h2>
-<div class="float">
-<img src="figures/fig1_simulation_calibration.png" alt="Simulation calibration across Gaussian RDA SNR sweep, held-out test MSE, and high-dimensional q &gt; n sparse GRDA"><div class="figcaption">Simulation calibration across Gaussian RDA SNR
-sweep, held-out test MSE, and high-dimensional q &gt; n sparse
-GRDA</div>
-</div>
-<div class="section level3">
-<h3 id="a--gaussian-rda-snr-sweep-n-120-p-50-q-15-k-3-20-replicates-per-snr">1A. Gaussian RDA SNR Sweep (<span class="math inline">n = 120, p =
-50, q = 15, k = 3</span>, 20 replicates per SNR)<a class="anchor" aria-label="anchor" href="#a--gaussian-rda-snr-sweep-n-120-p-50-q-15-k-3-20-replicates-per-snr"></a>
-</h3>
-<table class="table">
+<p>With the supplied 150/70 split of the preprocessed
+<code>mixOmics</code> breast cancer data, we trained each model to
+predict 200 transcript measurements from 184 microRNAs. The reference
+for the test score is the vector of training means. Thus a score of 0.25
+means a 25% reduction in total squared error relative to that reference.
+The data revision matters. The <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R" class="external-link">analysis
+script</a> checks the checksum of the 200-transcript panel.</p>
+<table style="width:100%;" class="table">
 <colgroup>
-<col width="13%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
 </colgroup>
 <thead><tr class="header">
-<th align="right">Signal <span class="math inline">s_0</span>
-</th>
-<th align="center">
-<code>GRDA pred.</code> Exact / MSE</th>
-<th align="center">
-<code>GRDA Wishart</code> Exact / MSE</th>
-<th align="center">
-<code>vegan::rda + anova</code> Exact / MSE</th>
-<th align="center">
-<code>pls::plsr (CV)</code> Exact / MSE</th>
-<th align="center">
-<code>GRDA BIC</code> Exact / MSE</th>
+<th align="left">Model</th>
+<th align="right">Ceiling</th>
+<th align="right">Axes</th>
+<th align="right">Active microRNAs</th>
+<th align="right">Test score</th>
+<th align="right">Within subtype</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="right"><strong>0.00 (null)</strong></td>
-<td align="center">
-<strong>100%</strong> / <code>0.0085</code>
-</td>
-<td align="center">
-<strong>100%</strong> / <code>0.0085</code>
-</td>
-<td align="center">
-<strong>100%</strong> / <code>0.0082</code>
-</td>
-<td align="center">
-<strong>100%</strong> / <code>0.0082</code>
-</td>
-<td align="center">
-<strong>100%</strong> / <code>0.0085</code>
-</td>
-</tr>
-<tr class="even">
-<td align="right"><strong>0.85</strong></td>
-<td align="center">
-<code>0%</code> /
-<strong><code>0.0420</code></strong>
-</td>
-<td align="center">
-<code>35%</code> / <code>0.0535</code>
-</td>
-<td align="center">
-<code>50%</code> / <code>0.0554</code>
-</td>
-<td align="center">
-<code>0%</code> / <code>0.0487</code>
-</td>
-<td align="center">
-<code>0%</code> / <code>0.0521</code>
-</td>
-</tr>
-<tr class="odd">
-<td align="right"><strong>1.15</strong></td>
-<td align="center">
-<code>45%</code> /
-<strong><code>0.0432</code></strong>
-</td>
-<td align="center">
-<strong><code>95%</code></strong> /
-<code>0.0508</code>
-</td>
-<td align="center">
-<code>100%</code> / <code>0.0524</code>
-</td>
-<td align="center">
-<code>50%</code> / <code>0.0603</code>
-</td>
-<td align="center">
-<code>0%</code> / <code>0.0905</code>
-</td>
-</tr>
-<tr class="even">
-<td align="right"><strong>1.50</strong></td>
-<td align="center">
-<strong><code>100%</code></strong> /
-<strong><code>0.0392</code></strong>
-</td>
-<td align="center">
-<strong><code>100%</code></strong> /
-<code>0.0465</code>
-</td>
-<td align="center">
-<code>90%</code> / <code>0.0478</code>
-</td>
-<td align="center">
-<code>100%</code> / <code>0.0581</code>
-</td>
-<td align="center">
-<code>0%</code> / <code>0.1381</code>
-</td>
-</tr>
-<tr class="odd">
-<td align="right"><strong>2.00</strong></td>
-<td align="center">
-<strong><code>100%</code></strong> /
-<strong><code>0.0405</code></strong>
-</td>
-<td align="center">
-<code>95%</code> / <code>0.0462</code>
-</td>
-<td align="center">
-<code>90%</code> / <code>0.0460</code>
-</td>
-<td align="center">
-<code>70%</code> / <code>0.0633</code>
-</td>
-<td align="center">
-<code>0%</code> / <code>0.1611</code>
-</td>
-</tr>
-<tr class="even">
-<td align="right"><strong>3.00</strong></td>
-<td align="center">
-<strong><code>100%</code></strong> /
-<strong><code>0.0398</code></strong>
-</td>
-<td align="center">
-<strong><code>100%</code></strong> /
-<code>0.0416</code>
-</td>
-<td align="center">
-<code>90%</code> / <code>0.0456</code>
-</td>
-<td align="center">
-<code>0%</code> (<span class="math inline">\hat{k}=4.6</span>) / <code>0.0801</code>
-</td>
-<td align="center">
-<code>100%</code> / <code>0.0416</code>
-</td>
-</tr>
-<tr class="odd">
-<td align="right"><strong>Mean time</strong></td>
-<td align="center"><strong><code>2.1 ms</code></strong></td>
-<td align="center"><strong><code>1.9 ms</code></strong></td>
-<td align="center">
-<code>342 ms</code> (&gt;100× slower)</td>
-<td align="center"><code>18 ms</code></td>
-<td align="center"><strong><code>0.8 ms</code></strong></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>
-<code>GRDA prediction</code> with optimal singular-value shrinkage
-(<code>shrink = TRUE</code>) achieves the <strong>lowest held-out test
-MSE at every positive SNR</strong>.</li>
-<li>
-<code>GRDA support (Wishart)</code> matches
-<code>vegan::rda + anova</code> in weak-SNR rank detection without
-over-selecting at strong SNR, while running <strong>more than 100×
-faster</strong>.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="b--high-dimensional-q-200-n-100-sparse-grda-p-40-k-3-12-active-predictors">1B. High-Dimensional <span class="math inline">q = 200 &gt; n =
-100</span> Sparse GRDA (<span class="math inline">p = 40, k = 3</span>,
-12 active predictors)<a class="anchor" aria-label="anchor" href="#b--high-dimensional-q-200-n-100-sparse-grda-p-40-k-3-12-active-predictors"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="14%">
-<col width="11%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-</colgroup>
-<thead><tr class="header">
-<th align="right">Amplitude</th>
-<th>Method</th>
-<th align="right"><span class="math inline">\hat{k}</span></th>
-<th align="right">Exact Rank</th>
-<th align="right">Held-out <span class="math inline">R^2</span>
-</th>
-<th align="right">Predictor <span class="math inline">F_1</span>
-</th>
-<th align="right">Time (s)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="right"><code>0.6</code></td>
-<td><strong><code>bestrankGRDA (sparse X)</code></strong></td>
-<td align="right"><strong>3.00</strong></td>
-<td align="right"><strong>100%</strong></td>
-<td align="right"><strong><code>0.978</code></strong></td>
-<td align="right"><strong><code>0.964</code></strong></td>
-<td align="right"><code>0.16</code></td>
-</tr>
-<tr class="even">
-<td align="right"><code>0.6</code></td>
-<td><code>mixOmics::spls (oracle k=3, keepX=4)</code></td>
-<td align="right">3.00</td>
-<td align="right">—</td>
-<td align="right"><code>0.823</code></td>
-<td align="right"><code>0.937</code></td>
-<td align="right"><code>0.01</code></td>
-</tr>
-<tr class="odd">
-<td align="right"><code>0.6</code></td>
-<td><code>bestrankGRDA (dense)</code></td>
-<td align="right">3.00</td>
-<td align="right">100%</td>
-<td align="right"><code>0.442</code></td>
-<td align="right"><code>0.113</code></td>
-<td align="right"><code>0.01</code></td>
-</tr>
-<tr class="even">
-<td align="right"><code>0.6</code></td>
-<td><code>pls::plsr (5-fold CV)</code></td>
-<td align="right">5.83</td>
-<td align="right">0%</td>
-<td align="right"><code>0.400</code></td>
-<td align="right"><code>0.113</code></td>
-<td align="right"><code>0.04</code></td>
-</tr>
-<tr class="odd">
-<td align="right"><code>0.9</code></td>
-<td><strong><code>bestrankGRDA (sparse X)</code></strong></td>
-<td align="right"><strong>3.00</strong></td>
-<td align="right"><strong>100%</strong></td>
-<td align="right"><strong><code>0.991</code></strong></td>
-<td align="right"><strong><code>0.980</code></strong></td>
-<td align="right"><code>0.15</code></td>
-</tr>
-<tr class="even">
-<td align="right"><code>0.9</code></td>
-<td><code>mixOmics::spls (oracle k=3, keepX=4)</code></td>
-<td align="right">3.00</td>
-<td align="right">—</td>
-<td align="right"><code>0.852</code></td>
-<td align="right"><code>0.972</code></td>
-<td align="right"><code>0.01</code></td>
-</tr>
-<tr class="odd">
-<td align="right"><code>1.3</code></td>
-<td><strong><code>bestrankGRDA (sparse X)</code></strong></td>
-<td align="right"><strong>3.00</strong></td>
-<td align="right"><strong>100%</strong></td>
-<td align="right"><strong><code>0.995</code></strong></td>
-<td align="right"><strong><code>0.993</code></strong></td>
-<td align="right"><code>0.14</code></td>
-</tr>
-<tr class="even">
-<td align="right"><code>1.3</code></td>
-<td><code>mixOmics::spls (oracle k=3, keepX=4)</code></td>
-<td align="right">3.00</td>
-<td align="right">—</td>
-<td align="right"><code>0.865</code></td>
-<td align="right"><code>0.986</code></td>
-<td align="right"><code>0.02</code></td>
-</tr>
-</tbody>
-</table>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="real-community-ecology-soil-microbiome-benchmarks">2. Real Community Ecology &amp; Soil Microbiome Benchmarks<a class="anchor" aria-label="anchor" href="#real-community-ecology-soil-microbiome-benchmarks"></a>
-</h2>
-<div class="float">
-<img src="figures/fig2_ecology_microbiome.png" alt="Ecology and microbiome benchmarks: Oribatid mites, wood-decaying fungi, and Arctic soil 16S"><div class="figcaption">Ecology and microbiome benchmarks: Oribatid
-mites, wood-decaying fungi, and Arctic soil 16S</div>
-</div>
-<div class="section level3">
-<h3 id="a--oribatid-mites-veganmite-70-times-35-counts-env-4-spatial-pcnm-axes">2A. Oribatid Mites (<code>vegan::mite</code>, <span class="math inline">70 \times 35</span> counts, env + 4 spatial PCNM
-axes)<a class="anchor" aria-label="anchor" href="#a--oribatid-mites-veganmite-70-times-35-counts-env-4-spatial-pcnm-axes"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="15%">
-<col width="21%">
-<col width="21%">
-<col width="21%">
-<col width="21%">
-</colgroup>
-<thead><tr class="header">
-<th>Method</th>
-<th align="right"><span class="math inline">\hat{k}</span></th>
-<th align="right">Fit Time (s)</th>
-<th align="right">5-Fold CV <span class="math inline">\log(1+y)</span>
-<span class="math inline">R^2</span>
-</th>
-<th align="right">5-Fold CV NB2 LL Gain</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><strong><code>bestrankGRDA</code> NB2 (per-species <span class="math inline">\theta_j</span>)</strong></td>
-<td align="right"><strong>4</strong></td>
-<td align="right"><strong><code>1.07</code></strong></td>
-<td align="right"><code>0.556</code></td>
-<td align="right"><strong><code>+436</code></strong></td>
-</tr>
-<tr class="even">
-<td><strong><code>bestrankGRDA</code> NB2 Partial (<code>W</code> = 4
-PCNMs)</strong></td>
-<td align="right"><strong>3</strong></td>
-<td align="right"><strong><code>0.88</code></strong></td>
+<td align="left">Full ridge, tuned</td>
 <td align="right">—</td>
 <td align="right">—</td>
-</tr>
-<tr class="odd">
-<td>
-<code>gllvm</code> NB2 (<code>num.RR = 1..4</code> AIC,
-<code>sd.errors = FALSE</code>)</td>
-<td align="right">4</td>
-<td align="right">
-<code>12.54</code> (12× slower)</td>
-<td align="right"><code>0.567</code></td>
-<td align="right"><code>+359</code></td>
+<td align="right">184</td>
+<td align="right">0.288</td>
+<td align="right">0.147</td>
 </tr>
 <tr class="even">
-<td>
-<code><a href="https://vegandevs.github.io/vegan/reference/cca.html" class="external-link">vegan::rda</a></code> (Hellinger + <code>anova.cca</code>)</td>
-<td align="right">2</td>
-<td align="right"><code>0.18</code></td>
-<td align="right"><code>0.604</code></td>
-<td align="right">—</td>
+<td align="left">Dense, tuned</td>
+<td align="right">24</td>
+<td align="right">8</td>
+<td align="right">184</td>
+<td align="right">0.267</td>
+<td align="right">0.119</td>
 </tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="b--wood-decaying-fungi-gllvmfungi-1666-times-166-binary-276556-cells-8020-split">2B. Wood-Decaying Fungi (<code>gllvm::fungi</code>, <span class="math inline">1{,}666 \times 166</span> binary = <span class="math inline">276{,}556</span> cells, 80/20 split)<a class="anchor" aria-label="anchor" href="#b--wood-decaying-fungi-gllvmfungi-1666-times-166-binary-276556-cells-8020-split"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="13%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-</colgroup>
-<thead><tr class="header">
-<th>Method</th>
-<th align="right"><span class="math inline">\hat{k}</span></th>
-<th align="right">Fit Time (s)</th>
-<th align="right">Held-out ROC AUC</th>
-<th align="right">Held-out Log-Loss</th>
-<th align="right">Split-Sample Confirmed</th>
-</tr></thead>
-<tbody>
 <tr class="odd">
-<td><strong><code>bestrankGRDA</code> Bernoulli-logit</strong></td>
-<td align="right"><strong>6 (auto)</strong></td>
-<td align="right"><strong><code>20.76</code></strong></td>
-<td align="right"><strong><code>0.8916</code></strong></td>
-<td align="right"><strong><code>0.1722</code></strong></td>
-<td align="right"><strong>6 / 6 (<span class="math inline">p &lt;
-10^{-53}</span>)</strong></td>
+<td align="left">Sparse, tuned</td>
+<td align="right">24</td>
+<td align="right">8</td>
+<td align="right">148</td>
+<td align="right">0.209</td>
+<td align="right">0.035</td>
 </tr>
 <tr class="even">
-<td>
-<code>bestrankGRDA</code> Sparse Gaussian RDA
-(<code>dgCMatrix</code>)</td>
-<td align="right">11 (auto)</td>
-<td align="right"><code>0.02</code></td>
-<td align="right"><code>0.8905</code></td>
-<td align="right"><code>0.1787</code></td>
-<td align="right">—</td>
-</tr>
-<tr class="odd">
-<td>
-<code>gllvm</code> Binomial (<code>EVA + L-BFGS-B</code>, single
-fixed <span class="math inline">k</span>)</td>
-<td align="right">3 (fixed)</td>
-<td align="right"><code>71.23</code></td>
-<td align="right"><code>0.8743</code></td>
-<td align="right"><code>0.1800</code></td>
-<td align="right">—</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level3">
-<h3 id="c--arctic-soil-16s-microbiome-gllvmmicrobialdata-56-times-985-sparse-dgcmatrix-otus-63-4-zeros">2C. Arctic Soil 16S Microbiome (<code>gllvm::microbialdata</code>,
-<span class="math inline">56 \times 985</span> sparse
-<code>dgCMatrix</code> OTUs, <code>63.4%</code> zeros)<a class="anchor" aria-label="anchor" href="#c--arctic-soil-16s-microbiome-gllvmmicrobialdata-56-times-985-sparse-dgcmatrix-otus-63-4-zeros"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="15%">
-<col width="21%">
-<col width="21%">
-<col width="21%">
-<col width="21%">
-</colgroup>
-<thead><tr class="header">
-<th>Method</th>
-<th align="right"><span class="math inline">\hat{k}</span></th>
-<th align="right">Active OTUs</th>
-<th align="right">Fit Time (s)</th>
-<th align="right">5-Fold CV <span class="math inline">\log(1+y)</span>
-<span class="math inline">R^2</span>
-</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><strong><code>bestrankGRDA</code> NB2 (per-taxon <span class="math inline">\theta_j</span> + library offset)</strong></td>
-<td align="right">4</td>
-<td align="right">985</td>
-<td align="right"><code>6.58</code></td>
-<td align="right"><code>0.585</code></td>
-</tr>
-<tr class="even">
-<td><strong><code>bestrankGRDA</code> Sparse-OTU NB2
-(<code>sparse = "responses"</code>)</strong></td>
+<td align="left">Dense</td>
 <td align="right">6</td>
-<td align="right">
-<strong>406</strong> (<code>58.8%</code> pruned)</td>
-<td align="right"><code>4.27</code></td>
-<td align="right">—</td>
+<td align="right">6</td>
+<td align="right">184</td>
+<td align="right">0.273</td>
+<td align="right">0.119</td>
 </tr>
 <tr class="odd">
-<td><strong><code>bestrankGRDA</code> Sparse Gaussian RDA
-(<code>dgCMatrix</code>, <span class="math inline">\log(1+y)</span>)</strong></td>
-<td align="right">3</td>
-<td align="right">985</td>
-<td align="right"><code>0.01</code></td>
-<td align="right"><code>0.616</code></td>
-</tr>
-</tbody>
-</table>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="real-multi-omics-genomics-nine-exponential-family-models">3. Real Multi-Omics Genomics &amp; Nine Exponential-Family
-Models<a class="anchor" aria-label="anchor" href="#real-multi-omics-genomics-nine-exponential-family-models"></a>
-</h2>
-<div class="float">
-<img src="figures/fig3_genomics_and_edf.png" alt="Multi-omics genomics on TCGA breast cancer and 9-family exponential-family simulation grid"><div class="figcaption">Multi-omics genomics on TCGA breast cancer and
-9-family exponential-family simulation grid</div>
-</div>
-<div class="section level3">
-<h3 id="a--tcga-breast-cancer-multi-omics-n_mathrmtrain-150-n_mathrmtest-70-q-184-mirnas-n-to-p-200-mrnas">3A. TCGA Breast Cancer Multi-Omics (<span class="math inline">n_{\mathrm{train}} = 150, n_{\mathrm{test}} =
-70</span>, <span class="math inline">q = 184</span> miRNAs <span class="math inline">&gt; n \to p = 200</span> mRNAs)<a class="anchor" aria-label="anchor" href="#a--tcga-breast-cancer-multi-omics-n_mathrmtrain-150-n_mathrmtest-70-q-184-mirnas-n-to-p-200-mrnas"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="13%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-<col width="17%">
-</colgroup>
-<thead><tr class="header">
-<th>Method</th>
-<th align="right"><span class="math inline">\hat{k}</span></th>
-<th align="right">Active miRNAs</th>
-<th align="right">Independent Test mRNA <span class="math inline">R^2</span>
-</th>
-<th align="right">Unsupervised Subtype 5-NN</th>
-<th align="right">Time (s)</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><strong><code>bestrankGRDA</code>
-(<code>sparse = "predictors"</code>,
-<code>ridge_c = 0.5</code>)</strong></td>
+<td align="left">Sparse predictors</td>
+<td align="right">6</td>
 <td align="right">6</td>
 <td align="right">127</td>
-<td align="right"><strong><code>0.2485</code></strong></td>
-<td align="right">
-<code>87.1%</code> (61/70)</td>
-<td align="right"><code>0.37</code></td>
+<td align="right">0.249</td>
+<td align="right">0.080</td>
 </tr>
 <tr class="even">
-<td><strong><code>bestrankGRDA</code> (<code>sparse = "both"</code>,
-<code>ridge_c = 0.5</code>)</strong></td>
+<td align="left">Both factors sparse</td>
+<td align="right">6</td>
 <td align="right">6</td>
 <td align="right">117</td>
-<td align="right"><code>0.2283</code></td>
-<td align="right"><strong><code>90.0%</code> (63/70)</strong></td>
-<td align="right"><code>0.36</code></td>
+<td align="right">0.228</td>
+<td align="right">0.068</td>
 </tr>
 <tr class="odd">
-<td>
-<code><a href="https://rdrr.io/pkg/mixOmics/man/spls.html" class="external-link">mixOmics::spls</a></code> (fixed <span class="math inline">k =
-6</span>, <code>keepX = 25</code>)</td>
+<td align="left">Sparse detection rule</td>
 <td align="right">6</td>
-<td align="right">117</td>
-<td align="right"><code>0.2384</code></td>
-<td align="right">
-<code>87.1%</code> (61/70)</td>
-<td align="right"><code>0.05</code></td>
+<td align="right">6</td>
+<td align="right">124</td>
+<td align="right">0.245</td>
+<td align="right">0.075</td>
 </tr>
 <tr class="even">
-<td>
-<code><a href="https://khliland.github.io/pls/reference/mvr.html" class="external-link">pls::plsr</a></code> (5-fold CV)</td>
-<td align="right">10</td>
-<td align="right">184</td>
-<td align="right"><code>0.2389</code></td>
-<td align="right">
-<code>88.6%</code> (62/70)</td>
-<td align="right"><code>0.50</code></td>
+<td align="left">Sparse predictors</td>
+<td align="right">24</td>
+<td align="right">8</td>
+<td align="right">138</td>
+<td align="right">0.230</td>
+<td align="right">0.063</td>
 </tr>
 </tbody>
 </table>
+<p>The first three rows used the same five training folds for tuning.
+The others used <code>ridge_c = 0.5</code>. The two sparse fits with
+ceilings 12 and 24 agreed. Across 2,000 paired bootstrap resamples of
+the 70 test tumours, sparse prediction at the six-axis ceiling minus
+tuned full ridge gave a difference of −4.0 percentage points (95%
+interval −6.4 to −1.9). This conditions on the fitted models and the
+supplied feature panels.</p>
+<div class="float">
+<img src="figures/breast-expression.png" alt="Prediction error by model, transcript and subtype"><div class="figcaption">Prediction error by model, transcript and
+subtype</div>
 </div>
-<div class="section level3">
-<h3 id="b--rat-liver-toxicity-mixomicsliver-toxicity-64-times-3116-genes-leftarrow-10-clinical-chemistry-biomarkers">3B. Rat Liver Toxicity (<code>mixOmics::liver.toxicity</code>, <span class="math inline">64 \times 3{,}116</span> genes <span class="math inline">\leftarrow 10</span> clinical chemistry
-biomarkers)<a class="anchor" aria-label="anchor" href="#b--rat-liver-toxicity-mixomicsliver-toxicity-64-times-3116-genes-leftarrow-10-clinical-chemistry-biomarkers"></a>
-</h3>
+<p>The within-subtype score uses test labels to remove the subtype means
+of observed and predicted transcript levels separately. It is
+descriptive. Overall prediction of STC2 fell from 53.1% to 1.1% after
+this centring, while POSTN changed from 60.3% to 53.5%. The expression
+data do not establish direct microRNA regulation. In the six-axis sparse
+fit, the fifth and sixth axes each increased the prediction error. See
+the <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/breast_expression_deletion.csv" class="external-link">deletions</a>.</p>
+<p>The following earlier comparison includes a separate subtype
+classification task. It uses four particular regression settings for the
+middle panel, with no full-rank ridge comparator. The right panel
+reports <strong>simulation</strong> rank recovery, separate from the
+human data.</p>
+<div class="float">
+<img src="figures/fig3_genomics_and_edf.png" alt="Breast cancer scores, four assay predictors and nine model settings in simulation"><div class="figcaption">Breast cancer scores, four assay predictors and
+nine model settings in simulation</div>
+</div>
+<p>For a second expression study, five-fold validation in the <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/genomics_liver.csv" class="external-link">rat
+liver example</a> gave a gene prediction score of 0.153 without
+shrinkage and 0.224 with shrinkage for correlation RDA. The partial
+least squares comparison gave 0.250.</p>
+</div>
+<div class="section level2">
+<h2 id="predicting-fungal-occurrences-in-new-reserves">Predicting fungal occurrences in new reserves<a class="anchor" aria-label="anchor" href="#predicting-fungal-occurrences-in-new-reserves"></a>
+</h2>
+<p>The <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/fungal_reserves.R" class="external-link">grouped
+analysis</a> withheld all logs in each group of reserves. Five folds
+covered 1,666 logs from 53 reserves. Within each fold we retained
+species observed on at least ten training logs. This produced between
+148 and 158 responses. Seven predictor columns were available. All seven
+directions were retained in every fit.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Average of the five folds</th>
+<th align="right">Training prevalence</th>
+<th align="right">Binomial regression</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Log loss, lower is better</td>
+<td align="right">0.2087</td>
+<td align="right">0.1944</td>
+</tr>
+<tr class="even">
+<td align="left">AUC pooling all log–species pairs</td>
+<td align="right">0.809</td>
+<td align="right">0.850</td>
+</tr>
+<tr class="odd">
+<td align="left">Mean AUC within species</td>
+<td align="right">0.500</td>
+<td align="right">0.706</td>
+</tr>
+</tbody>
+</table>
+<div class="float">
+<img src="figures/fungi.png" alt="Held-out log loss, two kinds of AUC and individual contributions within folds"><div class="figcaption">Held-out log loss, two kinds of AUC and
+individual contributions within folds</div>
+</div>
+<p>A common species produces more presences than a rare one. Its
+prevalence alone therefore contributes to the pooled area under the
+receiver operating characteristic curve (AUC), although it cannot
+distinguish logs for that species. The within-species measure addresses
+that second question. The figures for each deletion are descriptive
+because logs and species can be dependent.</p>
+<p>An earlier <strong>random log split</strong> in the middle panel
+below retained 159 species from the training records. Its logistic fit
+had AUC 0.889 and log loss 0.1685 on held-out logs. This split can put
+logs from the same reserve on both sides. The other panels show partial
+ordination of mite data and an ordination of soil microbial counts.</p>
+<div class="float">
+<img src="figures/fig2_ecology_microbiome.png" alt="Mite ordination, one random log split and Arctic soil measurements"><div class="figcaption">Mite ordination, one random log split and Arctic
+soil measurements</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="how-rank-and-shrinkage-affect-prediction">How rank and shrinkage affect prediction<a class="anchor" aria-label="anchor" href="#how-rank-and-shrinkage-affect-prediction"></a>
+</h2>
+<p>The <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/rank_and_shrinkage.R" class="external-link">paired
+simulation</a> uses 120 training samples, 80 new samples, 15 predictors
+and 50 responses. The nonzero coefficient singular values are the signal
+multiplier times 1.15, 1 and 0.85. For each of 400 replicates at each
+strength the three rules see the same data. The errors below compare
+predicted and true test means, first using the fitted amplitudes and
+then shrinking only those amplitudes.</p>
 <table class="table">
 <colgroup>
 <col width="20%">
-<col width="26%">
-<col width="26%">
-<col width="26%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
 </colgroup>
 <thead><tr class="header">
-<th>Method</th>
-<th align="right">Full-Data <span class="math inline">\hat{k}</span>
-</th>
-<th align="right">5-Fold CV Gene <span class="math inline">R^2</span>
-</th>
-<th align="right">Fit Time (s)</th>
+<th align="right">Signal</th>
+<th align="left">Screening rule</th>
+<th align="right">Exact count out of 400</th>
+<th align="right">Raw error</th>
+<th align="right">Shrunk error</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><strong><code>bestrankGRDA</code> Correlation RDA
-(<code>shrink = TRUE</code>)</strong></td>
-<td align="right">4</td>
-<td align="right">
-<strong><code>0.2242</code></strong> (+46.2% over
-raw)</td>
-<td align="right"><strong><code>0.01</code></strong></td>
+<td align="right">0.85</td>
+<td align="left">Prediction</td>
+<td align="right">0</td>
+<td align="right">0.05016</td>
+<td align="right">0.04190</td>
 </tr>
 <tr class="even">
-<td>
-<code>bestrankGRDA</code> Correlation RDA
-(<code>shrink = FALSE</code>)</td>
-<td align="right">4</td>
-<td align="right"><code>0.1533</code></td>
-<td align="right"><code>0.01</code></td>
+<td align="right">0.85</td>
+<td align="left">Analytic detection</td>
+<td align="right">0</td>
+<td align="right">0.05074</td>
+<td align="right">0.04671</td>
 </tr>
 <tr class="odd">
-<td>
-<code>bestrankGRDA</code> Wishart
-(<code>null_draws = 199</code>)</td>
-<td align="right">5</td>
-<td align="right">—</td>
-<td align="right"><code>0.01</code></td>
+<td align="right">0.85</td>
+<td align="left">Simulated detection</td>
+<td align="right">124</td>
+<td align="right">0.05134</td>
+<td align="right">0.03581</td>
 </tr>
 <tr class="even">
-<td>
-<code><a href="https://khliland.github.io/pls/reference/mvr.html" class="external-link">pls::plsr</a></code> (5-fold CV)</td>
-<td align="right">—</td>
-<td align="right"><code>0.2496</code></td>
-<td align="right"><code>0.43</code></td>
+<td align="right">1.15</td>
+<td align="left">Prediction</td>
+<td align="right">194</td>
+<td align="right">0.05250</td>
+<td align="right">0.04233</td>
+</tr>
+<tr class="odd">
+<td align="right">1.15</td>
+<td align="left">Analytic detection</td>
+<td align="right">37</td>
+<td align="right">0.05735</td>
+<td align="right">0.04947</td>
+</tr>
+<tr class="even">
+<td align="right">1.15</td>
+<td align="left">Simulated detection</td>
+<td align="right">379</td>
+<td align="right">0.04923</td>
+<td align="right">0.03761</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level3">
-<h3 id="c--nine-exponential-family-models-54-nulls-108-signals-162-matrices">3C. Nine Exponential-Family Models (54 nulls + 108 signals = 162
-matrices)<a class="anchor" aria-label="anchor" href="#c--nine-exponential-family-models-54-nulls-108-signals-162-matrices"></a>
-</h3>
-<p>Across Gaussian RDA, Partial Gaussian RDA (<code>W</code>),
-Correlation RDA (<code>scale_Y = TRUE</code>), Poisson-log, NB2-log
-(common <span class="math inline">\theta</span> and per-species <span class="math inline">\theta_j</span>), Binomial-logit (<span class="math inline">w = 10</span>), Bernoulli-logit (<span class="math inline">w = 1</span>), and Gamma-log (auto <span class="math inline">\phi</span>), <code>bestrankGRDA</code> recovered
-<strong>54/54 (<code>100%</code>) exact nulls</strong> and
-<strong>107/108 (<code>99.1%</code>) exact signal ranks</strong> (mean
-<span class="math inline">R^2 = 0.963\text{–}0.998</span>).</p>
-<hr>
+<p>At 0.85 the prediction rank rule improved on simulated detection
+before shrinkage, and the ordering reversed after shrinkage. In another
+experiment using 200 predictors and 100 observations, the sparse fit
+recovered 97.8% of the test signal at multiplier 0.6, compared with
+44.2% for the dense fit. Both selected three axes on all twelve
+replicates. The true predictor sets were sparse and disjoint.</p>
+<p>The figure below is the original smaller supplementary experiment.
+Its Gaussian comparison used 20 replicates per strength (10 for the
+permutation method). Only the prediction rule received post-fit
+shrinkage in the middle panel. Use the paired experiment above to
+isolate the effect of rank selection. The strong signals in the nine
+model settings above gave the generating ranks in 108/108 signal
+matrices and 54/54 null matrices. Six null replicates per setting cannot
+estimate a 5% tail precisely.</p>
+<div class="float">
+<img src="figures/fig1_simulation_calibration.png" alt="Smaller rank simulation, unequal use of shrinkage, and the sparse design"><div class="figcaption">Smaller rank simulation, unequal use of
+shrinkage, and the sparse design</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="matrix-free-sparse-dgcmatrix-deterministic-openmp-scaling">4. Matrix-Free Sparse <code>dgCMatrix</code> &amp; Deterministic
-OpenMP Scaling<a class="anchor" aria-label="anchor" href="#matrix-free-sparse-dgcmatrix-deterministic-openmp-scaling"></a>
+<h2 id="screening-and-confirmation">Screening and confirmation<a class="anchor" aria-label="anchor" href="#screening-and-confirmation"></a>
 </h2>
+<p>In <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/orthogonal_calibration.R" class="external-link">10,000
+independent null experiments</a> with 30 residual degrees of freedom,
+the simulated 5% screen selected a nonzero rank in 4.81% of samples with
+known variance. Substituting an estimated scale into a fixed-scale
+reference increased this to 11.33%. The corrected calibration included
+variance estimation in every draw and gave 4.82%.</p>
+<p>An independent likelihood-ratio test serves a different purpose. A
+low-quality training prediction can result in little evidence on
+validation. At signal norm 5 in the <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/split_validation.R" class="external-link">split
+simulation</a>, rank zero was rejected in 269 of 400 trials with an
+unknown null variance. Using an average of 16 matrices for training
+raised this to 373 of 400, with the validation sample unchanged. The two
+caps, zero and one, were tested at 5% family-wise error by weighted
+Bonferroni. See the <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">inference
+guide</a>.</p>
 <div class="float">
-<img src="figures/fig4_sparse_and_openmp_scaling.png" alt="Matrix-free sparse dgCMatrix scaling up to 500M cells and deterministic OpenMP speedup"><div class="figcaption">Matrix-free sparse dgCMatrix scaling up to 500M
-cells and deterministic OpenMP speedup</div>
+<img src="figures/validation-design.png" alt="Evidence for nonzero regression rank with one or sixteen training matrices"><div class="figcaption">Evidence for nonzero regression rank with one or
+sixteen training matrices</div>
 </div>
-<div class="section level3">
-<h3 id="a--zero-densification-sparse-partial-rda-0-5-nonzeros-q-15-r-4-true-k-3">4A. Zero-Densification Sparse Partial RDA (<code>0.5%</code>
-nonzeros, <span class="math inline">q = 15, r = 4</span>, true <span class="math inline">k = 3</span>)<a class="anchor" aria-label="anchor" href="#a--zero-densification-sparse-partial-rda-0-5-nonzeros-q-15-r-4-true-k-3"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="11%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-</colgroup>
-<thead><tr class="header">
-<th>Dimensions (<span class="math inline">n \times p</span>)</th>
-<th align="right">Cells</th>
-<th align="right">Sparse RAM</th>
-<th align="right">Dense RAM</th>
-<th align="right">Partial Cov. RDA (<span class="math inline">\hat{k}</span> / Time)</th>
-<th align="right">Partial Corr. RDA (<span class="math inline">\hat{k}</span> / Time)</th>
-<th align="right">Dense <code><a href="https://vegandevs.github.io/vegan/reference/cca.html" class="external-link">vegan::rda</a></code>
-</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>2,000 × 1,000</code></td>
-<td align="right">2M</td>
-<td align="right"><code>0.13 MB</code></td>
-<td align="right"><code>16 MB</code></td>
-<td align="right">
-<code>3</code> /
-<strong><code>&lt; 0.01 s</code></strong>
-</td>
-<td align="right">
-<code>3</code> /
-<strong><code>&lt; 0.01 s</code></strong>
-</td>
-<td align="right"><code>1.22 s</code></td>
-</tr>
-<tr class="even">
-<td><code>10,000 × 2,000</code></td>
-<td align="right">20M</td>
-<td align="right"><code>1.21 MB</code></td>
-<td align="right"><code>160 MB</code></td>
-<td align="right">
-<code>3</code> /
-<strong><code>0.02 s</code></strong>
-</td>
-<td align="right">
-<code>3</code> /
-<strong><code>0.01 s</code></strong>
-</td>
-<td align="right">—</td>
-</tr>
-<tr class="odd">
-<td><code>25,000 × 5,000</code></td>
-<td align="right">125M</td>
-<td align="right"><code>7.50 MB</code></td>
-<td align="right"><code>1,000 MB</code></td>
-<td align="right">
-<code>3</code> /
-<strong><code>0.05 s</code></strong>
-</td>
-<td align="right">
-<code>3</code> /
-<strong><code>0.05 s</code></strong>
-</td>
-<td align="right">—</td>
-</tr>
-<tr class="even">
-<td><strong><code>50,000 × 10,000</code></strong></td>
-<td align="right"><strong>500M</strong></td>
-<td align="right"><strong><code>30.0 MB</code></strong></td>
-<td align="right"><strong><code>4,000 MB</code></strong></td>
-<td align="right"><strong><code>3</code> /
-<code>0.14 s</code></strong></td>
-<td align="right"><strong><code>3</code> /
-<code>0.13 s</code></strong></td>
-<td align="right">—</td>
-</tr>
-</tbody>
-</table>
 </div>
-<div class="section level3">
-<h3 id="b--bit-for-bit-deterministic-openmp-speedup-400-times-150-q-12-k-3">4B. Bit-for-Bit Deterministic OpenMP Speedup (<span class="math inline">400 \times 150</span>, <span class="math inline">q =
-12, k = 3</span>)<a class="anchor" aria-label="anchor" href="#b--bit-for-bit-deterministic-openmp-speedup-400-times-150-q-12-k-3"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="10%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="17%">
-</colgroup>
-<thead><tr class="header">
-<th>Task</th>
-<th align="right">1 Thread</th>
-<th align="right">2 Threads</th>
-<th align="right">4 Threads</th>
-<th align="right">8 Threads</th>
-<th align="right">8-Thread Speedup</th>
-<th align="center">Rank Across 1–8 Threads</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>Poisson-log GRDA</td>
-<td align="right"><code>21.42 s</code></td>
-<td align="right"><code>12.39 s</code></td>
-<td align="right"><code>6.75 s</code></td>
-<td align="right"><strong><code>4.37 s</code></strong></td>
-<td align="right"><strong><code>4.90×</code></strong></td>
-<td align="center">Identical (<span class="math inline">k =
-3</span>)</td>
-</tr>
-<tr class="even">
-<td>NB2-log GRDA</td>
-<td align="right"><code>17.49 s</code></td>
-<td align="right"><code>10.07 s</code></td>
-<td align="right"><code>5.84 s</code></td>
-<td align="right"><strong><code>3.64 s</code></strong></td>
-<td align="right"><strong><code>4.80×</code></strong></td>
-<td align="center">Identical (<span class="math inline">k =
-3</span>)</td>
-</tr>
-<tr class="odd">
-<td>Bernoulli-logit GRDA</td>
-<td align="right"><code>10.87 s</code></td>
-<td align="right"><code>6.75 s</code></td>
-<td align="right"><code>3.80 s</code></td>
-<td align="right"><strong><code>2.41 s</code></strong></td>
-<td align="right"><strong><code>4.51×</code></strong></td>
-<td align="center">Identical (<span class="math inline">k =
-3</span>)</td>
-</tr>
-</tbody>
-</table>
+<div class="section level2">
+<h2 id="memory-and-computation">Memory and computation<a class="anchor" aria-label="anchor" href="#memory-and-computation"></a>
+</h2>
+<p>A complete Gaussian spectral fit can project sparse responses
+directly. At 50,000 by 10,000, the particular sparse matrix occupied
+about 30 MB, compared with 4 GB for a dense double array. These are
+input sizes. The working memory also includes the dense design and
+smaller projected matrices. Iterative likelihood fits use a dense
+response. Archived timings describe a specific system and do not
+guarantee speedups on other hardware.</p>
+<div class="float">
+<img src="figures/fig4_sparse_and_openmp_scaling.png" alt="Sparse input size and elapsed time by thread count"><div class="figcaption">Sparse input size and elapsed time by thread
+count</div>
 </div>
+<p>Run <code>Rscript --vanilla benchmarks/check_results.R</code> from
+the repository root to verify the archived tables, including the paired
+comparison, molecular assay scores and clustered split. This check uses
+saved outputs. The data-generating and fitting scripts are in <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/benchmarks" class="external-link">benchmarks</a>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

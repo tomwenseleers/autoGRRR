@@ -1,0 +1,90 @@
+url: https://tomwenseleers.github.io/autoGRRR/
+title: autoGRRR
+llm-docs: false
+repo:
+  url:
+    home: https://github.com/tomwenseleers/autoGRRR/
+    source: https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR/
+    issue: https://github.com/tomwenseleers/autoGRRR/issues
+    user: https://github.com/
+destination: ../docs
+home:
+  title: "autoGRRR — Generalised reduced-rank regression and redundancy analysis"
+  description: >-
+    Generalised reduced-rank regression and redundancy analysis. Examples, model assumptions and independent validation in R.
+template:
+  bootstrap: 5
+  math-rendering: katex
+  theme: github-dark
+  bslib:
+    bg: "#fcfdfe"
+    fg: "#0f2537"
+    primary: "#00798c"
+    secondary: "#e6eff3"
+    base_font: "system-ui"
+    heading_font: "system-ui"
+    code_font: "Consolas"
+    border-radius: 0.55rem
+    navbar-bg: "#0b1d2e"
+    navbar-dark-color: "#e2f1f6"
+navbar:
+  bg: dark
+  type: dark
+  structure:
+    left: [examples, coda, theory, benchmarks, validation, reference, news]
+    right: [search, github]
+  components:
+    validation:
+      text: Inference
+      href: articles/validation.html
+    examples:
+      text: Examples
+      href: articles/examples.html
+    coda:
+      text: CoDA & Ordination
+      href: articles/compositional-and-discriminant.html
+    theory:
+      text: Theory & Complexity
+      href: articles/theory.html
+    benchmarks:
+      text: Benchmarks
+      href: articles/benchmarks.html
+reference:
+- title: Core Unified GRDA & GLM-RRR Engine
+  desc: Fit classical/partial/correlation RDA, pseudocount-free compositional GRDA (row + column intercepts), high-dimensional sparse or SVD-ridge RDA, exponential-family GLM-RRR, constrained NB2/Poisson/Binomial/Gamma ordination, and nonnegative constrained factorisations with automatic rank selection on dense or sparse dgCMatrix inputs.
+  contents:
+  - grrr
+  - glm_rrr
+  - grda_nb
+  - predict.autoGRRR
+  - coef.autoGRRR
+  - print.autoGRRR
+  - summary.autoGRRR
+- title: Compositional Ordination & Discriminant / db-RDA Wrappers
+  desc: Extract zero-sum CLR loadings and simplex compositions, apply CLR/ILR/CAC/ALR transforms, and fit Fisher LDA, reduced-rank multinomial logistic DA, and Gower distance-based RDA with automatic canonical rank selection.
+  contents:
+  - clr_loadings
+  - fitted_compositions
+  - coda_transform
+  - grda_lda
+  - predict.grda_lda
+  - print.grda_lda
+  - grda_multinom
+  - predict.grda_multinom
+  - print.grda_multinom
+  - grda_dbrda
+- title: ggplot2 Ordination Plotting
+  desc: Publication-ready ggplot2 biplots, triplots, discriminant ellipses, convex hulls, centroid spiders, and rank-selection scree diagnostics.
+  contents:
+  - ordplot
+  - ordplot.autoGRRR
+  - ordplot.grda_lda
+  - ordplot.grda_multinom
+- title: Random-Matrix Calibration & Independent Validation
+  desc: Compare projected Gaussian and local information criteria, calibrate the spectral screen and test specified nulls by independent likelihood ratios. The permutation diagnostic requires exchangeability.
+  contents:
+  - grda_component_price
+  - grda_wishart_threshold
+  - validate_axes
+  - validate_rank
+  - permute_axes

@@ -3,11 +3,11 @@ library(ggplot2)
 library(gridExtra)
 library(grid)
 
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/benchmarks/results"
+res_dir <- "benchmarks/results"
 out_dirs <- c(
-  "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA-paper/source/figures",
-  "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA/vignettes/figures",
-  "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA/man/figures"
+  "autoGRRR-paper/source/figures",
+  "autoGRRR/vignettes/figures",
+  "autoGRRR/man/figures"
 )
 for (d in out_dirs) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
@@ -20,7 +20,7 @@ save_fig <- function(plot_obj, stem, w, h) {
   }
 }
 
-# Shared publication theme (matching bestrankGMF & bestrankGTF)
+# Shared publication theme (matching autoGMF & autoGTF)
 col_navy   <- "#0b1d2e"
 col_teal   <- "#00798c"
 col_amber  <- "#e07a5f"
@@ -89,8 +89,8 @@ p1a <- ggplot(d1a, aes(x = s0, y = 100 * exact, colour = method, linetype = meth
   scale_linetype_manual(values = lty_1a) +
   scale_shape_manual(values = c(16, 17, 15, 18, 4, 3)) +
   scale_y_continuous(limits = c(0, 105), breaks = seq(0, 100, 25)) +
-  labs(title = "(a) Exact Rank Recovery (k = 3; s0 = 0 Null)",
-       subtitle = sprintf("Wishart matches vegan (%s); pls overfits at high SNR", speed_1a_lbl),
+  labs(title = "(a) Selected component count",
+       subtitle = "True rank zero at the origin and three elsewhere",
        x = expression("Signal strength " * s[0]), y = "Exact rank recovery (%)") +
   theme_pub() +
   guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
@@ -103,23 +103,23 @@ p1b <- ggplot(subset(d1a, s0 > 0), aes(x = s0, y = test_mse, colour = method, li
   scale_shape_manual(values = c(16, 17, 15, 18, 4, 3)) +
   scale_y_continuous(limits = c(0.03, 0.17)) +
   labs(title = "(b) Held-Out Test Prediction MSE",
-       subtitle = "GRDA prediction (shrunk) achieves lowest risk at every SNR",
+       subtitle = "Error against the generating mean of new responses",
        x = expression("Signal strength " * s[0]), y = "Mean squared prediction error") +
   theme_pub() +
   guides(colour = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
 
 d1c <- read.csv(file.path(res_dir, "sim_qgt_n_sparse.csv"))
 d1c$method <- factor(d1c$method, levels = c(
-  "bestrankGRDA (sparse X)", "mixOmics::spls (oracle k=3)",
-  "bestrankGRDA (dense)", "pls::plsr (5-fold CV)"
+  "grrr (sparse X)", "mixOmics::spls (oracle k=3)",
+  "grrr (dense)", "pls::plsr (5-fold CV)"
 ))
 pal_1c <- c(
-  "bestrankGRDA (sparse X)"     = col_teal,
+  "grrr (sparse X)"     = col_teal,
   "mixOmics::spls (oracle k=3)" = col_amber,
-  "bestrankGRDA (dense)"        = col_slate,
+  "grrr (dense)"        = col_slate,
   "pls::plsr (5-fold CV)"       = col_red
 )
-d1c_top <- subset(d1c, method == "bestrankGRDA (sparse X)")
+d1c_top <- subset(d1c, method == "grrr (sparse X)")
 d1c_top$x_pos <- as.numeric(factor(d1c_top$amp)) - 0.292
 p1c <- ggplot(d1c, aes(x = factor(amp), y = test_r2, fill = method)) +
   geom_col(position = position_dodge(width = 0.78), width = 0.72, colour = "white", linewidth = 0.25) +
@@ -128,7 +128,7 @@ p1c <- ggplot(d1c, aes(x = factor(amp), y = test_r2, fill = method)) +
   scale_fill_manual(values = pal_1c) +
   scale_y_continuous(limits = c(0, 1.12), breaks = seq(0, 1, 0.25)) +
   labs(title = "(c) High-Dim. Sparse GRDA (q = 200 > n = 100)",
-       subtitle = "100% exact rank & F1 = 0.96-0.99 vs oracle-rank sPLS",
+       subtitle = "The sparse fit uses a subset of the predictors",
        x = "True loading amplitude", y = expression("Held-out signal " * R^2)) +
   theme_pub() +
   guides(fill = guide_legend(nrow = 2))
@@ -161,14 +161,9 @@ df_env_arr <- data.frame(
   ly = env_cor[, 2] * rad_m * c(1.18, 1.12, 1.18, 1.35) + c(0.02, 0.02, -0.02, -0.045),
   label = c("Water", "SubsDens", "Hummock", "DenseShrub")
 )
-# Top 5 species by loading norm
-v_norm <- sqrt(rowSums(fm$V[, 1:2]^2))
-top_sp <- order(v_norm, decreasing = TRUE)[1:5]
-sp_sc <- rad_m * 0.72 / max(abs(fm$V[top_sp, 1:2]))
-df_sp_pts <- data.frame(
-  x = fm$V[top_sp, 1] * sp_sc, y = fm$V[top_sp, 2] * sp_sc,
-  label = colnames(mite_obj$Y_mite)[top_sp]
-)
+# Show three environmental directions to avoid crowding the sites.
+df_env_arr <- df_env_arr[1:3, , drop=FALSE]
+df_env_arr$label <- c("Water", "Bulk density", "Hummock")
 
 p2a <- ggplot(df_mite_sites, aes(x = Axis1, y = Axis2)) +
   geom_hline(yintercept = 0, colour = "#d5e0e6", linewidth = 0.4) +
@@ -177,22 +172,19 @@ p2a <- ggplot(df_mite_sites, aes(x = Axis1, y = Axis2)) +
   geom_segment(data = df_env_arr, aes(x = 0, y = 0, xend = x, yend = y),
                arrow = arrow(length = unit(0.16, "cm"), type = "closed"),
                colour = col_navy, linewidth = 0.7) +
-  geom_text(data = df_env_arr, aes(x = lx, y = ly, label = label),
-            colour = col_navy, fontface = "bold", size = 2.55) +
-  geom_point(data = df_sp_pts, aes(x = x, y = y), colour = col_amber, shape = 4, size = 2.2, stroke = 0.9) +
-  geom_text(data = df_sp_pts, aes(x = x, y = y, label = label), colour = col_amber,
-            size = 2.3, vjust = -0.6, fontface = "italic") +
+  geom_label(data = df_env_arr, aes(x = lx, y = ly, label = label),
+             colour = col_navy, fontface = "bold", size = 2.6,
+             linewidth = 0, label.padding = unit(0.08, "lines")) +
   coord_cartesian(xlim = c(-0.34, 0.30)) +
   scale_colour_gradient(low = "#f4a261", high = "#005f73", name = "Water") +
-  labs(title = "(a) Oribatid Mites: Partial NB2 Triplot",
-       subtitle = sprintf("70 x 35 counts conditioned on 4 spatial PCNMs (k = 3, %.2f s)",
-                          read.csv(file.path(res_dir, "eco_mite.csv"))$fit_time_s[2]),
+  labs(title = "(a) Partial ordination of oribatid mites",
+       subtitle = "70 sites, 35 species and four spatial covariates",
        x = "Partial NB2 Canonical Axis 1", y = "Partial NB2 Canonical Axis 2") +
   theme_pub() +
   theme(legend.title = element_text(size = 7.8, colour = col_navy, face = "bold"),
         legend.key.height = unit(0.45, "lines"))
 
-# Panel 2b: Fungi 1666 x 166 binary (AUC + Runtime + LogLoss comparison)
+# Panel 2b: Fungi 1666 x 159 binary (AUC + Runtime + LogLoss comparison)
 d2b <- read.csv(file.path(res_dir, "eco_fungi.csv"))
 d2b$short <- factor(c("GRDA\nBernoulli\n(auto k=6)", "GRDA\nSparse Gauss.\n(auto k=11)", "gllvm EVA\nBinomial\n(fixed k=3)"),
                     levels = c("GRDA\nBernoulli\n(auto k=6)", "GRDA\nSparse Gauss.\n(auto k=11)", "gllvm EVA\nBinomial\n(fixed k=3)"))
@@ -204,9 +196,8 @@ p2b <- ggplot(d2b, aes(x = short, y = test_auc, fill = short)) +
   geom_text(aes(label = lbl), vjust = -0.25, size = 2.55, colour = col_navy, fontface = "bold", lineheight = 0.95) +
   scale_fill_manual(values = c(col_teal, col_green, col_amber)) +
   coord_cartesian(ylim = c(0.84, 0.922)) +
-  labs(title = "(b) Wood-Decaying Fungi (276,556 Cells)",
-       subtitle = sprintf("%.1fx faster than fixed-rank gllvm, higher AUC & lower log-loss",
-                          d2b$fit_time_s[3] / d2b$fit_time_s[1]),
+  labs(title = "(b) Occurrence of wood-inhabiting fungi",
+       subtitle = "Single split with species screened on training logs",
        x = NULL, y = "Held-out Test ROC AUC") +
   theme_pub() +
   theme(legend.position = "none")
@@ -236,8 +227,8 @@ p2c <- ggplot(df_mic, aes(x = Axis1, y = Axis2)) +
             colour = col_navy, fontface = "bold", size = 2.7) +
   scale_colour_manual(values = c("Aus" = col_amber, "Kil" = col_teal, "NyA" = col_purple)) +
   scale_size_continuous(range = c(1.6, 4.0), guide = "none") +
-  labs(title = "(c) Arctic Soil 16S (56 x 985 Sparse OTUs)",
-       subtitle = "NB2 + library offset (k = 4); point size = soil pH",
+  labs(title = "(c) Arctic soil microbiome",
+       subtitle = "NB2 with library offset and point size by soil pH",
        x = "NB2 Canonical Axis 1", y = "NB2 Canonical Axis 2") +
   theme_pub()
 
@@ -259,8 +250,8 @@ p3a <- ggplot(df_tcga_pts, aes(x = Axis1, y = Axis2, colour = Subtype, shape = S
   geom_point(size = 2.5, alpha = 0.9) +
   scale_colour_manual(values = c("Basal" = col_red, "Her2" = col_amber, "LumA" = col_teal)) +
   scale_shape_manual(values = c(16, 17, 15)) +
-  labs(title = "(a) TCGA Breast Cancer (70 Held-Out Patients)",
-       subtitle = "184 miRNAs -> 200 mRNAs (q > n); unseen subtypes",
+  labs(title = "(a) Breast tumours in the TCGA test set",
+       subtitle = "184 microRNAs predicting 200 transcripts in 70 samples",
        x = "Sparse GRDA Canonical Axis 1", y = "Sparse GRDA Canonical Axis 2") +
   theme_pub()
 
@@ -278,8 +269,7 @@ p3b <- ggplot(d3b, aes(x = short, y = test_mrna_r2, fill = short)) +
   scale_fill_manual(values = c(col_teal, col_green, col_amber, col_slate)) +
   coord_cartesian(ylim = c(0, 0.305)) +
   labs(title = "(b) TCGA Test mRNA R2 & Subtype 5-NN",
-       subtitle = sprintf("Highest test R2 (%.3f) & bi-sparse 5-NN (%.1f%%) in %.1f s",
-                          d3b$test_mrna_r2[1], 100 * d3b$test_subtype_5nn[2], d3b$time_s[1]),
+       subtitle = "Fixed model settings with a six-axis ceiling for sparse fits",
        x = NULL, y = expression("Independent test mRNA " * R^2)) +
   theme_pub() +
   theme(legend.position = "none")
@@ -292,7 +282,7 @@ p3c <- ggplot(d1b, aes(x = 100 * sig_exact, y = family_label)) +
             hjust = 1.05, colour = "white", fontface = "bold", size = 2.45) +
   scale_x_continuous(limits = c(0, 104), breaks = seq(0, 100, 25)) +
   labs(title = "(c) 9 Exponential-Family Models (162 Matrices)",
-       subtitle = "54/54 (100%) nulls & 107/108 (99.1%) signals",
+       subtitle = "Six null and twelve signal replicates per model",
        x = "Exact signal rank recovery (%)", y = NULL) +
   theme_pub() +
   theme(axis.text.y = element_text(size = 7.6, colour = col_navy))
@@ -328,7 +318,7 @@ p4a <- ggplot(d4a_long, aes(x = cells_M, y = time_s, colour = Method, shape = Me
   scale_y_log10(breaks = c(0.01, 0.1, 1.0), labels = c("0.01 s", "0.1 s", "1.0 s")) +
   scale_colour_manual(values = c(col_teal, col_amber)) +
   labs(title = "(a) Matrix-Free Sparse dgCMatrix Scaling",
-       subtitle = "Zero densification up to 500M cells (>100x faster than vegan at 2M)",
+       subtitle = "Sparse input, up to 500 million matrix entries",
        x = "Response matrix cells (n x p, log scale)", y = "Wall-clock runtime (s, log scale)") +
   theme_pub() +
   guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
@@ -347,8 +337,8 @@ p4b <- ggplot(d4b, aes(x = ncores, y = speedup, colour = task, shape = task)) +
   scale_x_continuous(breaks = c(1, 2, 4, 8), limits = c(0.9, 9.7)) +
   scale_y_continuous(limits = c(0.8, 5.2), breaks = 1:5) +
   scale_colour_manual(values = c(col_amber, col_green, col_teal)) +
-  labs(title = "(b) Bit-for-Bit Deterministic OpenMP Speedup",
-       subtitle = "400 x 150 EDF GRDA (exact k = 3 identical across 1-8 threads)",
+  labs(title = "(b) Parallel execution with OpenMP",
+       subtitle = "Three axes selected at each thread count",
        x = "OpenMP threads (ncores)", y = "Wall-clock speedup vs 1 thread") +
   theme_pub() +
   guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))

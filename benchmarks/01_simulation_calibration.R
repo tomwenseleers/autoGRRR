@@ -1,11 +1,11 @@
 # Benchmark 1: Simulation Calibration (Null Control, SNR Sweep vs vegan/pls,
 # 8-Family EDF GLM-RRR vs VGAM/gllvm, and High-Dimensional q > n Sparse GRDA vs mixOmics/pls)
-library(bestrankGRDA)
+library(autoGRRR)
 library(vegan)
 library(pls)
 library(mixOmics)
 set.seed(5001)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/benchmarks/results"
+res_dir <- "benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 cat("=== Benchmark 1A: Gaussian RDA Null Control & SNR Sweep (n=120, p=50, q=15, k=3, 20 reps) ===\n")
@@ -35,12 +35,12 @@ for (s0 in snrs) {
     }
     Y <- S_tr + matrix(rnorm(n * p), n, p)
 
-    # 1. bestrankGRDA criteria
+    # 1. autoGRRR criteria
     for (cfg in list(
-      list(name = "GRDA prediction", fn = function() bestrankGRDA(Y, X, ic = "prediction")),
-      list(name = "GRDA support (an.)", fn = function() bestrankGRDA(Y, X, ic = "support")),
-      list(name = "GRDA support (Wishart)", fn = function() bestrankGRDA(Y, X, ic = "support", null_draws = 199L)),
-      list(name = "GRDA BIC", fn = function() bestrankGRDA(Y, X, ic = "bic"))
+      list(name = "GRDA prediction", fn = function() grrr(Y, X, ic = "prediction")),
+      list(name = "GRDA support (an.)", fn = function() grrr(Y, X, ic = "support")),
+      list(name = "GRDA support (Wishart)", fn = function() grrr(Y, X, ic = "support", null_draws = 199L)),
+      list(name = "GRDA BIC", fn = function() grrr(Y, X, ic = "bic"))
     )) {
       t0 <- proc.time()[3]
       fit <- cfg$fn()
@@ -113,13 +113,13 @@ run_fam_b <- function(label, family, gen_fn, fit_args = list()) {
   for (rep in seq_len(nrep_b)) {
     if (rep <= 6L) {
       g0 <- gen_fn(0L)
-      f0 <- do.call(bestrankGRDA, c(list(Y = g0$Y, X = g0$X, W = g0$W, family = family,
+      f0 <- do.call(grrr, c(list(Y = g0$Y, X = g0$X, W = g0$W, family = family,
                                          ic = "prediction", max_rank = 6L), fit_args))
       if (f0$k == 0L) null_ok <- null_ok + 1L
     }
     gs <- gen_fn(2L)
     t0 <- proc.time()[3]
-    fs <- do.call(bestrankGRDA, c(list(Y = gs$Y, X = gs$X, W = gs$W, family = family,
+    fs <- do.call(grrr, c(list(Y = gs$Y, X = gs$X, W = gs$W, family = family,
                                        ic = "prediction", max_rank = 6L), fit_args))
     times[rep] <- proc.time()[3] - t0
     if (fs$k == 2L) sig_ok <- sig_ok + 1L
@@ -219,28 +219,28 @@ for (amp in c(0.6, 0.9, 1.3)) {
     S_tr <- X %*% C_tr %*% t(V_tr); S_te <- X_te %*% C_tr %*% t(V_tr)
     Y <- S_tr + matrix(rnorm(n_s * p_s), n_s, p_s)
 
-    # 1. Sparse bestrankGRDA (sparse = "predictors")
+    # 1. Sparse grrr (sparse = "predictors")
     t0 <- proc.time()[3]
-    f_sp <- bestrankGRDA(Y, X, sparse = "predictors", ic = "prediction", max_rank = 6L)
+    f_sp <- grrr(Y, X, sparse = "predictors", ic = "prediction", max_rank = 6L)
     t_sp <- proc.time()[3] - t0
     pr_sp <- predict(f_sp, newdata = X_te)
     sel_sp <- which(rowSums(abs(f_sp$C)) > 0)
     tp <- length(intersect(sel_sp, 1:12))
     f1_sp <- if (length(sel_sp) > 0L) 2 * tp / (length(sel_sp) + 12) else 0
     rows_1c[[length(rows_1c) + 1L]] <- data.frame(
-      amp = amp, method = "bestrankGRDA (sparse X)", rep = rep,
+      amp = amp, method = "grrr (sparse X)", rep = rep,
       k_hat = f_sp$k, exact = as.numeric(f_sp$k == 3L),
       test_r2 = 1 - sum((S_te - pr_sp)^2) / sum(S_te^2),
       pred_f1 = f1_sp, time_s = t_sp
     )
 
-    # 2. Dense bestrankGRDA (unpenalised spectral q > n)
+    # 2. Dense grrr (unpenalised spectral q > n)
     t0 <- proc.time()[3]
-    f_dn <- bestrankGRDA(Y, X, sparse = FALSE, ic = "prediction", max_rank = 6L)
+    f_dn <- grrr(Y, X, sparse = FALSE, ic = "prediction", max_rank = 6L)
     t_dn <- proc.time()[3] - t0
     pr_dn <- predict(f_dn, newdata = X_te)
     rows_1c[[length(rows_1c) + 1L]] <- data.frame(
-      amp = amp, method = "bestrankGRDA (dense)", rep = rep,
+      amp = amp, method = "grrr (dense)", rep = rep,
       k_hat = f_dn$k, exact = as.numeric(f_dn$k == 3L),
       test_r2 = 1 - sum((S_te - pr_dn)^2) / sum(S_te^2),
       pred_f1 = 2 * 12 / (q_s + 12), time_s = t_dn

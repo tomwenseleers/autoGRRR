@@ -1,5 +1,5 @@
 "method","k_full","cv_gene_r2","fit_time_s"
-"bestrankGRDA Corr. RDA (shrunk)",4,0.224249050727013,0.0100000000000002
-"bestrankGRDA Corr. RDA (raw)",4,0.153287178411005,0.0100000000000002
-"bestrankGRDA Wishart (199 draws)",5,NA,0.00999999999999979
+"autoGRRR Corr. RDA (shrunk)",4,0.224249050727013,0.0100000000000002
+"autoGRRR Corr. RDA (raw)",4,0.153287178411005,0.0100000000000002
+"autoGRRR Wishart (199 draws)",5,NA,0.00999999999999979
 "pls::plsr (5-fold CV)",NA,0.249643121052323,0.428

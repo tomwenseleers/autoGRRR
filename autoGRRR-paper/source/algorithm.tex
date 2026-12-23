@@ -1,0 +1,114 @@
+\section{How to decide whether to retain another axis}
+\label{sec:selection}
+
+We choose among fits by adding an amount $C_d^\star$ for each fitted axis to the scaled deviance. The superscript distinguishes the choice of criterion and the symbol is separate from the weight matrix $C$. We minimise
+\begin{equation}
+ \mathcal Q_\star=D(\eta)+\sum_{d=1}^k C_d^\star.
+ \label{eq:Q}
+\end{equation}
+The penalty puts the improvement in fit on the scale of the cost of finding an axis. A fixed price per parameter would ignore two facts. We can choose both ends of a rank-one product to track the observed noise, and the usefulness of an estimated direction depends on the strength of the signal. We start with the case where both effects are well understood.
+
+\subsection{Gaussian regression reduces to a smaller matrix}
+
+For the moment suppose errors are independent Gaussian with common known variance $\phi$, no entries are missing, the link is the identity and there are no row effects. Let $Y_0=Y-O$. Choose a matrix $Q_Z$ with orthonormal columns spanning $Z$. Its projection $P_Z=Q_ZQ_Z^\top$ returns the fitted part from separately regressing each response on $Z$. If $Z$ is empty let $P_Z=0$. Remove this part of each predictor and form
+\[
+  X_\perp=(I-P_Z)X,\qquad
+  a=\rank(X_\perp),\qquad M=Q_X^\top Y_0,
+\]
+where the $a$ orthonormal columns of $Q_X$ span $X_\perp$. The matrix $M$ has only $a$ rows and $p$ columns, however many samples were observed. Its columns give the coordinates of the part of each response that can be fitted by $X$ after adjustment for $Z$.
+
+Decompose $M$ by a singular value decomposition (SVD),
+$M=\sum_{d=1}^{\min(a,p)}s_du_dv_d^\top$, with $s_1\ge s_2\ge\cdots\ge0$. The left and right vectors each form an orthonormal set. The best constrained contribution to a least-squares fit at rank $k$ is $Q_X M_k$, where $M_k$ keeps the first $k$ summands. The unconstrained adjustment is $P_ZY_0$. The proof in Appendix~\ref{app:projection} also gives an expression for predicting new observations. In particular removing $Z$ from the training predictors must be accompanied by the same fitted transformation on future predictors.
+
+Adding the $d$th direction reduces the scaled deviance by precisely
+$S_d=s_d^2/\phi$. An orthogonal projection also has a statistical benefit. Each noise column is transformed to $a$ independent Gaussian entries with variance $\phi$, so the projected matrix has a white noise reference. White means that after division by $\sqrt\phi$ the errors have unit variance and no correlations. We can therefore use a calculation for an $a$ by $p$ noise matrix. Using $n$ in place of $a$ would charge the regression for searching many directions that its design could never use.
+
+\paragraph{Example.}
+Suppose there are 100 samples and four linearly independent predictors after adjustment, with 25 responses. The squared leading singular value of an $a$ by $p$ white noise matrix has a large-sample upper spectral edge near $(\sqrt a+\sqrt p)^2=49$. The corresponding unconstrained calculation using 100 rows gives 225. The edge describes the scale of the largest noise fluctuation in a large matrix. It is not a finite-sample quantile. The choice of dimensions makes a substantial difference even before we specify the error probability.
+
+\subsection{Is the fitted axis useful for prediction?}
+
+Take the loss to be the sum of squared errors in estimating the projected signal. A retained singular component has been fitted to the same observations used to find its directions. Retaining its full observed amplitude can therefore introduce considerable noise. The asymptotic calculation for a low-rank perturbation of a large white noise matrix compares this error with the cost of setting the component to zero \citep{bgn,gd}. Setting $b_0=p$ for the response dimension and $S=s^2/\phi$ for the observed strength, define
+\begin{align}
+ E_0&=(\sqrt a+\sqrt{b_0})^2,\qquad
+ h=\max\{2\sqrt{ab_0},S-a-b_0\},\qquad
+ t=\tfrac12\{h+\sqrt{h^2-4ab_0}\}, \nonumber\\
+ C^{\mathrm P}(S)&=2\{a+b_0+2ab_0/t+L\}.
+ \label{eq:priceP}
+\end{align}
+Here $L=0$ for dense fits. The term $L$ will allow for the choice of variables in a sparse fit. Above the noise edge, $t$ estimates the squared signal strength in noise units by reversing the asymptotic relationship $S=t+a+b_0+ab_0/t$. At or below the edge the formula uses the continuous endpoint $t=\sqrt{ab_0}$. It then charges at least $2E_0$, so a component in that range cannot pay its cost on the spectral path.
+
+For the projected Gaussian problem, minimising Equation~\eqref{eq:Q} is a comparison over the cumulative differences $C^{\mathrm P}(S_d)-S_d$, including the rank-zero choice. In the dense case this gives the hard threshold of \citet{gd} applied to $M$ (Appendix~\ref{app:threshold}). With $a=b_0$, the cut on $s$ is $(4/\sqrt{3})\sqrt{a\phi}$. A component exactly at the cut is omitted. The threshold is based on proportional growth of both matrix dimensions and fixed signal rank. The algebraic equivalence holds for the stated criterion at every dimension. The asymptotic risk comparison does not imply a finite-sample guarantee for unobserved subjects.
+
+A separate operation can reduce the amplitude of retained terms. In the model above, an optional shrinkage factor is $\sqrt{(S-a-b_0)^2-4ab_0}/S$ for $S>E_0$ and zero otherwise \citep{shrink}. The choice to shrink at prediction changes the prediction rule. Throughout, we report the fitted amplitudes unless shrinkage is stated explicitly.
+
+\subsection{Could the search find this direction in noise?}
+
+For a second criterion, suppose a matrix of independent standard normal variables were substituted for $M/\sqrt\phi$. Its largest singular value is the greatest correlation with any unit-norm rank-one product. A Gaussian concentration bound \citep{ds} gives the detection cost
+\begin{equation}
+ C^{\mathrm S} =
+ \left\{\sqrt a+\sqrt{b_0}+\sqrt{2\big(L+\log(1/\alpha_{\rm s})\big)}\right\}^2 ,
+ \qquad 0<\alpha_{\rm s}<1 .
+ \label{eq:priceS}
+\end{equation}
+The subscript on $\alpha_{\rm s}$ indicates a screening probability. For the dense Gaussian null with known variance and $L=0$, the probability of retaining any direction is at most $\alpha_{\rm s}$. This is a statement under the \emph{global null}, when the entire constrained part vanishes. It says little by itself about the accuracy of a particular direction in the presence of others.
+
+A less conservative calibration simulates the largest squared singular value. The matrix of cross-products of independent standard Gaussian columns has a Wishart distribution. A bidiagonal representation \citep{de} reduces each simulation to independent chi variables along two adjacent diagonals followed by the largest eigenvalue of a tridiagonal matrix. With $B_{\rm sim}$ draws the implementation uses order statistic $\lceil (1-\alpha_{\rm s})(B_{\rm sim}+1)\rceil$ and requires the index to be feasible. Exchangeability with an independent white noise observation gives a level bound over repetitions of both calibration and observation. The argument requires the reference law and the comparison statistic to agree.
+
+Estimating the noise variance changes that reference. In the complete Gaussian model without ridge or response scaling, use the variation remaining after removing the adjustment variables and \emph{all} predictors. When there are $\nu>0$ residual degrees of freedom, the ratio of this variance estimate to the true variance has the distribution $\chi^2_\nu/\nu$ and is independent of the projected noise. We divide each simulated squared singular value by an independent draw from that distribution. A small variance estimate can otherwise make an ordinary noise fluctuation look surprisingly large. Appendix~\ref{app:ridge} gives the degrees of freedom and a corresponding analytic bound.
+
+The option names are \code{ic="prediction"} and \code{ic="support"}. The latter reflects the wish to retain a reproducible signal and, when sparsity is used, to account for the choice of its active variables. Either criterion may retain more axes in a particular experiment. There is no general ordering of the two prices and no claim that the second recovers the exact list of nonzero coefficients.
+
+\subsection{Accounting for the selection of variables}
+
+Suppose a score uses $s$ of the $q$ predictors and a loading vector uses $t_v$ of the $p$ responses. These sets of nonzero entries are called their \emph{supports}. Even if both sizes were known, choosing the identities of the variables would introduce a search across many submodels. To measure that search, give each nonempty size equal probability and each subset of that size equal probability conditional on the size. For an axis sparse at both ends the negative logarithm of this probability is
+\begin{equation}
+     L=\log q+\log\binom{q}{s}
+       +\log p+\log\binom{p}{t_v}.
+     \label{eq:code}
+\end{equation}
+An end that is declared dense contributes zero. The accounting is familiar from coding theory. The Kraft inequality restricts the total probability that can be assigned through a list of code lengths \citep{it}. Here the weights $\exp(-L)$ sum to one simply because we specified a probability distribution. Thus a test of a particular support $H$ can use the small error allocation $\alpha_{\rm s}\exp(-L_H)$. A sum over supports still fits the original error budget. This is the reasoning behind Equation~\eqref{eq:priceS} and is related to complexity penalties in Gaussian model selection \citep{bm}.
+
+For example, there are 4,950 pairs among 100 predictors. Their locations and size cost $\log(100\times 4950)\simeq13.11$ natural log units per pair if all sizes are eligible. The same choice adds about 26.23 to the prediction criterion. This latter use is a model selection prescription. The probability argument for a Gaussian screen does not prove that $2L$ is an optimal adjustment for prediction. Further, the guarantee for a scan on fixed submodels in Appendix~\ref{app:screen} is distinct from the numerical procedure used for non-Gaussian observations.
+
+\subsection{Unequal information across cells}
+
+Observations with different means can have very different precision. If $\dot\mu$ is the derivative of the inverse link, then the expected curvature of the negative log likelihood with respect to the linear predictor is
+\[
+      I_{ij}=\frac{w_{ij}}{\phi_j}
+             \frac{\dot\mu_{ij}^2}{V_0(\mu_{ij})}.
+\]
+It is known as Fisher information. We evaluate it at the fitted model with no constrained axes, set it to zero for missing entries and hold it fixed for calculating the penalties. For example, a binomial response with probability very close to zero can contribute little information about a change in its log odds. A large number of trials increases that information. The strength of a proposed product $fv^\top$ is now
+\[
+       S=\sum_{i,j} I_{ij} f_i^2 v_j^2.
+\]
+It is unchanged if we multiply $f$ by a constant and divide $v$ by the same constant. It reduces to the scaled squared amplitude for the ordinary Gaussian spectral fit.
+
+Simply counting the available variables can overstate how many carry information. On each end of the product we calculate how evenly information is distributed over the available coordinates. The inverse sum of squared normalised contributions equals the number of coordinates under an even distribution and nearly one if a single coordinate dominates. We use this effective count progressively as $S$ rises above the nominal edge (Appendix~\ref{app:information}). Close to the edge we keep the nominal dimensions so that apparent concentration in a noisy direction cannot itself sharply lower the price. This step borrows the variance calculation of a generalised linear model. Replacing the dimensions this way is an approximation. Correlated errors, data-dependent weights and sparsity change the distribution of singular values.
+
+\section{Fitting and using the model}
+\label{sec:fit}
+
+\paragraph{The spectral route.}
+For a complete, unconstrained Gaussian identity fit with a common dispersion and no supplied offset, \auto\ works directly with the projected response. The optional scaling of response columns uses residual standard deviations after adjustment for $Z$ and corresponds to correlation RDA. Optional row shifts remove a common direction from the response columns, reducing their dimension by one. A positive ridge tuning constant penalises large coefficients \citep{ridge,rrridge}. It replaces the projection by a smoother with fewer effective predictor directions. The original white noise calibration is then approximate. The exact identities for a fixed ridge penalty and the treatment of unknown dispersion are in Appendix~\ref{app:ridge}.
+
+When $Y$ is sparse, only the products $Q_Z^\top Y$ and $Q_X^\top Y$, column sums of squares and, if required, row totals are needed. Both products can be computed without constructing a dense copy of $Y$. The design and lower-dimensional products are stored densely. Setting \code{materialize=FALSE} also avoids storing an $n\times p$ matrix of predictions. Asking for all fitted values subsequently still requires space for the result. This distinction matters for wide tables of observations.
+
+\paragraph{The iterative route.}
+With other response laws, missing entries, sign constraints or sparse weights there is generally no single decomposition that solves the optimisation. We start by fitting the adjustment terms. To find a promising extra score we project the residual likelihood derivatives on the predictors, scale response columns by their estimated precision and extract a leading singular direction. When only a few predictors should enter, we also examine starts concentrated on predictors with large residual associations. We alternate between updates of the loadings and the predictor weights and allow all fitted axes to change together. Local quadratic approximations provide candidate steps. We compare complete fits by the actual criterion in Equation~\eqref{eq:Q} and discard a refitting sweep that increases it. Once addition stops, we examine whether dropping a product and refitting the rest gives a lower criterion.
+
+These steps are related to iteratively reweighted least squares for a generalised linear model and to alternating estimation for low-rank models \citep{mcc,udell}. They give a practical search over a nonconvex problem. A falling objective is a useful diagnostic. It does not certify that the best support or rank has been found. Appendix~\ref{app:search} describes trial steps, numerical restrictions, the estimation of dispersion and the difference between sparse data storage and sparse fitted factors.
+
+\paragraph{A search limit is part of an analysis.}
+The maximum rank is a computational limit. Hitting a limit of six when the projected design has 149 dimensions is a reason to repeat the search with a larger ceiling. Hitting seven when only seven predictor directions exist has a different interpretation. In the latter case the unconstrained rank cannot be increased. A chosen rank close to the design dimension can still yield useful predictions, although it provides little dimension reduction on the predictor side. We will encounter both situations.
+
+\paragraph{Reading the result.}
+For matrices \code{Y}, \code{X} and adjustment variables \code{W}, an illustrative call and prediction are
+\begin{verbatim}
+library(autoGRRR)
+fit <- grrr(Y, X, W = W, family = gaussian(), ic = "prediction")
+fit$k
+fit$trace
+pred <- predict(fit, newdata = Xtest, W_new = Wtest)
+\end{verbatim}
+The alias \code{grda()} gives the same fit. The object contains \code{F} for scores, \code{V\_scaled} for loadings including the fitted amplitude and \code{C} for predictor weights expressed in the original predictor units. The function \code{coef} returns the product of those weights and transposed loadings. It describes the constrained contribution. Use \code{predict} to include training centring, adjustment and any known new offsets. The function \code{ordplot} displays an ordination. Apparent separation of groups used to train an ordination can be strong even when future prediction is poor.

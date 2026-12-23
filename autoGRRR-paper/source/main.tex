@@ -1,0 +1,91 @@
+\pdfminorversion=7
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,bm,graphicx,xcolor,array,tabularx,booktabs,microtype,url}
+\usepackage[round,authoryear]{natbib}
+\definecolor{navy}{RGB}{11,29,46}
+\definecolor{tealaccent}{RGB}{0,121,140}
+\usepackage[colorlinks=true,linkcolor=tealaccent,citecolor=tealaccent,urlcolor=tealaccent]{hyperref}
+
+\hypersetup{
+  pdftitle={Automatic rank selection in generalised reduced-rank regression and redundancy analysis},
+  pdfauthor={Tom Wenseleers}
+}
+
+\setlength{\textwidth}{162mm}
+\setlength{\textheight}{238mm}
+\setlength{\oddsidemargin}{-1.4mm}
+\setlength{\evensidemargin}{-1.4mm}
+\setlength{\topmargin}{-12.0mm}
+\setlength{\headheight}{12pt}
+\setlength{\headsep}{6mm}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\arraystretch}{1.15}
+\allowdisplaybreaks[3]
+
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-2.6ex plus -0.8ex minus -0.3ex}{1.2ex plus 0.3ex}%
+  {\large\bfseries\color{navy}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-2.0ex plus -0.6ex minus -0.2ex}{0.8ex plus 0.2ex}%
+  {\normalsize\bfseries\color{tealaccent}}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}%
+  {1.2ex plus 0.4ex minus 0.2ex}{-0.6em}%
+  {\normalsize\bfseries\color{navy}}}
+\makeatother
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+\newenvironment{proof}{\par\noindent\textit{Proof.}\ }{\unskip\nobreak\hfill$\square$\par\smallskip}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nnz}{\operatorname{nnz}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\pkg}[1]{\texttt{#1}}
+\newcommand{\fig}[2][0.995]{\includegraphics[width=#1\linewidth]{figures/#2}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\auto}{\texttt{autoGRRR}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\vect}{\operatorname{vec}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\given}{\,\vert\,}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\title{\Large\bfseries\color{navy}Automatic rank selection in generalised reduced-rank\\ regression and redundancy analysis}
+\author{Tom Wenseleers\\[0.3em]
+\small Laboratory of Socioecology and Social Evolution, Department of Biology, KU Leuven\\
+\small Naamsestraat 59, 3000 Leuven, Belgium\\
+\small \href{mailto:tom.wenseleers@kuleuven.be}{\texttt{tom.wenseleers@kuleuven.be}}}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent
+How many combinations of microRNAs are needed to predict a panel of messenger RNAs? A related question in ecology asks how many environmental gradients explain the occurrence of many species. Both can be addressed by making several responses share a few linear combinations of predictors. We develop two criteria for deciding how many combinations to retain. One aims at predicting a mean response and the other asks how large an apparent association could arise by searching noise. For Gaussian errors the calculation reduces to a singular value decomposition in the space spanned by the predictors. We use this calculation to construct a search procedure for counts, proportions, positive measurements and sparse combinations of variables. An independent likelihood comparison can test a specified deletion, or in the Gaussian case an entire class of regressions of bounded rank. The distinction matters in practice. In 70 breast tumours a sparse six-axis model reduced squared error for 200 transcripts by 25\% relative to the training means. Ridge regression reduced it by 29\%. In 53 forest reserves a logistic model improved prediction relative to species prevalence but used all seven available predictor directions. The R package \auto\ implements the methods.
+\end{abstract}
+
+\noindent\textbf{Keywords}\quad Multivariate regression, ordination, gene expression, species occurrence, rank selection, universal inference
+
+\input{model}
+\input{algorithm}
+\input{inference}
+\input{experiments}
+\input{discussion}
+\bibliographystyle{plainnat}
+{\small\setlength{\bibsep}{.45em}\bibliography{references}}
+\clearpage
+\appendix
+\input{theory}
+\input{extensions}
+\input{validation}
+\end{document}

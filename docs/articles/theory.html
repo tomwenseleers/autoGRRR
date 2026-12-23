@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Theory, Calibration, and Computational Complexity • bestrankGRDA</title>
+<title>Theory, Calibration, and Computational Complexity • autoGRRR</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Theory, Calibration, and Computational Complexity">
@@ -20,9 +20,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">bestrankGRDA</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGRRR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
 <li class="nav-item"><a class="nav-link" href="../articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/theory.html">Theory &amp; Complexity</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/validation.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -42,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/bestrankGRDA/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGRRR/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -57,301 +58,166 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Theory, Calibration, and Computational Complexity</h1>
-            
-      
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/bestrankGRDA/blob/main/bestrankGRDA/vignettes/theory.Rmd" class="external-link"><code>vignettes/theory.Rmd</code></a></small>
+
+
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR/vignettes/theory.Rmd" class="external-link"><code>vignettes/theory.Rmd</code></a></small>
       <div class="d-none name"><code>theory.Rmd</code></div>
     </div>
 
-    
-    
-<p>This article summarises the statistical formulation, random-matrix
-rank calibration, sparse and exponential-family extensions, and
-computational complexity behind <code>bestrankGRDA</code>. Full proofs
-and derivations appear in the companion manuscript in
-<code>bestrankGRDA-paper/</code>.</p>
-<hr>
+
+
 <div class="section level2">
-<h2 id="unified-exponential-family-grda-glm-rrr-model">1. Unified Exponential-Family GRDA / GLM-RRR Model<a class="anchor" aria-label="anchor" href="#unified-exponential-family-grda-glm-rrr-model"></a>
+<h2 id="what-is-the-rank-of-a-regression">What is the rank of a regression?<a class="anchor" aria-label="anchor" href="#what-is-the-rank-of-a-regression"></a>
 </h2>
-<p>Let <span class="math inline">Y \in (\mathbb{R} \cup
-\{\mathrm{NA}\})^{n \times p}</span> be a multivariate response matrix
-observed on index set <span class="math inline">\Omega \subseteq
-\{1,\dots,n\}\times\{1,\dots,p\}</span>, let <span class="math inline">X
-\in \mathbb{R}^{n \times q}</span> be explanatory predictors, and let
-<span class="math inline">W \in \mathbb{R}^{n \times r}</span> be
-optional conditioning covariates (spatial eigenvectors, phylogenetic
-axes, or batch indicators). Under any exponential dispersion family or
-quasi-likelihood with variance function <span class="math inline">V(\mu)</span>, smooth inverse link <span class="math inline">h = g^{-1}</span>, known offset <span class="math inline">O \in \mathbb{R}^{n \times p}</span>, observation
-weights <span class="math inline">w_{ij} \ge 0</span> (<span class="math inline">w_{ij} = 0</span> if <span class="math inline">Y_{ij} = \mathrm{NA}</span>), and column dispersions
-<span class="math inline">\phi_j &gt; 0</span>,
-<code>bestrankGRDA</code> models</p>
-<p><span class="math display">\mu_{ij} = h(\eta_{ij}), \qquad \eta = O +
-\mathbf{1}_n \alpha^\top + W \Gamma^\top + (X C) V^\top,</span></p>
-<p>where <span class="math inline">\alpha \in \mathbb{R}^p</span> are
-response intercepts, <span class="math inline">\Gamma \in \mathbb{R}^{p
-\times r}</span> are unconstrained conditioning slopes, <span class="math inline">C \in \mathbb{R}^{q \times k}</span> are canonical
-predictor weights, <span class="math inline">F = X C \in \mathbb{R}^{n
-\times k}</span> are constrained sample scores, and <span class="math inline">V \in \mathbb{R}^{p \times k}</span> are response
-loadings.</p>
-<p>The canonical rank <span class="math inline">k</span> and active
-supports are selected jointly by minimising the scaled deviance plus
-axis-wise Fisher-information penalties:</p>
-<p><span class="math display">Q_\bullet(\Theta) = \sum_{(i,j)\in\Omega}
-\frac{w_{ij}}{\phi_j}\, d\!\bigl(Y_{ij}, h(\eta_{ij})\bigr) +
-\sum_{d=1}^{k} Q_{\bullet, d}, \qquad \bullet \in \{\mathrm{pred},
-\mathrm{sup}\}.</span></p>
-<hr>
+<p>Let <span class="math inline">Y</span> contain <span class="math inline">p</span> responses on <span class="math inline">n</span> individuals. The <span class="math inline">q</span> predictors in <span class="math inline">X</span> are of scientific interest and the columns
+of <span class="math inline">W</span> are adjustment variables. Include
+an intercept in <span class="math inline">Z=[\mathbf 1,W]</span> if
+required. Let <span class="math inline">O</span> contain known offsets,
+such as a log exposure. A reduced-rank model specifies</p>
+<p><span class="math display">
+\eta=O+Z\Gamma+(XC)V^\top,\qquad \mu=h(\eta).
+</span></p>
+<p>The inverse link <span class="math inline">h</span> converts a linear
+prediction to a mean. For example <span class="math inline">h(t)=\exp(t)</span> gives a positive mean for a
+Poisson count. A column of <span class="math inline">C</span> assigns
+predictor weights to one axis. A column of <span class="math inline">V</span> records how each response uses that axis.
+With <span class="math inline">k</span> columns in both, <span class="math inline">B=CV^\top</span> has rank at most <span class="math inline">k</span>. The log link can transform a low-rank
+predictor into a full-rank mean.</p>
+<p>For a proposed fit we add axis prices to</p>
+<p><span class="math display">
+\sum_{(i,j)\in\Omega}\frac{w_{ij}}{\phi_j}d(Y_{ij},\mu_{ij}),
+</span></p>
+<p>where <span class="math inline">\Omega</span> indexes observed
+entries, <span class="math inline">d</span> is unit deviance, <span class="math inline">\phi_j</span> is response dispersion and <span class="math inline">w_{ij}</span> is one or a binomial trial total. With
+independent exponential-family observations at fixed dispersion this is
+twice the log likelihood lost relative to a separate mean in every cell.
+Quasi-likelihood can still guide estimation without specifying a joint
+density.</p>
 </div>
 <div class="section level2">
-<h2 id="exact-projected-marchenkoâpastur-geometry-in-gaussian-rda">2. Exact Projected Marchenkoâ€“Pastur Geometry in Gaussian RDA<a class="anchor" aria-label="anchor" href="#exact-projected-marchenko%C3%A2pastur-geometry-in-gaussian-rda"></a>
+<h2 id="why-the-response-projection-matters">Why the response projection matters<a class="anchor" aria-label="anchor" href="#why-the-response-projection-matters"></a>
 </h2>
-<p>Let <span class="math inline">Z = [\mathbf{1}_n, W]</span> be the
-conditioning subspace of rank <span class="math inline">r_0</span>, let
-<span class="math inline">P_Z^\perp = I_n - Q_Z Q_Z^\top</span> project
-onto its orthogonal complement, and let <span class="math inline">Q_X
-\in \mathbb{R}^{n \times q_{\mathrm{eff}}}</span> be an orthonormal
-basis for the column space of <span class="math inline">P_Z^\perp
-X</span> (with <span class="math inline">q_{\mathrm{eff}} =
-\mathrm{rank}(P_Z^\perp X)</span>).</p>
-<div class="section level3">
-<h3 id="proposition-1-projected-white-wishart-reduction">Proposition 1 (Projected White-Wishart Reduction)<a class="anchor" aria-label="anchor" href="#proposition-1-projected-white-wishart-reduction"></a>
-</h3>
-<p>Under Gaussian homoscedastic noise <span class="math inline">Y =
-\mathbf{1}_n \alpha^\top + W \Gamma^\top + X B + E</span> with <span class="math inline">E_{ij} \stackrel{\mathrm{i.i.d.}}{\sim}
-\mathcal{N}(0, \sigma^2)</span>, the constrained predictor matrix
-decomposes orthogonally into the projected signal-plus-noise matrix and
-the pure-noise residual:</p>
-<p><span class="math display">P_Z^\perp Y = Q_X \underbrace{(Q_X^\top
-Y)}_{M \in \mathbb{R}^{q_{\mathrm{eff}} \times p}} + \underbrace{(I_n -
-Q_Z Q_Z^\top - Q_X Q_X^\top) Y}_{R_\perp}.</span></p>
-<p>Under the null <span class="math inline">B = 0</span>:</p>
-<ol style="list-style-type: decimal">
-<li>
-<span class="math inline">M = Q_X^\top E \sim
-\mathcal{MN}_{q_{\mathrm{eff}} \times p}(0, \sigma^2
-I_{q_{\mathrm{eff}}}, I_p)</span> is an <strong>exact i.i.d. Gaussian
-matrix of dimensions <span class="math inline">q_{\mathrm{eff}} \times
-p</span></strong> (not <span class="math inline">n \times p</span>!),
-independent of <span class="math inline">R_\perp</span>.</li>
-<li>When <span class="math inline">n_{\mathrm{res}} = n - r_0 -
-q_{\mathrm{eff}} &gt; 0</span>, the orthogonal residual yields the
-<strong>exact unbiased variance estimator</strong>
-</li>
-</ol>
-<p><span class="math display">\hat{\sigma}^2 =
-\frac{\|R_\perp\|_F^2}{n_{\mathrm{res}}\, p} = \frac{\|P_Z^\perp Y\|_F^2
-- \|M\|_F^2}{n_{\mathrm{res}}\, p}, \qquad \frac{n_{\mathrm{res}}\, p\,
-\hat{\sigma}^2}{\sigma^2} \sim \chi^2_{n_{\mathrm{res}} p},</span></p>
-<p>independent of <span class="math inline">M</span>. (When <span class="math inline">n_{\mathrm{res}} = 0</span>, e.g. <span class="math inline">q \ge n - r_0</span>, <span class="math inline">\hat{\sigma}</span> falls back to the
-Gavishâ€“Donoho median singular-value estimator on <span class="math inline">M</span>.)</p>
-<p>Because the constrained deviance reduction of the <span class="math inline">d</span>-th singular value <span class="math inline">\sigma_d(M)</span> is exactly <span class="math inline">\sigma_d(M)^2 / \sigma^2</span>, the
-Marchenkoâ€“Pastur bulk edge of the constrained problem depends on the
-<strong>predictor-by-response aspect ratio</strong> <span class="math inline">\beta = \min(q_{\mathrm{eff}}, p) /
-\max(q_{\mathrm{eff}}, p)</span> rather than <span class="math inline">n/p</span>:</p>
-<p><span class="math display">d_{\mathrm{edge}} =
-\sigma\bigl(\sqrt{q_{\mathrm{eff}}} + \sqrt{p}\bigr).</span></p>
-<hr>
+<p>In complete unregularised Gaussian regression, let <span class="math inline">Q_Z</span> span <span class="math inline">Z</span>
+and <span class="math inline">Q_X</span> span the predictors after
+projecting out <span class="math inline">Z</span>. Both bases have
+orthonormal columns. Subtract the known offsets and call the result
+<span class="math inline">Y_0</span>. The part orthogonal to both bases
+cannot be changed by varying <span class="math inline">B</span>. The
+best rank-<span class="math inline">k</span> fitted contribution is
+therefore the rank-<span class="math inline">k</span> singular value
+truncation of <span class="math inline">M=Q_X^\top Y_0</span>, mapped
+back by <span class="math inline">Q_X</span>.</p>
+<p>Consider the following two predictor directions. The first
+coefficient is larger, but its predictor varies far less. The mean
+squared prediction error of retaining the first coefficient is 1.
+Retaining the second costs only 0.16. This example follows the
+input-distribution comparison in <a href="https://arxiv.org/abs/2612.21913" class="external-link">Feng</a>, Section 13.1.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">b</span></span>
+<span><span class="va">loss</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">estimate</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">(</span><span class="va">y</span> <span class="op">-</span> <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">estimate</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">loss</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, second <span class="op">=</span> <span class="fu">loss</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  first second </span></span>
+<span><span class="co">#&gt;   1.00   0.16</span></span></code></pre></div>
+<div class="float">
+<img src="figures/predictor-variation.png" alt="How the variation of a predictor affects the cost of dropping it"><div class="figcaption">How the variation of a predictor affects the
+cost of dropping it</div>
 </div>
+<p>Under independent Gaussian noise with common variance <span class="math inline">\sigma^2</span>, orthogonal projection leaves
+independent entries with variance <span class="math inline">\sigma^2</span> in <span class="math inline">M</span>. Its dimensions are <span class="math inline">a=\mathrm{rank}(Q_X)</span> and <span class="math inline">b=p</span> when there are no row effects. The
+orthogonal residual has <span class="math inline">(n-\mathrm{rank}(Z)-a)b</span> noise coordinates.
+Its mean square estimates dispersion when enough degrees of freedom
+remain. A nearly saturated design needs another scale estimate. Neither
+ridge-weighted singular coordinates nor data-dependent response
+standardisation automatically preserve this white-noise law.</p>
 </div>
 <div class="section level2">
-<h2 id="separate-criteria-for-prediction-risk-and-axis-detection">3. Separate Criteria for Prediction Risk and Axis Detection<a class="anchor" aria-label="anchor" href="#separate-criteria-for-prediction-risk-and-axis-detection"></a>
+<h2 id="what-does-each-threshold-do">What does each threshold do?<a class="anchor" aria-label="anchor" href="#what-does-each-threshold-do"></a>
 </h2>
+<p>With strength <span class="math inline">S</span> measured in squared
+singular values divided by variance and fixed positive dimensions <span class="math inline">a,b</span>, put <span class="math inline">g=\max(2\sqrt{ab},S-a-b)</span> and <span class="math inline">\tau=(g+\sqrt{g^2-4ab})/2</span>. For support cost
+<span class="math inline">C</span> the prediction price is</p>
+<p><span class="math display">
+2(a+b+2ab/\tau+C).
+</span></p>
+<p>The unpenalised dense-support case has <span class="math inline">C=0</span>. Comparing strength with this price gives
+the Gavish–Donoho hard threshold. This is a rank penalty in the sense of
+Bunea, She and Wegkamp. A nuclear norm instead penalises the sum of
+singular values. Optional shrinkage attenuates retained singular
+directions. Its analytic justification concerns a white-noise matrix
+experiment and does not guarantee improvement in new patients.</p>
+<p>With known variance, the analytic detection price is <span class="math inline">(\sqrt a+\sqrt
+b+\sqrt{2(C+\log(1/\alpha))})^2</span>. The alternative
+<code><a href="../reference/grda_wishart_threshold.html">grda_wishart_threshold()</a></code> simulates the largest squared
+singular value of a standard Gaussian matrix by drawing just the entries
+of a bidiagonal matrix. For dense Gaussian noise, strict exceedance of
+the simulated order statistic <span class="math inline">\lceil
+(1-\alpha)(B+1)\rceil</span> among <span class="math inline">B</span>
+draws has probability at most <span class="math inline">\alpha</span> by
+exchangeability. This is a global-null calculation. It needs the actual
+statistic to follow the simulated distribution.</p>
 <div class="section level3">
-<h3 id="prediction-risk-ic-prediction-â-exact-gavishâdonoho-equivalence">Prediction Risk (<code>ic = "prediction"</code>) â€” Exact
-Gavishâ€“Donoho Equivalence<a class="anchor" aria-label="anchor" href="#prediction-risk-ic-prediction-%C3%A2-exact-gavish%C3%A2donoho-equivalence"></a>
+<h3 id="what-changes-when-variance-is-estimated">What changes when variance is estimated?<a class="anchor" aria-label="anchor" href="#what-changes-when-variance-is-estimated"></a>
 </h3>
-<p>For dense Gaussian RDA with aspect ratio <span class="math inline">\beta = \min(a_c, a_v) / \max(a_c, a_v)</span>
-(where <span class="math inline">a_c = q_{\mathrm{eff}}, a_v = p</span>
-in the dense Gaussian case), let <span class="math inline">\omega(\beta)</span> denote the Gavishâ€“Donoho
-(2014) asymptotic mean-squared-error hard-thresholding coefficient and
-let <span class="math inline">y_+ = (1 + \sqrt{\beta})</span>. Defining
-the dimensionless strength ratio <span class="math inline">\rho_d =
-\Delta_d / \bigl[a_c + a_v + 2\sqrt{a_c a_v}\bigr]</span> (where <span class="math inline">\Delta_d</span> is the axis scaled deviance
-reduction), the prediction penalty is</p>
-<p><span class="math display">Q_{\mathrm{pred}, d} = \bigl(a_c +
-a_v\bigr)\,\tau_{\mathrm{pred}}(\rho_d, \beta) + 2 C_{\mathrm{code},
-d},</span></p>
-<p>which interpolates smoothly between the exact Gavishâ€“Donoho hard
-threshold <span class="math inline">\bigl(\omega(\beta)/\mu_{\mathrm{MP}}(\beta)\bigr)^2
-\max(a_c, a_v)</span> at the noise edge and the classical Mallows <span class="math inline">C_p</span> penalty <span class="math inline">2(a_c +
-a_v)</span> at high signal-to-noise ratio.</p>
-</div>
-<div class="section level3">
-<h3 id="theorem-1-exact-gavishâdonoho-and-buneaâsheâwegkamp-equivalence">Theorem 1 (Exact Gavishâ€“Donoho and Buneaâ€“Sheâ€“Wegkamp
-Equivalence)<a class="anchor" aria-label="anchor" href="#theorem-1-exact-gavish%C3%A2donoho-and-bunea%C3%A2she%C3%A2wegkamp-equivalence"></a>
-</h3>
-<p>In dense Gaussian RDA (including partial and correlation RDA),
-minimising <span class="math inline">Q_{\mathrm{pred}}</span> selects
-the exact set of canonical axes satisfying <span class="math inline">\sigma_d(M) &gt; \hat{\sigma}\, \omega(\beta)
-\sqrt{\max(q_{\mathrm{eff}}, p)}</span> â€” matching Gavishâ€“Donoho
-optimal hard thresholding and Buneaâ€“Sheâ€“Wegkamp (2011)
-nuclear-penalised reduced-rank regression algebraically, without
-cross-validation.</p>
-<p>Furthermore, when <code>predict(fit, newdata, shrink = TRUE)</code>
-is called on a Gaussian RDA fit, each retained singular value <span class="math inline">\sigma_d</span> is replaced by its Gavishâ€“Donoho
-optimal Frobenius shrinkage estimate <span class="math inline">\hat{\sigma}_d^*</span>, strictly reducing
-out-of-sample mean squared prediction error across all positive
-SNRs.</p>
-</div>
-<div class="section level3">
-<h3 id="support-recovery-ic-support-edelmanâdumitriu-bidiagonal-wishart-calibration">Support Recovery (<code>ic = "support"</code>) &amp;
-Edelmanâ€“Dumitriu Bidiagonal Wishart Calibration<a class="anchor" aria-label="anchor" href="#support-recovery-ic-support-edelman%C3%A2dumitriu-bidiagonal-wishart-calibration"></a>
-</h3>
-<p>When the goal is testing which canonical axes represent genuine
-constrained signals (controlling null overestimation <span class="math inline">\mathbb{P}(\hat{k} &gt; 0 \mid B = 0) \le
-\alpha</span>), <code>ic = "support"</code> uses either:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Analytic finite-sample bound</strong>
-(<code>null_draws = 0</code>): the Tracyâ€“Widom / Marchenkoâ€“Pastur
-upper edge <span class="math inline">\bigl(\sqrt{a_c} + \sqrt{a_v} +
-z_{1-\alpha}/\sqrt{2}\bigr)^2 + 2 C_{\mathrm{code}, d}</span> (with
-conservative finite-sample safety).</li>
-<li>
-<strong>Exact OpenMP Edelmanâ€“Dumitriu bidiagonal Wishart
-calibration</strong> (<code>null_draws = 199</code>): by Dumitriu &amp;
-Edelman (2002), the singular values of a <span class="math inline">q_{\mathrm{eff}} \times p</span> i.i.d. Gaussian
-matrix match the singular values of a bidiagonal matrix <span class="math inline">B</span> with independent <span class="math inline">\chi</span>-distributed diagonal and superdiagonal
-entries. <code><a href="../reference/grda_wishart_threshold.html">grda_wishart_threshold()</a></code> simulates
-<code>null_draws</code> bidiagonal matrices in C++17 with deterministic
-OpenMP and computes their exact top singular value via bisection on
-Sturm sequences in <span class="math inline">O(\min(q_{\mathrm{eff}},
-p)\log(1/\epsilon))</span> time â€” matching
-<code><a href="https://vegandevs.github.io/vegan/reference/anova.cca.html" class="external-link">vegan::anova.cca</a></code> detection power while running ~150Ã—
-faster.</li>
-</ol>
-<hr>
+<p>Suppose the error variance is estimated from the residual orthogonal
+to the adjustment variables and all predictors. In the complete
+unregularised Gaussian model above, that residual is independent of the
+projected response. The variance estimate divided by the true variance
+follows <span class="math inline">\chi^2_\nu/\nu</span> with <span class="math inline">\nu=(n-\mathrm{rank}(Z)-a)b&gt;0</span>. Accordingly
+<code>scale_df = nu</code> divides each simulated largest squared
+singular value by an independent draw of this ratio. The analytic bound
+divides the error probability between an upper tail for the numerator
+and a lower tail for the denominator.</p>
+<p>For 11 samples, an intercept, four independent predictor directions
+and five responses we have <span class="math inline">\nu=30</span>. In
+<a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/orthogonal_calibration.R" class="external-link">10,000
+null simulations</a> with 199 reference draws per comparison, the 5%
+rule selected a direction in 4.81% of runs when variance was known.
+Reusing the same reference after estimating the variance gave 11.33%.
+The corrected comparison gave 4.82%. Rank screening in a regularised or
+non-Gaussian fit remains approximate.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="high-dimensional-q-n-sparsity-and-exponential-family-participation-ratios">4. High-Dimensional <span class="math inline">q &gt; n</span>
-Sparsity and Exponential-Family Participation Ratios<a class="anchor" aria-label="anchor" href="#high-dimensional-q-n-sparsity-and-exponential-family-participation-ratios"></a>
+<h2 id="sparse-axes-and-non-gaussian-responses">Sparse axes and non-Gaussian responses<a class="anchor" aria-label="anchor" href="#sparse-axes-and-non-gaussian-responses"></a>
 </h2>
-<div class="section level3">
-<h3 id="kraft-coded-ell_0-support-penalty">Kraft-Coded <span class="math inline">\ell_0</span> Support
-Penalty<a class="anchor" aria-label="anchor" href="#kraft-coded-ell_0-support-penalty"></a>
-</h3>
-<p>When <code>sparse = "predictors"</code>, <code>"responses"</code>, or
-<code>"both"</code>, selecting <span class="math inline">s_c \le
-q</span> active predictors and <span class="math inline">s_v \le
-p</span> active responses on axis <span class="math inline">d</span>
-incurs the exact combinatorial Kraft code length</p>
-<p><span class="math display">C_{\mathrm{code}, d} =
-\mathbb{I}_{\text{sparse } C}\!\left(\log q + \log\binom{q}{s_c}\right)
-+ \mathbb{I}_{\text{sparse } V}\!\left(\log p +
-\log\binom{p}{s_v}\right),</span></p>
-<p>paired with scale-invariant coordinate ridge stabilisation <span class="math inline">h_{\mathrm{eff}} = h_0 (1 +
-\lambda_{\mathrm{ridge}})</span> so that <code>ridge_c</code> acts
-identically regardless of response dimension <span class="math inline">p</span>, noise scale <span class="math inline">\phi</span>, or bilinear factor scaling. In
-high-dimensional <span class="math inline">q &gt; n</span> regimes,
-<code>bestrankGRDA</code> skips the collinear <span class="math inline">Q_X</span> projection and works directly in
-standardised predictor coordinates with diagonal-screened warm
-starts.</p>
-</div>
-<div class="section level3">
-<h3 id="exponential-family-fisher-participation-ratios-per-species-nb2-dispersion">Exponential-Family Fisher Participation Ratios &amp; Per-Species NB2
-Dispersion<a class="anchor" aria-label="anchor" href="#exponential-family-fisher-participation-ratios-per-species-nb2-dispersion"></a>
-</h3>
-<p>For non-Gaussian exponential families (Poisson, Bernoulli/Binomial,
-Negative Binomial NB2, Gamma, Inverse-Gaussian) and missing response
-cells (<code>NA</code>), Fisher information weights <span class="math inline">W_{ij} = w_{ij} h'(\eta_{ij})^2 / \bigl(\phi_j
-V(\mu_{ij})\bigr)</span> vary across observations and species. On each
-axis <span class="math inline">d</span>, <code>bestrankGRDA</code>
-replaces raw dimensions <span class="math inline">(q_{\mathrm{eff}},
-p)</span> with signal-weighted Fisher participation ratios <span class="math inline">(a_{c,d}, a_{v,d})</span> that automatically
-discount zero-information cells, rare species, and missing entries. For
-<code><a href="../reference/grda_nb.html">grda_nb()</a></code>, <code>dispersion_mode = "column"</code>
-estimates species-specific overdispersion parameters <span class="math inline">\theta_j</span> via profile likelihood after pilot
-conditioning on <span class="math inline">W</span>, capturing
-heterogeneous ecological aggregation cleanly.</p>
-<hr>
-</div>
+<p>There are <span class="math inline">\binom{q}{s}</span> ways to
+select <span class="math inline">s</span> out of <span class="math inline">q</span> predictors. A code using <span class="math inline">\log q + \log\binom qs</span> natural units
+allocates total mass one across all nonempty subsets, since each size
+receives mass <span class="math inline">1/q</span>. This accounts for a
+support search. Sparse response loadings have their own code. Structural
+zeros are defined in the original predictor coordinates after
+standardisation, so an arbitrary rotation of the predictors changes the
+question.</p>
+<p>The local information at a cell is proportional to the squared
+derivative of the inverse link divided by its variance. If only a few
+rows or responses inform an axis, the software discounts the
+corresponding effective dimensions. This is an adaptive approximation.
+In particular, a fitted count model is not a fresh independent Gaussian
+experiment. See the <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">validation
+guide</a> for a separate likelihood-ratio calculation that handles
+composite nulls and multiplicity.</p>
+<p>A free row intercept in Poisson log regression absorbs an unknown
+total. Conditional on the observed total, independent Poisson cells are
+multinomial. This explains the conditional option for validating
+compositions. Normalising independent negative-binomial means can be
+useful descriptively, but the same multinomial identity need not
+hold.</p>
 </div>
 <div class="section level2">
-<h2 id="computational-complexity">5. Computational Complexity<a class="anchor" aria-label="anchor" href="#computational-complexity"></a>
+<h2 id="computational-cost">Computational cost<a class="anchor" aria-label="anchor" href="#computational-cost"></a>
 </h2>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr class="header">
-<th>Algorithm Path</th>
-<th>Time Complexity</th>
-<th>Memory Footprint</th>
-<th>Notes</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>
-<strong>Matrix-Free Sparse Gaussian / Partial / Corr. RDA</strong>
-(<code>dgCMatrix</code>)</td>
-<td><span class="math inline">O\bigl(\mathrm{nnz}(Y)\,(q_{\mathrm{eff}}
-+ r_0) + p\, q_{\mathrm{eff}}^2\bigr)</span></td>
-<td><span class="math inline">O\bigl(\mathrm{nnz}(Y) + p\,
-q_{\mathrm{eff}}\bigr)</span></td>
-<td>
-<strong>Zero densification</strong>; 50,000 Ã— 10,000 (500M cells)
-in ~1 s</td>
-</tr>
-<tr class="even">
-<td><strong>Dense Gaussian / Partial / Corr. RDA</strong></td>
-<td><span class="math inline">O\bigl(np(q_{\mathrm{eff}} + r_0) +
-p\,q_{\mathrm{eff}}^2\bigr)</span></td>
-<td><span class="math inline">O(np)</span></td>
-<td>Exact one-shot spectral decomposition; no iterative CV loop</td>
-</tr>
-<tr class="odd">
-<td><strong>Sparse Gaussian GRDA (<span class="math inline">q &gt;
-n</span>)</strong></td>
-<td>
-<span class="math inline">O\bigl((np + nq)\,k\bigr)</span> per
-sweep</td>
-<td><span class="math inline">O(np + nq)</span></td>
-<td>Exact C++17 Gaussian score/Hessian updates; linear in <span class="math inline">k</span>
-</td>
-</tr>
-<tr class="even">
-<td><strong>General EDF / NB2 / Missing-Data GRDA</strong></td>
-<td>
-<span class="math inline">O\bigl((np + nq)\,k\bigr)</span> per
-sweep</td>
-<td><span class="math inline">O(np + nq)</span></td>
-<td>1-D Newton/Fisher scoring with monotone log-curvature descent &amp;
-deterministic OpenMP</td>
-</tr>
-<tr class="odd">
-<td><strong>Edelmanâ€“Dumitriu Wishart Calibration</strong></td>
-<td><span class="math inline">O\bigl(B \min(q_{\mathrm{eff}},
-p)\log(1/\epsilon)\bigr)</span></td>
-<td><span class="math inline">O(\min(q_{\mathrm{eff}}, p))</span></td>
-<td>~2 ms for <span class="math inline">B = 199</span> draws;
-independent of <span class="math inline">n</span>
-</td>
-</tr>
-<tr class="even">
-<td><strong>Competing <code>gllvm</code> (VA/EVA/LA)</strong></td>
-<td>
-<span class="math inline">O(npk^2)</span>â€“<span class="math inline">O(np^2)</span> per candidate <span class="math inline">k</span>
-</td>
-<td>High (TMB AD tape)</td>
-<td>Must refit separately for each candidate rank <span class="math inline">k = 1,\dots,K_{\max}</span>
-</td>
-</tr>
-<tr class="odd">
-<td><strong>Competing <code>vegan::rda + anova.cca</code></strong></td>
-<td><span class="math inline">O\bigl(B_{\mathrm{perm}}\, np\,
-q_{\mathrm{eff}}\bigr)</span></td>
-<td>Dense <span class="math inline">O(np)</span>
-</td>
-<td>Requires densification and full matrix projection per
-permutation</td>
-</tr>
-</tbody>
-</table>
+<p>The complete Gaussian projection can use a sparse response without
+constructing its dense version. It still stores a predictor basis and an
+<span class="math inline">a</span> by <span class="math inline">p</span>
+projection. Forming that projection takes work proportional to the
+number of nonzero responses times <span class="math inline">a</span> for
+a dense basis. The general cyclic solver materialises the response and
+updates one direction at a time. Its cost also depends on the number of
+predictor passes, trial starts and rejected candidates. Inspect
+<code>fit$solver</code> and <code>fit$cap_reached</code> when comparing
+runs.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

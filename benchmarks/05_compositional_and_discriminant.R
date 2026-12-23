@@ -1,6 +1,6 @@
 # Benchmark 5: Pseudocount-Free Compositional GRDA (Simulation + Arctic Soil 16S + ArcticLake)
 # and High-Dimensional Discriminant Analysis (grda_lda & grda_multinom on SRBCT & breast.TCGA)
-library(bestrankGRDA)
+library(autoGRRR)
 library(Matrix)
 library(vegan)
 library(gllvm)
@@ -10,10 +10,10 @@ library(MASS)
 library(ggplot2)
 
 set.seed(2026)
-res_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/benchmarks/results"
-fig_pkg_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA/man/figures"
-fig_vig_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA/vignettes/figures"
-fig_pap_dir <- "C:/Users/bherr/Documents/Github/bestrankGRDA/bestrankGRDA-paper/source/figures"
+res_dir <- "benchmarks/results"
+fig_pkg_dir <- "autoGRRR/man/figures"
+fig_vig_dir <- "autoGRRR/vignettes/figures"
+fig_pap_dir <- "autoGRRR-paper/source/figures"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(fig_pkg_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(fig_vig_dir, recursive = TRUE, showWarnings = FALSE)
@@ -94,7 +94,7 @@ for (rep_i in seq_len(n_reps)) {
 
   # 1. NB2 Compositional GRDA (row_intercept = TRUE, column_intercept = TRUE)
   t0 <- proc.time()[3]
-  f_nb_c <- bestrankGRDA(Y_tr, X_tr, family = grda_nb(),
+  f_nb_c <- grrr(Y_tr, X_tr, family = grda_nb(),
                          column_intercept = TRUE, row_intercept = TRUE,
                          ic = "prediction", max_rank = 6L, ncores = 8L)
   tm <- proc.time()[3] - t0
@@ -106,7 +106,7 @@ for (rep_i in seq_len(n_reps)) {
   # 2. NB2 Fixed-Offset GRDA
   off_tr <- matrix(log(pmax(1, rowSums(Y_tr)) / median(rowSums(Y_tr))), n_tr, pj)
   t0 <- proc.time()[3]
-  f_nb_o <- bestrankGRDA(Y_tr, X_tr, family = grda_nb(), offset = off_tr,
+  f_nb_o <- grrr(Y_tr, X_tr, family = grda_nb(), offset = off_tr,
                          column_intercept = TRUE, row_intercept = FALSE,
                          ic = "prediction", max_rank = 6L, ncores = 8L)
   tm <- proc.time()[3] - t0
@@ -117,7 +117,7 @@ for (rep_i in seq_len(n_reps)) {
 
   # 3. Poisson (Multinomial) Compositional GRDA
   t0 <- proc.time()[3]
-  f_po_c <- bestrankGRDA(Y_tr, X_tr, family = poisson("log"),
+  f_po_c <- grrr(Y_tr, X_tr, family = poisson("log"),
                          column_intercept = TRUE, row_intercept = TRUE,
                          ic = "prediction", max_rank = 6L, ncores = 8L)
   tm <- proc.time()[3] - t0
@@ -129,7 +129,7 @@ for (rep_i in seq_len(n_reps)) {
   # 4. CLR-RDA (delta = 1)
   t0 <- proc.time()[3]
   Y_clr1 <- coda_transform(Y_tr, "clr", pseudocount = 1.0)
-  f_clr1 <- bestrankGRDA(Y_clr1, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
+  f_clr1 <- grrr(Y_clr1, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
   tm <- proc.time()[3] - t0
   sig_hat <- if (f_clr1$k > 0L) tcrossprod(f_clr1$F, f_clr1$V_scaled) else matrix(0, n_tr, pj)
   pi_hat <- softmax_rows(predict(f_clr1, newdata = X_te))
@@ -139,7 +139,7 @@ for (rep_i in seq_len(n_reps)) {
   # 5. CLR-RDA (delta = 0.01)
   t0 <- proc.time()[3]
   Y_clr01 <- coda_transform(Y_tr, "clr", pseudocount = 0.01)
-  f_clr01 <- bestrankGRDA(Y_clr01, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
+  f_clr01 <- grrr(Y_clr01, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
   tm <- proc.time()[3] - t0
   sig_hat <- if (f_clr01$k > 0L) tcrossprod(f_clr01$F, f_clr01$V_scaled) else matrix(0, n_tr, pj)
   pi_hat <- softmax_rows(predict(f_clr01, newdata = X_te))
@@ -150,7 +150,7 @@ for (rep_i in seq_len(n_reps)) {
   t0 <- proc.time()[3]
   Y_ilr <- coda_transform(Y_tr, "ilr", pseudocount = 0.5)
   H_ilr <- attr(Y_ilr, "ilr_basis")
-  f_ilr <- bestrankGRDA(Y_ilr, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
+  f_ilr <- grrr(Y_ilr, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
   tm <- proc.time()[3] - t0
   sig_hat <- if (f_ilr$k > 0L) tcrossprod(f_ilr$F, f_ilr$V_scaled) %*% t(H_ilr) else matrix(0, n_tr, pj)
   pi_hat <- softmax_rows(predict(f_ilr, newdata = X_te) %*% t(H_ilr))
@@ -160,7 +160,7 @@ for (rep_i in seq_len(n_reps)) {
   # 7. CAC-RDA (Zhang et al. 2024)
   t0 <- proc.time()[3]
   Y_cac <- coda_transform(Y_tr, "cac")
-  f_cac <- bestrankGRDA(Y_cac, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
+  f_cac <- grrr(Y_cac, X_tr, family = gaussian(), ic = "prediction", ncores = 8L)
   tm <- proc.time()[3] - t0
   sig_hat <- if (f_cac$k > 0L) tcrossprod(f_cac$F, f_cac$V_scaled) else matrix(0, n_tr, pj)
   a_tr_mean <- mean(asin(sqrt(Y_tr / rowSums(Y_tr))))
@@ -227,33 +227,33 @@ P_obs_mic <- Y_mic / rowSums(Y_mic)
 lib_off <- matrix(log(rowSums(Y_mic) / median(rowSums(Y_mic))), n_m, p_m)
 
 t0 <- proc.time()[3]
-fit_mic_coda <- bestrankGRDA(Y_mic, X_mic, family = grda_nb(),
+fit_mic_coda <- grrr(Y_mic, X_mic, family = grda_nb(),
                              column_intercept = TRUE, row_intercept = TRUE,
                              dispersion_mode = "column", ic = "prediction",
                              max_rank = 6L, ncores = 8L)
 t_mic_coda <- proc.time()[3] - t0
 
 t0 <- proc.time()[3]
-fit_mic_coda_sp <- bestrankGRDA(Y_mic, X_mic, family = grda_nb(),
+fit_mic_coda_sp <- grrr(Y_mic, X_mic, family = grda_nb(),
                                 column_intercept = TRUE, row_intercept = TRUE,
                                 dispersion_mode = "column", sparse = "responses",
                                 ic = "prediction", max_rank = 6L, ncores = 8L)
 t_mic_coda_sp <- proc.time()[3] - t0
 
 t0 <- proc.time()[3]
-fit_mic_off <- bestrankGRDA(Y_mic, X_mic, family = grda_nb(), offset = lib_off,
+fit_mic_off <- grrr(Y_mic, X_mic, family = grda_nb(), offset = lib_off,
                             column_intercept = TRUE, row_intercept = FALSE,
                             dispersion_mode = "column", ic = "prediction",
                             max_rank = 6L, ncores = 8L)
 t_mic_off <- proc.time()[3] - t0
 
 t0 <- proc.time()[3]
-fit_mic_clr <- bestrankGRDA(coda_transform(Y_mic, "clr", 0.5), X_mic,
+fit_mic_clr <- grrr(coda_transform(Y_mic, "clr", 0.5), X_mic,
                             family = gaussian(), ic = "prediction", ncores = 8L)
 t_mic_clr <- proc.time()[3] - t0
 
 t0 <- proc.time()[3]
-fit_mic_cac <- bestrankGRDA(coda_transform(Y_mic, "cac"), X_mic,
+fit_mic_cac <- grrr(coda_transform(Y_mic, "cac"), X_mic,
                             family = gaussian(), ic = "prediction", ncores = 8L)
 t_mic_cac <- proc.time()[3] - t0
 
@@ -264,49 +264,66 @@ cv_js <- list(coda = numeric(5), coda_sp = numeric(5), off = numeric(5),
 cv_bc <- list(coda = numeric(5), coda_sp = numeric(5), off = numeric(5),
               clr = numeric(5), cac = numeric(5), null = numeric(5))
 
+panel <- integer(5L)
 for (fl in 1:5) {
   te <- which(folds_m == fl); tr <- setdiff(seq_len(n_m), te)
   sd_x <- apply(X_mic[tr, , drop = FALSE], 2L, sd)
   act <- is.finite(sd_x) & sd_x > 1e-10
   Xtr <- X_mic[tr, act, drop = FALSE]; Xte <- X_mic[te, act, drop = FALSE]
-  P_te <- P_obs_mic[te, , drop = FALSE]
+  # Define each target panel on training samples alone. Every competitor
+  # predicts the same restricted composition on the held-out samples.
+  select <- colSums(Y_mic_all[tr, , drop = FALSE] > 0) >= 5L
+  Y_train <- Y_mic_all[tr, select, drop = FALSE]
+  Y_test <- Y_mic_all[te, select, drop = FALSE]
+  stopifnot(all(rowSums(Y_train) > 0), all(rowSums(Y_test) > 0))
+  P_train <- Y_train / rowSums(Y_train)
+  P_te <- Y_test / rowSums(Y_test)
+  off_train <- matrix(log(rowSums(Y_train) / median(rowSums(Y_train))),
+                      length(tr), ncol(Y_train))
+  panel[fl] <- ncol(Y_train)
 
-  p_null <- matrix(rep(colMeans(P_obs_mic[tr, , drop = FALSE]), each = length(te)), length(te), p_m)
+  p_null <- matrix(rep(colMeans(P_train), each = length(te)), length(te), ncol(Y_train))
   cv_js$null[fl] <- js_div(P_te, p_null); cv_bc$null[fl] <- bc_dist(P_te, p_null)
 
-  f1 <- bestrankGRDA(Y_mic[tr, ], Xtr, family = grda_nb(),
+  f1 <- grrr(Y_train, Xtr, family = grda_nb(),
                      column_intercept = TRUE, row_intercept = TRUE,
                      dispersion_mode = "column", ic = "prediction",
                      max_rank = 5L, ncores = 8L)
   p1 <- fitted_compositions(f1, newdata = Xte)
   cv_js$coda[fl] <- js_div(P_te, p1); cv_bc$coda[fl] <- bc_dist(P_te, p1)
 
-  f1s <- bestrankGRDA(Y_mic[tr, ], Xtr, family = grda_nb(),
+  f1s <- grrr(Y_train, Xtr, family = grda_nb(),
                       column_intercept = TRUE, row_intercept = TRUE,
                       dispersion_mode = "column", sparse = "responses",
                       ic = "prediction", max_rank = 5L, ncores = 8L)
   p1s <- fitted_compositions(f1s, newdata = Xte)
   cv_js$coda_sp[fl] <- js_div(P_te, p1s); cv_bc$coda_sp[fl] <- bc_dist(P_te, p1s)
 
-  f2 <- bestrankGRDA(Y_mic[tr, ], Xtr, family = grda_nb(), offset = lib_off[tr, ],
+  f2 <- grrr(Y_train, Xtr, family = grda_nb(), offset = off_train,
                      column_intercept = TRUE, row_intercept = FALSE,
                      dispersion_mode = "column", ic = "prediction",
                      max_rank = 5L, ncores = 8L)
   p2 <- fitted_compositions(f2, newdata = Xte)
   cv_js$off[fl] <- js_div(P_te, p2); cv_bc$off[fl] <- bc_dist(P_te, p2)
 
-  f3 <- bestrankGRDA(coda_transform(Y_mic[tr, ], "clr", 0.5), Xtr,
+  f3 <- grrr(coda_transform(Y_train, "clr", 0.5), Xtr,
                      family = gaussian(), ic = "prediction", ncores = 8L)
   p3 <- softmax_rows(predict(f3, newdata = Xte))
   cv_js$clr[fl] <- js_div(P_te, p3); cv_bc$clr[fl] <- bc_dist(P_te, p3)
 
-  f4 <- bestrankGRDA(coda_transform(Y_mic[tr, ], "cac"), Xtr,
+  f4 <- grrr(coda_transform(Y_train, "cac"), Xtr,
                      family = gaussian(), ic = "prediction", ncores = 8L)
-  a_m <- mean(asin(sqrt(P_obs_mic[tr, ])))
+  a_m <- mean(asin(sqrt(P_train)))
   p4 <- sin(pmin(pmax(predict(f4, newdata = Xte) + a_m, 0), pi / 2))^2
   p4 <- sweep(p4, 1L, pmax(rowSums(p4), 1e-12), "/")
   cv_js$cac[fl] <- js_div(P_te, p4); cv_bc$cac[fl] <- bc_dist(P_te, p4)
 }
+
+folds_out <- do.call(rbind, lapply(names(cv_js), function(method) {
+  data.frame(fold = 1:5, method = method, held_out = as.integer(table(folds_m)),
+             n_taxa = panel, jsd = cv_js[[method]], bray_curtis = cv_bc[[method]])
+}))
+write.csv(folds_out, file.path(res_dir, "coda_arctic_folds.csv"), row.names = FALSE)
 
 mic_coda_df <- data.frame(
   method = c("NB2 Compositional GRDA (row+col)", "Sparse-OTU NB2 Compositional",
@@ -334,12 +351,12 @@ Y_lake <- as.matrix(ArcticLake[, c("sand", "silt", "clay")])
 Y_lake <- Y_lake / rowSums(Y_lake)
 X_lake <- cbind(log_depth = log(ArcticLake[, "depth"]), depth = ArcticLake[, "depth"])
 
-fit_lake_gam <- bestrankGRDA(Y_lake, X_lake, family = Gamma("log"),
+fit_lake_gam <- grrr(Y_lake, X_lake, family = Gamma("log"),
                              column_intercept = TRUE, row_intercept = TRUE,
                              ic = "prediction", ncores = 2L)
 Y_lake_ilr <- coda_transform(Y_lake, "ilr")
 H_lake <- attr(Y_lake_ilr, "ilr_basis")
-fit_lake_ilr <- bestrankGRDA(Y_lake_ilr, X_lake, family = gaussian(),
+fit_lake_ilr <- grrr(Y_lake_ilr, X_lake, family = gaussian(),
                              ic = "prediction", ncores = 2L)
 P_gam <- fitted_compositions(fit_lake_gam)
 P_ilr <- softmax_rows(predict(fit_lake_ilr) %*% t(H_lake))
@@ -455,6 +472,7 @@ write.csv(srbct_df, file.path(res_dir, "discriminant_srbct.csv"), row.names = FA
 cat("\n=== 5D(ii): TCGA Breast Cancer Subtype Classification (150 train / 70 test, q = 200 mRNAs) ===\n")
 data(breast.TCGA, package = "mixOmics")
 Xtr_b <- as.matrix(breast.TCGA$data.train$mrna)
+stopifnot(nrow(Xtr_b) == 150L, ncol(Xtr_b) == 200L)
 Xte_b <- as.matrix(breast.TCGA$data.test$mrna)
 gtr_b <- as.factor(breast.TCGA$data.train$subtype)
 gte_b <- as.factor(breast.TCGA$data.test$subtype)
@@ -560,7 +578,7 @@ make_coda_fig <- function(file_path, is_pdf = FALSE) {
   bp2 <- barplot(m_ord$cv_jsd, horiz = TRUE, names.arg = m_ord$method, las = 1,
                  xlim = c(0, xmax_b), col = cols_b, border = NA,
                  xlab = "5-Fold CV Jensen-Shannon Div. (lower = better)",
-                 main = "B. Arctic Soil 16S (56 x 985, 5-fold CV)",
+                 main = "B. Arctic soil 16S (training-fold filter)",
                  cex.main = 0.98)
   lbl2 <- sprintf("%.4f (BC=%.3f)", m_ord$cv_jsd, m_ord$cv_bray_curtis)
   text(m_ord$cv_jsd + xmax_b * 0.015, bp2, labels = lbl2, adj = 0, cex = 0.74,
@@ -572,27 +590,27 @@ make_coda_fig(file.path(fig_pkg_dir, "fig5_coda_grda_benchmark.png"), is_pdf = F
 make_coda_fig(file.path(fig_vig_dir, "fig5_coda_grda_benchmark.png"), is_pdf = FALSE)
 make_coda_fig(file.path(fig_pap_dir, "fig5_coda_grda_benchmark.pdf"), is_pdf = TRUE)
 
-# Arctic Soil 16S Compositional NB2 GRDA triplot
+# Arctic soil sites and fitted environmental directions
 p_tri <- ordplot(
   fit_mic_coda, X = X_mic[, c("pH", "SOM", "Phosp")],
   groups = microbialdata$X$Region,
-  top_predictors = 3L, top_responses = 10L, select_responses = "extremes",
+  top_predictors = 3L, top_responses = 0L,
   ellipses = TRUE,
-  title = "Arctic Soil 16S: Pseudocount-Free Compositional NB2 GRDA",
-  subtitle = sprintf("row_intercept = TRUE, column_intercept = TRUE | k = %d, 985 OTUs (63.4%% zeros)", fit_mic_coda$k)
+  title = "Environmental gradients in the Arctic soil microbiome",
+  subtitle = sprintf("Negative binomial with row effects, %d axes and %d taxa (%.1f%% zeros)", fit_mic_coda$k, ncol(Y_mic), 100 * mean(Y_mic == 0))
 )
-ggsave(file.path(fig_pkg_dir, "ordplot_arctic_coda.png"), p_tri, width = 7.4, height = 5.4, dpi = 180, bg = "white")
-ggsave(file.path(fig_vig_dir, "ordplot_arctic_coda.png"), p_tri, width = 7.4, height = 5.4, dpi = 180, bg = "white")
+ggsave(file.path(fig_pkg_dir, "ordplot_arctic_coda.png"), p_tri, width = 7.4, height = 5.4, dpi = 300, bg = "white")
+ggsave(file.path(fig_vig_dir, "ordplot_arctic_coda.png"), p_tri, width = 7.4, height = 5.4, dpi = 300, bg = "white")
 
 # SRBCT Reduced-Rank Multinomial Logistic DA & Ridge-LDA discriminant biplot
 p_sr <- ordplot(
-  fit_sr_mult, X = X_sr, top_predictors = 8L, ellipses = TRUE,
-  title = "SRBCT Paediatric Tumours (63 x 2,308 genes): grda_multinom",
-  subtitle = sprintf("Reduced-Rank Multinomial Logistic DA (SVD-ridge) | k = %d, 5-fold CV = %.1f%% (%.2fs)",
-                     fit_sr_mult$k, srbct_df$cv_acc_pct[2], srbct_df$fit_time_s[2])
+  fit_sr_mult, X = X_sr, top_predictors = 0L, ellipses = TRUE,
+  title = "Four classes in the paediatric tumour panel",
+  subtitle = sprintf("Training scores for 63 profiles and %d axes. Mean five-fold accuracy %.1f%%",
+                     fit_sr_mult$k, srbct_df$cv_acc_pct[2])
 )
-ggsave(file.path(fig_pkg_dir, "ordplot_srbct_multinom.png"), p_sr, width = 7.4, height = 5.4, dpi = 180, bg = "white")
-ggsave(file.path(fig_vig_dir, "ordplot_srbct_multinom.png"), p_sr, width = 7.4, height = 5.4, dpi = 180, bg = "white")
+ggsave(file.path(fig_pkg_dir, "ordplot_srbct_multinom.png"), p_sr, width = 7.4, height = 5.4, dpi = 300, bg = "white")
+ggsave(file.path(fig_vig_dir, "ordplot_srbct_multinom.png"), p_sr, width = 7.4, height = 5.4, dpi = 300, bg = "white")
 ggsave(file.path(fig_pap_dir, "fig6_ordplot_srbct_multinom.pdf"), p_sr, width = 6.8, height = 5.0, bg = "white")
 
 cat("=== Benchmark 5 complete! ===\n")

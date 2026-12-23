@@ -1,0 +1,196 @@
+---
+title: "Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Examples Across Ecology, Evolutionary Biology, Multi-Omics, and Biostatistics}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+`autoGRRR` brings classical redundancy analysis (RDA), partial and correlation RDA, high-dimensional sparse reduced-rank regression ($q > n$), and generalised exponential-family constrained ordination (GLM-RRR) into one unified interface with automatic rank selection. Below are six practical workflows spanning community ecology, soil microbiomes, evolutionary biology, multi-omics genomics, and biostatistics.
+
+---
+
+## 1. Community Ecology: Partial Negative-Binomial GRDA with Spatial Conditioning
+
+Species counts often vary more than a Poisson model would predict. A second issue is that sites close to one another may resemble one another even after adjusting for habitat. The mite example lets us address these two questions separately.
+
+With `grrr()`, we fit a negative-binomial (NB2) log-link GRDA with per-species dispersion $\theta_j$ (`dispersion_mode = "column"`), while conditioning out broad-scale spatial eigenvectors `W` (PCNM axes):
+
+```{r eco-mite, eval = FALSE}
+library(autoGRRR)
+data(mite, mite.env, mite.pcnm, package = "vegan")
+
+Y <- as.matrix(mite)  # 70 sites x 35 Oribatid mite species counts
+X <- model.matrix(~ SubsDens + WatrCont + Substrate + Shrub + Topo - 1, data = mite.env)
+W <- as.matrix(mite.pcnm[, 1:4])  # condition out broad-scale spatial structure
+
+# Unconditioned NB2 GRDA
+fit_uncond <- grrr(Y, X, family = grda_nb(), dispersion_mode = "column")
+
+# Partial NB2 GRDA conditioning on spatial PCNM axes
+fit_partial <- grrr(Y, X, W = W, family = grda_nb(), dispersion_mode = "column")
+summary(fit_partial)
+
+# Canonical site scores F = X C, species loadings V, and estimated species dispersions theta_j
+head(fit_partial$F)
+head(fit_partial$V)
+summary(fit_partial$theta_vec)
+```
+
+![Oribatid mites partial NB2 triplot, wood-decaying fungi binary ordination, and Arctic soil 16S microbiome](figures/fig2_ecology_microbiome.png)
+
+The selected count fell from four to three after adjusting for the four spatial variables. The change tells us that the estimated environmental gradients depend on the adjustment. It does not identify a causal effect of any one habitat variable.
+
+---
+
+## 2. Species occurrence in new forest reserves
+
+The `gllvm` dataset contains 1,666 logs from 53 reserves. To assess transport to new sites, keep all observations from a reserve together. Choose species using training occurrences alone.
+
+```{r eco-fungi, eval = FALSE}
+library(autoGRRR)
+data(fungi, package = "gllvm")
+Y <- 1 * (as.matrix(fungi$Y) > 0)
+X <- model.matrix(~ DBH.CM + AVERDP + I(AVERDP^2) + CONNECT10 +
+                    TEMPR + PRECIP + log.AREA, fungi$X)[, -1]
+id <- as.character(fungi$X$RESERVE)
+groups <- sort(unique(id), method = "radix")
+set.seed(5062)
+fold <- sample(rep(1:5, length.out = length(groups)))[match(id, groups)]
+tr <- which(fold != 1L)
+te <- which(fold == 1L)
+keep <- colSums(Y[tr, ]) >= 10L
+fit_bin <- grrr(Y[tr, keep], X[tr, ], family = binomial(), max_rank = ncol(X))
+prob <- predict(fit_bin, newdata = X[te, ])
+scores <- validate_axes(fit_bin, Y[te, keep], X[te, ])
+scores[, c("axis", "gain")]
+```
+
+The [complete five-fold analysis](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/fungal_reserves.R) gave mean log loss 0.1944 compared with 0.2086 for species prevalence alone. Logs from the same reserve can share exposures and species can co-occur. We therefore interpret the signed predictive gains descriptively. A product of independent Bernoulli probabilities would require additional justification for inference.
+
+---
+
+## 3. Soil & Gut Microbiomes: Sparse `dgCMatrix` 16S Counts with Library-Size Offsets
+
+The 16S table has different sequencing depths across sites. The offset uses each row total relative to the median. Here the total is calculated from the retained counts. For a new composition the total need not be known, since a common multiplicative factor cancels on normalisation. The iterative count solver accepts a sparse input and converts it to a dense matrix for the fit. Use `sparse = "responses"` to select a subset of taxa with nonzero loadings.
+
+```{r eco-microbiome, eval = FALSE}
+library(autoGRRR)
+library(Matrix)
+data(microbialdata, package = "gllvm")
+
+Y_raw <- as.matrix(microbialdata$Y)
+Y_sp <- Matrix(Y_raw[, colSums(Y_raw > 0) >= 5], sparse = TRUE)  # 56 sites x 985 sparse OTUs
+X_soil <- model.matrix(~ pH + SOM + Phosp + Soiltype + Region - 1, data = microbialdata$X)
+lib_offset <- matrix(log(rowSums(Y_sp) / median(rowSums(Y_sp))), nrow(Y_sp), ncol(Y_sp))
+
+# Dense-loading NB2 ordination with library-size offset
+fit_mic <- grrr(Y_sp, X_soil, family = grda_nb(),
+                        offset = lib_offset, dispersion_mode = "column")
+
+# Select OTUs with nonzero fitted loadings
+fit_mic_sparse <- grrr(Y_sp, X_soil, family = grda_nb(),
+                               offset = lib_offset, dispersion_mode = "column",
+                               sparse = "responses")
+sum(rowSums(abs(fit_mic_sparse$V)) > 0)  # active indicator OTUs
+```
+
+---
+
+## 4. Multi-Omics Bioinformatics: High-Dimensional $q > n$ Sparse & Bi-Sparse GRDA
+
+We use 184 microRNAs measured on 150 training tumours to predict 200 messenger RNAs. With more predictors than tumours, many coefficient matrices can produce the same fitted means. The preprocessed panel and split match the [reproduction script](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R).
+
+Setting `sparse = "predictors"` (or `sparse = "both"` for supervised biclustering of co-regulated miRNA–mRNA modules) switches to Kraft-coded entrywise $\ell_0$ support selection with scale-invariant ridge stabilisation (`ridge_c`), automatically selecting both the canonical rank and the active predictors.
+
+```{r omics-tcga, eval = FALSE}
+library(autoGRRR)
+data(breast.TCGA, package = "mixOmics")
+
+X_tr <- as.matrix(breast.TCGA$data.train$mirna)  # 150 patients x 184 miRNAs (q > n)
+Y_tr <- as.matrix(breast.TCGA$data.train$mrna)   # 150 patients x 200 mRNAs
+X_te <- as.matrix(breast.TCGA$data.test$mirna)   # 70 held-out tumours
+Y_te <- as.matrix(breast.TCGA$data.test$mrna)
+
+# Sparse predictor selection (original six-axis cap)
+fit_sp <- grrr(Y_tr, X_tr, sparse = "predictors", ridge_c = 0.5, max_rank = 6L)
+
+# Bi-sparse supervised biclustering (using sparsity on both sides)
+fit_bi <- grrr(Y_tr, X_tr, sparse = "both", ridge_c = 0.5, max_rank = 6L)
+
+pred_mrna <- predict(fit_sp, newdata = X_te)
+validate_axes(fit_sp, Y_te, X_te)[, c("axis", "gain")]
+```
+
+Assayed transcripts may share regulation. Use the gains as descriptive diagnostics. The [expanded benchmark](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R) varies the rank cap, repeats tuning within training and compares with a full ridge model on exactly the same tumours.
+
+![TCGA breast cancer independent test projection, held-out mRNA R^2, and 9-family simulation grid](figures/fig3_genomics_and_edf.png)
+
+---
+
+## 5. Evolutionary Biology & Morphometrics: Correlation RDA with Phylogenetic Conditioning
+
+Body mass and physiological rates can have very different units. Set `scale_Y = TRUE` to scale each trait by its residual standard deviation after adjusting for `W`. The example uses simulated adjustment variables to stand in for shared history. Standardisation changes the null distribution, so the simulated Wishart comparison is an approximate screen here. Permutation of adjusted residuals needs exchangeability. Closely related species may violate it.
+
+```{r evo-morpho, eval = TRUE}
+library(autoGRRR)
+set.seed(42)
+
+# 90 populations, 30 traits on widely differing scales, 8 ecological predictors, 3 phylo axes
+n <- 90; p <- 30; q <- 8; r <- 3
+W_phylo <- matrix(rnorm(n * r), n, r)
+X_eco   <- matrix(rnorm(n * q), n, q)
+C_true  <- qr.Q(qr(matrix(rnorm(q * 2), q, 2)))
+V_true  <- qr.Q(qr(matrix(rnorm(p * 2), p, 2)))
+scales  <- exp(runif(p, -2, 2))  # 50-fold range in trait measurement scales
+
+Y_std   <- W_phylo %*% matrix(rnorm(r * p, sd = 0.6), r, p) +
+           scale(X_eco %*% C_true) %*% diag(c(1.8, 1.3)) %*% t(V_true * sqrt(p)) +
+           matrix(rnorm(n * p), n, p)
+Y_trait <- sweep(Y_std, 2, scales, "*")
+
+# Partial correlation RDA with a simulated reference
+fit_evo <- grrr(Y_trait, X_eco, W = W_phylo, scale_Y = TRUE,
+                        ic = "support", null_draws = 199L)
+fit_evo
+
+# Exploratory residual permutations, conditional on W
+permute_axes(fit_evo, Y_trait, X_eco, W = W_phylo, permutations = 199L, seed = 42)
+```
+
+---
+
+## 6. Biostatistical Multivariate GLMs with Missing Responses & Matrix-Free Sparse Scaling
+
+Real clinical and ecological tables frequently have missing response measurements (`NA`) and/or massive sparse `Matrix::dgCMatrix` dimensions.
+
+When an entry is missing, its weight in the fitting criterion is zero. This does not model dependence of missingness on the unobserved value. The following binomial example uses proportions out of ten trials. Use `predict()` for fitted means.
+
+The second example uses a sparse response in a complete Gaussian projection. That path can avoid materialising the full response, although the predictor basis and projected response still consume memory. Large fitted matrices can be avoided with `materialize = FALSE`.
+
+```{r sparse-and-na, eval = TRUE}
+library(autoGRRR)
+library(Matrix)
+set.seed(7)
+
+# (A) Binomial GLM-RRR with 15% missing response cells
+n <- 100; p <- 25; q <- 6
+X <- matrix(rnorm(n * q), n, q)
+eta <- (X %*% matrix(rnorm(q * 2), q, 2)) %*% t(matrix(rnorm(p * 2, sd = 0.6), p, 2))
+Y_bin <- matrix(rbinom(n * p, 10, plogis(eta)) / 10, n, p)
+Y_bin[sample.int(length(Y_bin), round(0.15 * length(Y_bin)))] <- NA
+fit_na <- grrr(Y_bin, X, family = binomial("logit"), trials = 10L)
+cat("Selected rank with 15% NA:", fit_na$k, "\n")
+
+# (B) Sparse input to partial correlation RDA
+Y_sp <- rsparsematrix(2000, 500, density = 0.01)
+X_sp <- matrix(rnorm(2000 * 10), 2000, 10)
+W_sp <- matrix(rnorm(2000 * 3), 2000, 3)
+fit_sp <- grrr(Y_sp, X_sp, W = W_sp, scale_Y = TRUE, materialize = FALSE)
+cat("Matrix-free sparse null rank:", fit_sp$k, "\n")
+```

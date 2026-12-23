@@ -1,0 +1,94 @@
+---
+title: "Prediction and rank benchmarks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Prediction and rank benchmarks}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+The [benchmark directory](https://github.com/tomwenseleers/autoGRRR/tree/main/benchmarks) contains R scripts and machine-readable tables. The comparisons below separate prediction of new responses, recovery of a generating rank and tests of rank hypotheses. These answer different questions.
+
+## Predicting a second assay in breast tumours
+
+With the supplied 150/70 split of the preprocessed `mixOmics` breast cancer data, we trained each model to predict 200 transcript measurements from 184 microRNAs. The reference for the test score is the vector of training means. Thus a score of 0.25 means a 25% reduction in total squared error relative to that reference. The data revision matters. The [analysis script](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R) checks the checksum of the 200-transcript panel.
+
+| Model | Ceiling | Axes | Active microRNAs | Test score | Within subtype |
+|:--|--:|--:|--:|--:|--:|
+| Full ridge, tuned | — | — | 184 | 0.288 | 0.147 |
+| Dense, tuned | 24 | 8 | 184 | 0.267 | 0.119 |
+| Sparse, tuned | 24 | 8 | 148 | 0.209 | 0.035 |
+| Dense | 6 | 6 | 184 | 0.273 | 0.119 |
+| Sparse predictors | 6 | 6 | 127 | 0.249 | 0.080 |
+| Both factors sparse | 6 | 6 | 117 | 0.228 | 0.068 |
+| Sparse detection rule | 6 | 6 | 124 | 0.245 | 0.075 |
+| Sparse predictors | 24 | 8 | 138 | 0.230 | 0.063 |
+
+The first three rows used the same five training folds for tuning. The others used `ridge_c = 0.5`. The two sparse fits with ceilings 12 and 24 agreed. Across 2,000 paired bootstrap resamples of the 70 test tumours, sparse prediction at the six-axis ceiling minus tuned full ridge gave a difference of −4.0 percentage points (95% interval −6.4 to −1.9). This conditions on the fitted models and the supplied feature panels.
+
+![Prediction error by model, transcript and subtype](figures/breast-expression.png)
+
+The within-subtype score uses test labels to remove the subtype means of observed and predicted transcript levels separately. It is descriptive. Overall prediction of STC2 fell from 53.1% to 1.1% after this centring, while POSTN changed from 60.3% to 53.5%. The expression data do not establish direct microRNA regulation. In the six-axis sparse fit, the fifth and sixth axes each increased the prediction error. See the [deletions](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/breast_expression_deletion.csv).
+
+The following earlier comparison includes a separate subtype classification task. It uses four particular regression settings for the middle panel, with no full-rank ridge comparator. The right panel reports **simulation** rank recovery, separate from the human data.
+
+![Breast cancer scores, four assay predictors and nine model settings in simulation](figures/fig3_genomics_and_edf.png)
+
+For a second expression study, five-fold validation in the [rat liver example](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/genomics_liver.csv) gave a gene prediction score of 0.153 without shrinkage and 0.224 with shrinkage for correlation RDA. The partial least squares comparison gave 0.250.
+
+## Predicting fungal occurrences in new reserves
+
+The [grouped analysis](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/fungal_reserves.R) withheld all logs in each group of reserves. Five folds covered 1,666 logs from 53 reserves. Within each fold we retained species observed on at least ten training logs. This produced between 148 and 158 responses. Seven predictor columns were available. All seven directions were retained in every fit.
+
+| Average of the five folds | Training prevalence | Binomial regression |
+|:--|--:|--:|
+| Log loss, lower is better | 0.2087 | 0.1944 |
+| AUC pooling all log–species pairs | 0.809 | 0.850 |
+| Mean AUC within species | 0.500 | 0.706 |
+
+![Held-out log loss, two kinds of AUC and individual contributions within folds](figures/fungi.png)
+
+A common species produces more presences than a rare one. Its prevalence alone therefore contributes to the pooled area under the receiver operating characteristic curve (AUC), although it cannot distinguish logs for that species. The within-species measure addresses that second question. The figures for each deletion are descriptive because logs and species can be dependent.
+
+An earlier **random log split** in the middle panel below retained 159 species from the training records. Its logistic fit had AUC 0.889 and log loss 0.1685 on held-out logs. This split can put logs from the same reserve on both sides. The other panels show partial ordination of mite data and an ordination of soil microbial counts.
+
+![Mite ordination, one random log split and Arctic soil measurements](figures/fig2_ecology_microbiome.png)
+
+## How rank and shrinkage affect prediction
+
+The [paired simulation](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/rank_and_shrinkage.R) uses 120 training samples, 80 new samples, 15 predictors and 50 responses. The nonzero coefficient singular values are the signal multiplier times 1.15, 1 and 0.85. For each of 400 replicates at each strength the three rules see the same data. The errors below compare predicted and true test means, first using the fitted amplitudes and then shrinking only those amplitudes.
+
+| Signal | Screening rule | Exact count out of 400 | Raw error | Shrunk error |
+|--:|:--|--:|--:|--:|
+| 0.85 | Prediction | 0 | 0.05016 | 0.04190 |
+| 0.85 | Analytic detection | 0 | 0.05074 | 0.04671 |
+| 0.85 | Simulated detection | 124 | 0.05134 | 0.03581 |
+| 1.15 | Prediction | 194 | 0.05250 | 0.04233 |
+| 1.15 | Analytic detection | 37 | 0.05735 | 0.04947 |
+| 1.15 | Simulated detection | 379 | 0.04923 | 0.03761 |
+
+At 0.85 the prediction rank rule improved on simulated detection before shrinkage, and the ordering reversed after shrinkage. In another experiment using 200 predictors and 100 observations, the sparse fit recovered 97.8% of the test signal at multiplier 0.6, compared with 44.2% for the dense fit. Both selected three axes on all twelve replicates. The true predictor sets were sparse and disjoint.
+
+The figure below is the original smaller supplementary experiment. Its Gaussian comparison used 20 replicates per strength (10 for the permutation method). Only the prediction rule received post-fit shrinkage in the middle panel. Use the paired experiment above to isolate the effect of rank selection. The strong signals in the nine model settings above gave the generating ranks in 108/108 signal matrices and 54/54 null matrices. Six null replicates per setting cannot estimate a 5% tail precisely.
+
+![Smaller rank simulation, unequal use of shrinkage, and the sparse design](figures/fig1_simulation_calibration.png)
+
+## Screening and confirmation
+
+In [10,000 independent null experiments](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/orthogonal_calibration.R) with 30 residual degrees of freedom, the simulated 5% screen selected a nonzero rank in 4.81% of samples with known variance. Substituting an estimated scale into a fixed-scale reference increased this to 11.33%. The corrected calibration included variance estimation in every draw and gave 4.82%.
+
+An independent likelihood-ratio test serves a different purpose. A low-quality training prediction can result in little evidence on validation. At signal norm 5 in the [split simulation](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/split_validation.R), rank zero was rejected in 269 of 400 trials with an unknown null variance. Using an average of 16 matrices for training raised this to 373 of 400, with the validation sample unchanged. The two caps, zero and one, were tested at 5% family-wise error by weighted Bonferroni. See the [inference guide](https://tomwenseleers.github.io/autoGRRR/articles/validation.html).
+
+![Evidence for nonzero regression rank with one or sixteen training matrices](figures/validation-design.png)
+
+## Memory and computation
+
+A complete Gaussian spectral fit can project sparse responses directly. At 50,000 by 10,000, the particular sparse matrix occupied about 30 MB, compared with 4 GB for a dense double array. These are input sizes. The working memory also includes the dense design and smaller projected matrices. Iterative likelihood fits use a dense response. Archived timings describe a specific system and do not guarantee speedups on other hardware.
+
+![Sparse input size and elapsed time by thread count](figures/fig4_sparse_and_openmp_scaling.png)
+
+Run `Rscript --vanilla benchmarks/check_results.R` from the repository root to verify the archived tables, including the paired comparison, molecular assay scores and clustered split. This check uses saved outputs. The data-generating and fitting scripts are in [benchmarks](https://github.com/tomwenseleers/autoGRRR/tree/main/benchmarks).

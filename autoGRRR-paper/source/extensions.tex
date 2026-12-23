@@ -1,0 +1,60 @@
+\section{Details of the iterative search}
+\label{app:information}
+
+\subsection{Effective dimensions for a candidate product}
+
+The nominal predictor dimension $a_0$ is the rank of the residualised design for a dense unregularised fit, or the effective dimension in Appendix~\ref{app:ridge} when using the ridge adjustment in that basis. With predictor sparsity it is the active predictor count, truncated at the number of row directions left after adjustment. We use $b_0=p$ for response loadings, $p-1$ for dense row contrasts, or the active response count for sparse loadings. The following calculations use a minimum nominal dimension of one. Write $T$ for the matrix of predictor directions used to measure information. With predictor sparsity it contains the selected standardised columns. For a dense fit it contains the orthonormal columns of $Q_X$.
+
+Given the null information $I_{ij}$ and a proposed term $fv^\top$, define
+\[
+  A_i=\sum_j I_{ij}v_j^2,\qquad
+  B_j=\sum_i I_{ij}f_i^2,\qquad
+  D_\ell=\sum_i T_{i\ell}^2 A_i .
+\]
+Here $B_j$ denotes information about one loading. The scalar strength is $\sum_i A_if_i^2=\sum_j B_jv_j^2$. For nonnegative concentrations $z$ with positive sum put $m(z)=(\sum z)^2/\sum z^2$. Apply this to $D_\ell$ over the relevant predictor coordinates and $B_j$ over the relevant response coordinates. Use fractions $\rho_a,\rho_b$ equal to the respective counts divided by nominal dimensions, truncated to $[1/a_0,1]$ for the predictor side and to the analogous interval for the response side with its number of available loadings. Zero total information or uniform cell information gives fraction one. With $E_0=(\sqrt{a_0}+\sqrt{b_0})^2$ put
+\[
+    \omega=\max(0,1-E_0/S),\qquad
+    a_{\rm eff}=a_0\{1-\omega(1-\rho_a)\},\qquad
+    b_{\rm eff}=b_0\{1-\omega(1-\rho_b)\}.
+\]
+Take $\omega=0$ at zero strength. These two dimensions replace $a,b_0$ in the analytic prices. The support cost still counts the actual identities of the selected variables. This rule depends on the chosen coordinate system. In particular a rotation of predictor columns can change the distribution of their diagonal information. An explicitly requested simulated cutoff on dense fits uses a common reference matrix size.
+
+\subsection{Local derivatives and actual objective comparisons}
+\label{app:search}
+
+Let $\widetilde X$ denote the working predictor matrix. For dense signed weights it is $Q_X$. For sparse or sign-constrained weights it is the standardised design, since a rotation would mix the variables to be selected. Negative signs of standardised observations need not agree with the signs of fitted coefficients. In particular nonnegative predictor weights alone cannot guarantee nonnegative sample scores.
+
+For a proposed change $u\mapsto u+\delta$ in a single predictor weight $\ell$ on axis $d$, the change in $\eta_{ij}$ is $x_{ij}\delta$, with $x_{ij}=\widetilde X_{i\ell}v_{jd}$. For a loading in response $j$, the corresponding array is zero except for column $j$, where it equals $f_d$. Evaluate derivatives at the \emph{current} predictor for a step, in contrast to the frozen information used for the penalties. Put
+\[
+  G=\sum_{\Omega}\frac{w_{ij}}{\phi_j}
+     \frac{(Y_{ij}-\mu_{ij})\dot\mu_{ij}}{V_0(\mu_{ij})} x_{ij},
+  \qquad
+  H=\sum_{\Omega}\frac{w_{ij}}{\phi_j}
+      \frac{\dot\mu_{ij}^2}{V_0(\mu_{ij})} x_{ij}^2 .
+\]
+The local expansion of scaled deviance uses $-2G\delta+H\delta^2$. With positive $H$ a candidate incorporating a ridge term $\rho H(u+\delta)^2$ is
+\[
+   u_{\rm trial}=\frac{Hu+G}{H(1+\rho)}.
+\]
+We use $\rho=0$ for loadings, a specified coordinate damping for sparse weights, or the ridge constant divided by squared design singular values for a dense orthogonal basis. In the sparse-weight path the automatic small damping is $10^{-3}$ when $q>n/2$ and $10^{-5}$ otherwise. The factor $H$ makes this damping insensitive to reciprocal rescaling of the product. It is local and is omitted from the final comparison of iterative fits. This differs from the explicit quadratic penalty optimised on the spectral path.
+
+A sign restriction projects the proposed coordinate into the appropriate half-line. The iterative solver limits predictors to the valid numerical range of the family and can shorten a step when the actual loss increases. For a sparse coordinate it compares the predicted or evaluated improvement over setting that coordinate to zero with a local threshold. The threshold is $\log m\log\log(\max\{3,\sum_\Omega w_{ij}\})$ for $m$ candidate coordinates on that side. This encourages exact zeros during a sweep. After updating the factors, the criterion for acceptance uses the \emph{whole} support and Equation~\eqref{eq:Q}. Coordinate screening does not solve a global subset optimisation. Binary inclusion variables can encode a cardinality constraint under explicit coefficient bounds in mixed integer regression \citep{bertsimas}. The bilinear factors, changing support costs and non-Gaussian losses here would require additional treatment in such a formulation.
+
+The program normalises the scores to Euclidean length one, transfers their scales into the loadings, drops vanishing products and sorts by loading norm. It then accounts for any row-effect centring. Working in a different normalisation can give different looking plots of the same prediction. For addition the algorithm tries several initial directions and jointly refits the most promising candidate. An accepted complete sweep cannot increase $\mathcal Q_\star$. Accepted additions and final pruning require strict improvement. The implementation uses bounded sweep counts, a relative stopping tolerance, and a finite rank cap. Thus this algorithm terminates. The monotonicity of the recorded objective is weaker than a claim of global optimality.
+
+When the response is dense, one pass over all loadings with cached scores and predictors requires order $npk$ cell contributions for a bounded number of step trials. Changing a predictor weight can affect every response. A direct general-family pass over the $q_{\rm work}$ weights per axis can require order $npkq_{\rm work}$ contributions. The Gaussian kernel caches weighted residual products to reduce repeated work. OpenMP distributes independent evaluations across columns and the fit can change run time with the number of threads. The iterative path stores dense predictor and response arrays, even if a sparse response was supplied. We do not extrapolate memory savings of spectral RDA to that solver.
+
+\subsection{Unknown noise parameters}
+
+For an applicable complete Gaussian fit the unrestricted design residual supplies a working variance. In other cases needing an estimate the algorithm first runs a short provisional search, limiting the pilot rank to at most four, the available dimensions and the analyst's cap. For a variance function $V_0$ it uses a working Pearson sum $\sum_\Omega w_{ij}(Y_{ij}-\mu_{ij})^2/V_0(\mu_{ij})$ divided by an approximate residual dimension. It can also estimate separate column dispersions. For negative binomial data the numerical pilot maximises the likelihood over the logarithm of the size with fitted pilot means held fixed. The search intervals for common and separate sizes are $[10^{-3},10^5]$ and $[10^{-2},10^4]$. The estimated nuisance values are then held fixed during selection. This use for estimation does not restrict the size null in Appendix~\ref{app:composite}, which includes all positive sizes.
+
+\subsection{Compositions, class scores and distances}
+
+With independent Poisson cells of means $\exp(b_i+\zeta_{ij})$, row totals have means $\exp(b_i)\sum_j\exp(\zeta_{ij})$. For a positive total $t_i$, maximising over $b_i$ yields $\exp(\widehat b_i)=t_i/\sum_j\exp(\zeta_{ij})$. Substituting this expression into the log likelihood gives, up to a term depending only on the data,
+\[
+  \sum_{ij} y_{ij}\log\pi_{ij},\qquad
+  \pi_{ij}=\frac{\exp(\zeta_{ij})}{\sum_\ell\exp(\zeta_{i\ell})}.
+\]
+For a zero total the limiting contribution is zero. This also follows directly by conditioning on each total. It is an identity of statistical models with free row effects. Bounded predictors and finite numerical iterations can prevent a fitted model from reaching the unconstrained profile optimum.
+
+In a classification problem the rows have total one and $y_{ij}$ records class membership. The predictor then determines a vector of class probabilities via the formula above. The alternative \code{grda\_lda} builds class contrasts adjusted for class frequencies, fits a Gaussian reduced-rank regression, and uses class centroids and a pooled within-class covariance on the resulting score space to assign probabilities. It has a different loss and need not agree with \code{grda\_multinom}. For ecological dissimilarities the package also includes \code{grda\_dbrda}, which performs regression on principal coordinates derived from a distance matrix \citep{legendre}. A distance-based analysis describes variation in those coordinates. A probability model for the original counts would require separate assumptions.
