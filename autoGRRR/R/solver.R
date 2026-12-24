@@ -656,6 +656,7 @@
     if (P$dispersion_mode == "column") {
       th_v <- vapply(seq_len(P$p), function(j) {
         obs_j <- P$obs[, j]
+        if (sum(obs_j) < 2L) return(1)
         yj <- P$y[obs_j, j]; mj <- pmax(1e-8, mu[obs_j, j])
         obj <- function(a) -sum(stats::dnbinom(yj, mu = mj, size = exp(a), log = TRUE))
         exp(stats::optimize(obj, log(c(1e-2, 1e4)))$minimum)
@@ -676,6 +677,7 @@
     if (P$dispersion_mode == "column") {
       phi_v <- vapply(seq_len(P$p), function(j) {
         obs_j <- P$obs[, j]
+        if (!any(obs_j)) return(1)
         df_j <- max(1, sum(obs_j) - nuis_col - z$k - (if (P$row_intercept) sum(obs_j) / P$p else 0))
         v <- sum(P$w[obs_j, j] * (P$y[obs_j, j] - mu[obs_j, j])^2 / P$f$variance(mu[obs_j, j])) / df_j
         if (!is.finite(v)) 1 else max(if (P$quasi) 1 else 1e-8, v)

@@ -1,5 +1,7 @@
 # autoGRRR 0.3.0
 
+* Unlocked `scale_Y = TRUE` (Correlation RDA) with native missing responses (`NA`), relaxed binomial `trials` validation to observed cells, and guarded sparse per-column dispersion estimation.
+* Added supervised multi-family response completion (0–60% NA, 100% exact rank across all 5 EDFs + `scale_Y`), TCGA 3-omics and `nutrimouse` missing-response cross-assay prediction, and naturally incomplete `ape::carnivora` evolutionary trait + Revell Cholesky-whitened phylogenetic GLS RRR benchmarks, and rewrote the accompanying manuscript in JMLR format.
 * Sparse validation now preserves contributions that the remaining directions cannot change. This can retain power under separation or a singular nuisance design. The `method` column identifies partial saturation.
 * Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.
 * The exploratory `permute_axes()` diagnostic now removes Gaussian offsets and uses training scales, trial totals and Pearson residuals. Use `validate_axes()` and an independent sample for confirmatory inference.

@@ -40,6 +40,16 @@ The following earlier comparison includes a separate subtype classification task
 
 For a second expression study, five-fold validation in the [rat liver example](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/results/genomics_liver.csv) gave a gene prediction score of 0.153 without shrinkage and 0.224 with shrinkage for correlation RDA. The partial least squares comparison gave 0.250.
 
+## Supervised Missing-Response Completion, Multi-Omics & Evolutionary Comparative Traits
+
+We evaluated native `NA` response completion across five exponential families (including `scale_Y = TRUE` Correlation RDA), multi-omics cross-assay prediction with 25% missing training assays, and naturally incomplete carnivore life histories ([`benchmarks/multiomics_phylo_completion.R`](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/multiomics_phylo_completion.R)):
+
+![Supervised Response Completion, Multi-Omics Cross-Assay Missingness, and Carnivore Traits](figures/multiomics_phylo_grrr.png)
+
+* **0–60% NA multi-family completion ($100 \times 30, q = 8, k_0 = 2$):** `autoGRRR` achieved **100% exact rank recovery across all 160/160 signal fits and 20/20 null fits** spanning Gaussian RDA, Correlation RDA (`scale_Y = TRUE`), Poisson-log, NB2-log (auto $\theta$), and Binomial-logit ($w = 10$), retaining held-out $R^2 \in [0.953, 0.988]$ in `0.06–0.49 s`.
+* **Multi-omics cross-assay prediction with 25% missing training responses (5-fold CV):** On TCGA 3-omics (384 miRNA+mRNA → 142 RPPA proteins), SVD-ridge GRRR reached test $R^2 = \mathbf{0.295}$ complete and **$0.230$ at 25% missing proteomics** (vs. `0.050` mean); on `nutrimouse` (125 genes+diet → 21 lipids), Sparse-$X$ GRRR selected `33.8` predictors and reached **$0.937$** (`0.906` at 25% NA, vs. `0.802` mean).
+* **Evolutionary comparative biology (`ape::carnivora`, $112 \times 6$, 39.7% natural NAs):** Native-NA Allometry GRRR achieved 5-fold species-CV standardised $R^2 = \mathbf{0.375}$ (RMSE `0.800`; taxonomic-partial $W = \text{Family}$: `0.317`) vs. mean `-0.016` (RMSE `1.020`) without discarding a single species. Cholesky-whitening $(Y, X, \mathbf{1})$ by the Grafen phylogenetic covariance matrix $C_{\mathrm{phylo}} = L L^\top$ (`n = 43` complete species) turns `grrr()` into exact **Revell Phylogenetic GLS RRR**, uncovering $\widehat k = 2$ independent evolutionary axes vs. $\widehat k = 1$ for unwhitened RRR.
+
 ## Predicting fungal occurrences in new reserves
 
 The [grouped analysis](https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/fungal_reserves.R) withheld all logs in each group of reserves. Five folds covered 1,666 logs from 53 reserves. Within each fold we retained species observed on at least ten training logs. This produced between 148 and 158 responses. Seven predictor columns were available. All seven directions were retained in every fit.

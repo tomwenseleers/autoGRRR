@@ -1,6 +1,6 @@
 bibentry(
   bibtype = "Manual",
-  title   = "autoGRRR - Generalised reduced-rank regression and redundancy analysis",
+  title   = "autoGRRR: A Unified Generalised Reduced-Rank Regression and Constrained Ordination Framework with Automatic Rank Selection, Missing Responses, and Universal Inference",
   author  = person("Tom", "Wenseleers"),
   year    = "2026",
   note    = paste("R package version", meta$Version),

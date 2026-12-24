@@ -1,0 +1,59 @@
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  node distance=4.5mm and 5mm,
+  io/.style={rectangle, rounded corners=4pt, draw=ink, fill=ink!7, line width=0.9pt,
+             align=center, inner sep=5pt, text width=2.5cm},
+  dec/.style={diamond, aspect=2.1, draw=indigoink, fill=indigoink!8, line width=0.85pt,
+              align=center, inner sep=2pt, font=\sffamily\scriptsize\bfseries},
+  sp/.style={rectangle, rounded corners=3pt, draw=indigoink, fill=indigoink!5, line width=0.8pt,
+             align=center, inner sep=4.5pt, text width=3.15cm},
+  gn/.style={rectangle, rounded corners=3pt, draw=tealink, fill=tealink!6, line width=0.8pt,
+             align=center, inner sep=4.5pt, text width=3.15cm},
+  val/.style={rectangle, rounded corners=3pt, draw=coralink, fill=coralink!7, line width=0.85pt,
+              align=center, inner sep=5pt, text width=3.1cm}
+]
+\node[io] (in) {\textbf{Input Data}\\ $Y\in(\mathbb{R}\cup\{\mathrm{NA}\})^{n\times p}$\\ $X\in\mathbb{R}^{n\times q},\;W\in\mathbb{R}^{n\times r}$\\[-1pt]\scriptsize family $h$, constraints};
+
+\node[dec, right=5.5mm of in] (chk) {Complete\\[-1pt]dense signed\\[-1pt]Gaussian?};
+
+% Upper branch: Spectral Projected White-Wishart Path
+\node[sp, above right=5mm and 6.5mm of chk] (s1) {\textbf{1.\;Orthonormal Projection}\\ \scriptsize $X_\perp=(I-P_Z)X=Q_X D R^\top$\\ Form $M=Q_X^\top Y$ ($a\times p$)\\ without densifying \code{dgCMatrix}};
+\node[sp, right=4.5mm of s1] (s2) {\textbf{2.\;Orthogonal Variance}\\ \scriptsize Unbiased $\hat\phi=\|Q_R^\top Y H\|_F^2/\nu$\\ ($\nu=(n-r_Z-a)b_0$ d.f.)\\ or MP spectral median};
+\node[sp, right=4.5mm of s2] (s3) {\textbf{3.\;Exact Spectral Selection}\\ \scriptsize Exact GD (\code{prediction}) or\\ \textbf{Studentized Wishart}\\ $T=\|G\|_{\mathrm{op}}^2/(D_\nu/\nu)$ (\code{support})};
+
+% Lower branch: General C++17 Cyclic Fisher Path
+\node[gn, below right=5mm and 6.5mm of chk] (g1) {\textbf{1.\;Nuisance \& Pilot Fit}\\ \scriptsize Fit $\alpha,\beta_{\mathrm{row}},\Gamma$ on $\Omega$; pilot $\hat\phi_j$ or\\ $\hat\theta_j$ (\code{common}/\code{column});\\ freeze null Fisher weights $I_{ij}$};
+\node[gn, right=4.5mm of g1] (g2) {\textbf{2.\;Projected Score Birth}\\ \scriptsize Project masked scores onto\\ $\widetilde X$ ($Q_X$ dense; $X_{\mathrm{std}}$ sparse);\\ test SVD \& sparse-screen starts};
+\node[gn, right=4.5mm of g2] (g3) {\textbf{3.\;C++17 Monotone Sweeps}\\ \scriptsize OpenMP 1-D Newton/Fisher\\ updates for $C,V,\alpha,\beta_{\mathrm{row}},\Gamma$;\\ exact 1-step Poisson profiling};
+
+\node[gn, below=5.5mm of g2, xshift=1.75cm, text width=7.0cm, draw=greenink, fill=greenink!6] (loop) {
+  \textbf{4.\;Penalised-Deviance Check $\mathcal{Q}_\bullet$ \& Backward Pruning}\\[-1pt]
+  \scriptsize Compute Fisher strength $S_d$, participation $(\rho_a,\rho_b)$, Kraft support code $L_d$;\\[-1pt]
+  \scriptsize accept if $\mathcal{Q}_{\mathrm{new}}<\mathcal{Q}_{\mathrm{old}}$; prune redundant axes; transform $C$ to $X$ units
+};
+
+\node[val, right=5.5mm of s3, yshift=-1.45cm, minimum height=4.0cm] (out) {
+  \textbf{Fitted Canonical Axes}\\ \textbf{\& Ordination}\\[2pt]
+  \scriptsize $\widehat k, \widehat C, \widehat F=X\widehat C, \widehat V, \widehat B=\widehat C\widehat V^\top$\\[-1pt]
+  \scriptsize \code{ordplot()}, \code{clr\_loadings()},\\[-1pt]
+  \scriptsize \code{fitted\_compositions()}\\[5pt]
+  \color{coralink}\rule{2.75cm}{0.5pt}\\[4pt]
+  \textbf{Split Validation}\\ \scriptsize \code{validate\_axes()}\\ \code{validate\_rank()}\\[2pt]
+  \scriptsize Universal e-values $E_d=p_1/U_d$\\[-1pt]
+  \scriptsize Free scale/size/subspace/row\\[-1pt]
+  \scriptsize or rank cap $R_r$; FWER \& e-BH
+};
+
+\draw[->, line width=0.85pt, ink] (in) -- (chk);
+\draw[->, line width=0.8pt, indigoink] (chk.north) |- node[pos=0.72, above, font=\sffamily\tiny\bfseries] {Yes (Spectral Path)} (s1.west);
+\draw[->, line width=0.8pt, tealink] (chk.south) |- node[pos=0.72, below, font=\sffamily\tiny\bfseries] {No / EDF / Sparse / NA} (g1.west);
+\draw[->, line width=0.8pt, indigoink] (s1) -- (s2);
+\draw[->, line width=0.8pt, indigoink] (s2) -- (s3);
+\draw[->, line width=0.8pt, indigoink] (s3.east) -- ++(2.2mm,0) |- ([yshift=1.15cm]out.west);
+\draw[->, line width=0.8pt, tealink] (g1) -- (g2);
+\draw[->, line width=0.8pt, tealink] (g2) -- (g3);
+\draw[->, line width=0.8pt, greenink] (g3.south) -- (g3.south |- loop.north);
+\draw[->, line width=0.8pt, greenink] (loop.west) -- ++(-3.5mm,0) |- node[pos=0.25, left, align=center, font=\sffamily\tiny\bfseries] {Accept\\[-1pt]($k\!\leftarrow\!k\!+\!1$)} (g2.south west);
+\draw[->, line width=0.8pt, coralink] (loop.east) -- ++(3mm,0) |- node[pos=0.72, above, font=\sffamily\tiny\bfseries] {Stop} ([yshift=-1.05cm]out.west);
+\end{tikzpicture}

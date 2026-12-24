@@ -167,8 +167,9 @@ fitting (default \code{TRUE}; coefficients \code{C} and \code{B} are mapped
 back to the original \code{X} units).}
 
 \item{scale_Y}{Logical; standardise response columns \code{Y} to unit residual
-SD (correlation RDA) for signed Gaussian identity fits without missing data.
-Executed matrix-free on sparse \code{dgCMatrix} inputs.}
+SD (correlation RDA) for signed Gaussian identity fits (including incomplete
+matrices with \code{NA} entries, computed over observed cells).
+Executed matrix-free on complete sparse \code{dgCMatrix} inputs.}
 
 \item{null_draws}{Number of bidiagonal white-Wishart Monte Carlo draws for
 Monte Carlo \code{ic = "support"} calibration on dense fits.

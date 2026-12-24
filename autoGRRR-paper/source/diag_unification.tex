@@ -1,0 +1,75 @@
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  blk/.style={rectangle, rounded corners=3.5pt, line width=0.85pt, align=center, inner sep=4.5pt},
+  fam/.style={rectangle, rounded corners=3pt, draw=slateink, fill=white, line width=0.75pt,
+              align=left, inner sep=4.5pt, text width=2.45cm, minimum height=2.8cm}
+]
+% Top structural bottleneck diagram: X -> F = XC -> Y, plus W & offsets
+\node[blk, draw=indigoink, fill=indigoink!6, text width=2.2cm] (X) {\textbf{Predictors $X$}\\ \scriptsize $n \times q$ ($q \le n$ or $q > n$)\\[-1pt]\tiny env., miRNA, genes, traits};
+\node[blk, draw=tealink, fill=tealink!10, right=6.5mm of X, text width=2.85cm] (F) {\textbf{Low-Rank Bottleneck}\\ $F = X C \in \mathbb{R}^{n\times k}$\\[-1pt]\scriptsize $k \ll \min(q,p)$ canonical axes\\[-1pt]\tiny sparse / ridge / nonneg.\ $C$};
+\node[blk, draw=greenink, fill=greenink!8, right=6.5mm of F, text width=2.95cm] (eta) {\textbf{Linear Predictor $\eta$}\\ $\eta = O + \mathbf{1}\alpha^\top + \beta_{\mathrm{row}}\mathbf{1}^\top$\\[-1pt]$+\, W\Gamma^\top + F V^\top$};
+\node[blk, draw=coralink, fill=coralink!6, right=6.5mm of eta, text width=2.35cm] (Y) {\textbf{Responses $Y$}\\ \scriptsize $n \times p$ (mask $\Omega$)\\[-1pt]\scriptsize $\mu = h(\eta)$, $\phi_j$ or $\theta_j$\\[-1pt]\tiny species, OTUs, mRNA, classes};
+
+\node[blk, draw=slateink, fill=slateink!7, above=4.5mm of eta, text width=5.6cm] (W) {
+  \scriptsize\textbf{Unpenalised Nuisance \& Exposure:} Covariates $W$ (spatial PCNMs, batch, phylogeny), offset $O$, row/col intercepts ($\beta_{\mathrm{row}}, \alpha$)
+};
+
+\draw[->, line width=0.9pt, indigoink] (X) -- node[above, font=\tiny\bfseries] {$C$} (F);
+\draw[->, line width=0.9pt, tealink] (F) -- node[above, font=\tiny\bfseries] {$V^\top$} (eta);
+\draw[->, line width=0.9pt, coralink] (eta) -- node[above, font=\tiny\bfseries] {$h(\cdot)$} (Y);
+\draw[->, line width=0.75pt, slateink] (W.south) -- (eta.north);
+
+% Unified objective strip
+\node[blk, draw=ink, fill=ink!6, text width=12.6cm, below=5.5mm of F, xshift=1.95cm] (obj) {
+  \scriptsize\textbf{Unified Objective:} $\displaystyle \mathcal{Q}_\bullet(\Theta) = \sum_{(i,j)\in\Omega}\frac{w_{ij}}{\phi_j}\,d\bigl(Y_{ij}, h(\eta_{ij})\bigr) + \sum_{d=1}^{k} C_\bullet\bigl(S_d, a_d, b_d, L_d\bigr)$ \quad
+  \textbullet\;\code{prediction} (projected GD / BSW) \quad \textbullet\;\code{support} (Studentized Wishart / Gordon)
+};
+\draw[->, line width=0.75pt, ink] (eta.south) -- (eta.south |- obj.north);
+
+% Five unified constrained families
+\node[fam, below=5.5mm of obj, xshift=-5.05cm, draw=indigoink, fill=indigoink!4] (f1) {
+  {\scriptsize\bfseries\color{indigoink} 1.\;Gaussian \& Partial RDA}\\[2pt]
+  \scriptsize\textbullet\;Classical \& Partial RDA\\
+  \textbullet\;Correlation RDA (\code{scale\_Y})\\
+  \textbullet\;Distance-based \code{grda\_dbrda}\\
+  \textbullet\;Phylo.\ GLS RRR ($C_{\mathrm{phylo}}^{-1/2}$)\\[2pt]
+  \tiny\color{muted} Matrix-free 500M-cell\\[-1pt]\tiny\code{dgCMatrix} spectral path
+};
+\node[fam, right=2.2mm of f1, draw=tealink, fill=tealink!4] (f2) {
+  {\scriptsize\bfseries\color{tealink} 2.\;$q\!>\!n$ Sparse \& Ridge RRR}\\[2pt]
+  \scriptsize\textbullet\;Sparse predictors (\code{"X"})\\
+  \textbullet\;Sparse responses (\code{"Y"})\\
+  \textbullet\;Bi-sparse (\code{"both"})\\
+  \textbullet\;SVD-ridge (\code{ridge\_c})\\[2pt]
+  \tiny\color{muted} Kraft-coded $\ell_0$ selection\\[-1pt]\tiny without CV tuning grids
+};
+\node[fam, right=2.2mm of f2, draw=greenink, fill=greenink!5] (f3) {
+  {\scriptsize\bfseries\color{greenink} 3.\;EDF GLM-RRR \& CoDA}\\[2pt]
+  \scriptsize\textbullet\;Poisson, NB2 (common/$\theta_j$)\\
+  \textbullet\;Binomial / Bernoulli logit\\
+  \textbullet\;Gamma \& Inv.\ Gaussian\\
+  \textbullet\;Baker Multinom./NB2 CoDA\\[2pt]
+  \tiny\color{muted} Zero pseudocounts via\\[-1pt]\tiny\code{row+col} intercepts
+};
+\node[fam, right=2.2mm of f3, draw=coralink, fill=coralink!4] (f4) {
+  {\scriptsize\bfseries\color{coralink} 4.\;Multi-Class Discriminant}\\[2pt]
+  \scriptsize\textbullet\;Reduced-rank LDA\\
+  \textbullet\;Optimal scoring (\code{grda\_lda})\\
+  \textbullet\;Multinomial (\code{grda\_multinom})\\
+  \textbullet\;Sparse $q\!>\!n$ marker panels\\[2pt]
+  \tiny\color{muted} Matches \code{MASS::lda} when\\[-1pt]\tiny $q<n$; works for $q\gg n$
+};
+\node[fam, right=2.2mm of f4, draw=goldink, fill=goldink!6] (f5) {
+  {\scriptsize\bfseries\color{goldink} 5.\;Nonneg.\ \& Completion}\\[2pt]
+  \scriptsize\textbullet\;Nonneg.\ $C\!\ge\!0$ and/or $V\!\ge\!0$\\
+  \textbullet\;Supervised matrix completion\\
+  \textbullet\;Missing responses (\code{NA} in $Y$)\\
+  \textbullet\;All EDFs + \code{scale\_Y=TRUE}\\[2pt]
+  \tiny\color{muted} Imputes missing traits,\\[-1pt]\tiny assays \& counts natively
+};
+
+\foreach \x in {f1,f2,f3,f4,f5} {
+  \draw[->, line width=0.75pt, ink] (\x.north |- obj.south) -- (\x.north);
+}
+\end{tikzpicture}

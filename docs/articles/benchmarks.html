@@ -8,8 +8,8 @@
 <title>Prediction and rank benchmarks • autoGRRR</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
 <meta property="og:title" content="Prediction and rank benchmarks">
@@ -196,6 +196,52 @@ nine model settings in simulation</div>
 liver example</a> gave a gene prediction score of 0.153 without
 shrinkage and 0.224 with shrinkage for correlation RDA. The partial
 least squares comparison gave 0.250.</p>
+</div>
+<div class="section level2">
+<h2 id="supervised-missing-response-completion-multi-omics-evolutionary-comparative-traits">Supervised Missing-Response Completion, Multi-Omics &amp;
+Evolutionary Comparative Traits<a class="anchor" aria-label="anchor" href="#supervised-missing-response-completion-multi-omics-evolutionary-comparative-traits"></a>
+</h2>
+<p>We evaluated native <code>NA</code> response completion across five
+exponential families (including <code>scale_Y = TRUE</code> Correlation
+RDA), multi-omics cross-assay prediction with 25% missing training
+assays, and naturally incomplete carnivore life histories (<a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/multiomics_phylo_completion.R" class="external-link"><code>benchmarks/multiomics_phylo_completion.R</code></a>):</p>
+<div class="float">
+<img src="figures/multiomics_phylo_grrr.png" alt="Supervised Response Completion, Multi-Omics Cross-Assay Missingness, and Carnivore Traits"><div class="figcaption">Supervised Response Completion, Multi-Omics
+Cross-Assay Missingness, and Carnivore Traits</div>
+</div>
+<ul>
+<li>
+<strong>0–60% NA multi-family completion (<span class="math inline">100 \times 30, q = 8, k_0 = 2</span>):</strong>
+<code>autoGRRR</code> achieved <strong>100% exact rank recovery across
+all 160/160 signal fits and 20/20 null fits</strong> spanning Gaussian
+RDA, Correlation RDA (<code>scale_Y = TRUE</code>), Poisson-log, NB2-log
+(auto <span class="math inline">\theta</span>), and Binomial-logit
+(<span class="math inline">w = 10</span>), retaining held-out <span class="math inline">R^2 \in [0.953, 0.988]</span> in
+<code>0.06–0.49 s</code>.</li>
+<li>
+<strong>Multi-omics cross-assay prediction with 25% missing training
+responses (5-fold CV):</strong> On TCGA 3-omics (384 miRNA+mRNA → 142
+RPPA proteins), SVD-ridge GRRR reached test <span class="math inline">R^2 = \mathbf{0.295}</span> complete and
+<strong><span class="math inline">0.230</span> at 25% missing
+proteomics</strong> (vs. <code>0.050</code> mean); on
+<code>nutrimouse</code> (125 genes+diet → 21 lipids), Sparse-<span class="math inline">X</span> GRRR selected <code>33.8</code> predictors
+and reached <strong><span class="math inline">0.937</span></strong>
+(<code>0.906</code> at 25% NA, vs. <code>0.802</code> mean).</li>
+<li>
+<strong>Evolutionary comparative biology
+(<code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>, <span class="math inline">112 \times
+6</span>, 39.7% natural NAs):</strong> Native-NA Allometry GRRR achieved
+5-fold species-CV standardised <span class="math inline">R^2 =
+\mathbf{0.375}</span> (RMSE <code>0.800</code>; taxonomic-partial <span class="math inline">W = \text{Family}</span>: <code>0.317</code>)
+vs. mean <code>-0.016</code> (RMSE <code>1.020</code>) without
+discarding a single species. Cholesky-whitening <span class="math inline">(Y, X, \mathbf{1})</span> by the Grafen phylogenetic
+covariance matrix <span class="math inline">C_{\mathrm{phylo}} = L
+L^\top</span> (<code>n = 43</code> complete species) turns
+<code><a href="../reference/grrr.html">grrr()</a></code> into exact <strong>Revell Phylogenetic GLS
+RRR</strong>, uncovering <span class="math inline">\widehat k = 2</span>
+independent evolutionary axes vs. <span class="math inline">\widehat k =
+1</span> for unwhitened RRR.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="predicting-fungal-occurrences-in-new-reserves">Predicting fungal occurrences in new reserves<a class="anchor" aria-label="anchor" href="#predicting-fungal-occurrences-in-new-reserves"></a>

@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>autoGRRR — Generalised reduced-rank regression and redundancy analysis • autoGRRR</title>
+<title>autoGRRR — Unified reduced-rank regression and constrained ordination with automatic rank selection • autoGRRR</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="autoGRRR — Generalised reduced-rank regression and redundancy analysis">
-<meta name="description" content="Generalised reduced-rank regression and redundancy analysis. Examples, model assumptions and independent validation in R.">
-<meta property="og:description" content="Generalised reduced-rank regression and redundancy analysis. Examples, model assumptions and independent validation in R.">
+<meta property="og:title" content="autoGRRR — Unified reduced-rank regression and constrained ordination with automatic rank selection">
+<meta name="description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.">
+<meta property="og:description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,69 +56,193 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="autogrrr">autoGRRR<a class="anchor" aria-label="anchor" href="#autogrrr"></a>
 </h1></div>
-<p><strong>Generalised reduced-rank regression and redundancy analysis</strong></p>
-<p><a href="https://tomwenseleers.github.io/autoGRRR/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGRRR/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf" class="external-link">Paper</a> · <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source" class="external-link">Source</a></p>
-<p><code>grrr(Y, X)</code> relates several responses to the same predictors through a small number of fitted axes. Use <code><a href="reference/grrr.html">glm_rrr()</a></code> for reduced-rank regression or <code><a href="reference/grrr.html">grda()</a></code> for redundancy analysis. All three names call the same fitter. Add <code>W</code> to adjust for other variables such as batch or spatial covariates.</p>
-<ul>
-<li>Use Gaussian responses for ordinary or partial redundancy analysis and <code>scale_Y = TRUE</code> for correlation RDA. For counts try <code><a href="reference/grda_nb.html">grrr_nb()</a></code>, also available as <code><a href="reference/grda_nb.html">grda_nb()</a></code>.</li>
-<li>In wide designs, use <code>sparse = "predictors"</code> or <code>sparse = "both"</code>. Check how results change when the selected rank reaches <code>max_rank</code>.</li>
-<li>Explore ordinations with <code><a href="reference/ordplot.html">ordplot()</a></code> and fitted compositions with <code><a href="reference/fitted_compositions.html">fitted_compositions()</a></code>. The package also provides <code><a href="reference/grda_lda.html">grda_lda()</a></code>, <code><a href="reference/grda_multinom.html">grda_multinom()</a></code> and <code><a href="reference/grda_dbrda.html">grda_dbrda()</a></code>.</li>
-</ul>
+<p><strong>One unified exponential-family reduced-rank regression and constrained ordination framework — classical/partial/db-RDA, <span class="math inline">q &gt; n</span> sparse &amp; SVD-ridge multi-omics, zero-pseudocount microbiome CoDA, high-dimensional discriminant analysis, phylogenetic GLS RRR, and native missing-response completion</strong></p>
+<p><a href="https://tomwenseleers.github.io/autoGRRR/articles/examples.html">Examples</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/compositional-and-discriminant.html">CoDA &amp; Ordination</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/theory.html">Theory</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/benchmarks.html">Benchmarks</a> · <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">Inference</a> · <a href="https://tomwenseleers.github.io/autoGRRR/reference/index.html">Reference</a> · <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf" class="external-link">JMLR Paper (PDF)</a></p>
+<hr>
+<div class="section level2">
+<h2 id="why-autogrrr-one-statistical-engine-across-vegan-gllvm-mixomics-pls-and-mass">Why <code>autoGRRR</code>? One Statistical Engine Across <code>vegan</code>, <code>gllvm</code>, <code>mixOmics</code>, <code>pls</code>, and <code>MASS</code>
+<a class="anchor" aria-label="anchor" href="#why-autogrrr-one-statistical-engine-across-vegan-gllvm-mixomics-pls-and-mass"></a>
+</h2>
+<p>Predicting a correlated response table <span class="math inline">Y</span> from covariates <span class="math inline">X</span> through a low-rank bottleneck <span class="math inline">F = XC</span> goes by different names across fields—<em>redundancy analysis</em> (RDA) in ecology, <em>partial least squares</em> (PLS / sPLS) in multi-omics, <em>reduced-rank regression</em> (RRR) in statistics, and <em>canonical variate / linear discriminant analysis</em> in classification. <code><a href="reference/grrr.html">autoGRRR::grrr()</a></code> (and its identical aliases <code><a href="reference/grrr.html">grda()</a></code> and <code><a href="reference/grrr.html">glm_rrr()</a></code>) unifies <strong>all of them</strong> under one exponential-family bottleneck, one projected-Wishart / Fisher-calibrated objective, and a matrix-free spectral + OpenMP C++17 cyclic solver that selects the optimal canonical rank in a <strong>single pass</strong>:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr>
+<th>Supervised Family</th>
+<th>Legacy Packages Replaced / Unified</th>
+<th>One-Line <code>autoGRRR</code> Call</th>
+<th>Scientific Domains</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><strong>1. Classical, Partial, Corr. &amp; db-RDA</strong></td>
+<td>
+<code><a href="https://vegandevs.github.io/vegan/reference/cca.html" class="external-link">vegan::rda</a></code>, <code><a href="https://vegandevs.github.io/vegan/reference/dbrda.html" class="external-link">vegan::capscale</a></code> (&gt;150× faster, zero permutations needed for rank)</td>
+<td>
+<code>grrr(Y, X, W = W, scale_Y = TRUE)</code> / <code>grda_dbrda(D, X, W)</code>
+</td>
+<td>Community ecology, 500M-cell sparse transcriptomics, trait evolution</td>
+</tr>
+<tr>
+<td><strong>2. <span class="math inline">q &gt; n</span> Sparse &amp; SVD-Ridge RRR</strong></td>
+<td>
+<code><a href="https://rdrr.io/pkg/mixOmics/man/spls.html" class="external-link">mixOmics::spls</a></code>, <code><a href="https://khliland.github.io/pls/reference/mvr.html" class="external-link">pls::plsr</a></code> (Kraft <span class="math inline">\ell_0</span> support + SVD-ridge without CV grids)</td>
+<td><code>grrr(Y, X, sparse = "predictors", ridge_c = 0.5)</code></td>
+<td>Multi-omics cross-assay prediction (miRNA/genes → mRNA/proteins/lipids)</td>
+</tr>
+<tr>
+<td><strong>3. 9-Family GLM-RRR (Common / Per-Species <span class="math inline">\theta_j</span>)</strong></td>
+<td>
+<code>gllvm</code> constrained ordination (11× faster on <code>mite</code>, 3.6× faster on <code>fungi</code>)</td>
+<td><code>grrr(Y, X, W = W, family = grda_nb(), dispersion_mode = "column")</code></td>
+<td>Species counts, presence–absence surveys, non-Gaussian responses</td>
+</tr>
+<tr>
+<td><strong>4. Zero-Pseudocount Compositional CoDA</strong></td>
+<td>CLR/ILR/CAC-RDA (exact Baker multinomial &amp; NB2 CoDA with zero pseudocounts)</td>
+<td><code>grrr(Y, X, family = grda_nb(), row_intercept = TRUE)</code></td>
+<td>16S/shotgun soil &amp; gut microbiomes, continuous sediment fractions</td>
+</tr>
+<tr>
+<td><strong>5. High-Dim. Discriminant Analysis</strong></td>
+<td>
+<code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda</a></code>, <code><a href="https://rdrr.io/pkg/mixOmics/man/splsda.html" class="external-link">mixOmics::splsda</a></code>, <code>glmnet</code> (matches <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda</a></code> for <span class="math inline">q&lt;n</span>; scales to <span class="math inline">q \gg n</span>)</td>
+<td>
+<code>grda_lda(X, class, ridge_c = 0.5)</code> / <code>grda_multinom(X, class, sparse = "predictors")</code>
+</td>
+<td>Multi-class cancer subtype classification (SRBCT, TCGA), biomarker panels</td>
+</tr>
+<tr>
+<td><strong>6. Phylogenetic GLS RRR &amp; Missing Responses</strong></td>
+<td>Complete-case ad-hoc imputation + Revell phylogenetic GLS</td>
+<td>
+<code>grrr(Y_with_NA, X, scale_Y = TRUE)</code> / Cholesky-whitened <code>(Y, X, 1)</code>
+</td>
+<td>Naturally incomplete comparative life histories (<code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>), missing omics</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>The source package requires R 4.1 or later and a C++17 toolchain.</p>
+<p>Requires R <span class="math inline">\ge 4.1</span> and a C++17 toolchain:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"remotes"</span>, <span class="st">"RSpectra"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoGRRR"</span>, subdir <span class="op">=</span> <span class="st">"autoGRRR"</span><span class="op">)</span></span></code></pre></div>
-<p>Users of <code>bestrankGRDA</code> can switch to <code><a href="https://tomwenseleers.github.io/autoGRRR/">library(autoGRRR)</a></code> and <code><a href="reference/grrr.html">grrr()</a></code>. Refit previously serialised models to obtain current metadata and validation behaviour.</p>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="a-reproducible-example">A reproducible example<a class="anchor" aria-label="anchor" href="#a-reproducible-example"></a>
+<h2 id="showcase-1-zero-pseudocount-compositional-microbiome--ecological-ordination">Showcase 1: Zero-Pseudocount Compositional Microbiome &amp; Ecological Ordination<a class="anchor" aria-label="anchor" href="#showcase-1-zero-pseudocount-compositional-microbiome--ecological-ordination"></a>
 </h2>
+<p>Fitting NB2 Compositional GRDA (<code>row_intercept = TRUE, column_intercept = TRUE</code>) models sequencing-depth differences exactly on the log scale without arbitrary pseudocounts, and renders clean biplots/triplots directly with <code><a href="reference/ordplot.html">ordplot()</a></code>.</p>
+<ul>
+<li>
+<strong>Arctic soil 16S microbiome (56 tundra plots × 985 OTUs, 63.4% zeros):</strong> NB2 Compositional GRDA substantially outperforms pseudocount CLR-RDA (<code>CV JSD = 0.1250 / 0.1226</code> vs. <code>0.1447</code>; Bray–Curtis <code>0.357</code> vs. <code>0.384</code>), while continuous Gamma-log Compositional GRDA beats ILR-RDA on <code>ArcticLake</code> sediments (<code>simplex R² = 0.8005</code> vs. <code>0.7945</code>).</li>
+<li>
+<strong>Oribatid mites (<code><a href="https://vegandevs.github.io/vegan/reference/mite.html" class="external-link">vegan::mite</a></code>, 70 × 35) &amp; wood-inhabiting fungi (<code><a href="https://jenniniku.github.io/gllvm/reference/fungi.html" class="external-link">gllvm::fungi</a></code>, 1,666 × 159 across 53 forest reserves):</strong> Per-species NB2 GRDA runs <strong>11× faster</strong> than <code>gllvm</code> AIC grids (<code>1.45 s</code> vs. <code>15.89 s</code>) with higher CV log-likelihood (<code>+435.4</code> vs. <code>+349.2</code>); Bernoulli-logit GRDA improves log-loss in <strong>every reserve fold</strong> (<code>0.1944</code> vs. <code>0.2087</code>), lifting within-species AUC from <code>0.500</code> to <strong>0.706</strong> (pooled AUC <strong>0.850</strong>; random split AUC <strong>0.889</strong> in <code>22.5 s</code>, 3.6× faster than <code>gllvm</code>).</li>
+</ul>
+<div class="float">
+<img src="reference/figures/ordplot_arctic_coda.png" alt="Zero-Pseudocount NB2 Compositional GRDA Triplot of the Arctic Soil 16S Microbiome"><div class="figcaption">Zero-Pseudocount NB2 Compositional GRDA Triplot of the Arctic Soil 16S Microbiome</div>
+</div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">329</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">270</span><span class="op">)</span>, <span class="fl">90</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">2</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">90</span> <span class="op">*</span> <span class="fl">6</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">y</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, <span class="op">]</span>, <span class="va">x</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, <span class="op">]</span>, dispersion <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">xt</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span></span>
-<span><span class="va">yt</span> <span class="op">&lt;-</span> <span class="va">y</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">k</span></span>
-<span><span class="fu"><a href="reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">yt</span>, <span class="va">xt</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/validate_rank.html">validate_rank</a></span><span class="op">(</span><span class="va">yt</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">xt</span><span class="op">)</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, dispersion <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>              design <span class="op">=</span> <span class="va">xt</span>, nuisance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">xt</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The <code>prediction</code> criterion targets reconstruction. The <code>support</code> criterion targets detection of components and active entries. A selected rank is conditional on the model, noise calibration, criterion and search limit. It can change when the scientific question changes.</p>
+<span></span>
+<span><span class="co"># Pseudocount-free NB2 compositional constrained ordination + ggplot2 triplot</span></span>
+<span><span class="va">fit_mic</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">otu_counts</span>, <span class="va">X_soil</span>, family <span class="op">=</span> <span class="fu"><a href="reference/grda_nb.html">grda_nb</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>                row_intercept <span class="op">=</span> <span class="cn">TRUE</span>, column_intercept <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/ordplot.html">ordplot</a></span><span class="op">(</span><span class="va">fit_mic</span>, groups <span class="op">=</span> <span class="va">site</span>, ellipses <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>        predictors <span class="op">=</span> <span class="cn">TRUE</span>, loadings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Extract zero-sum CLR species loadings and predicted simplex compositions</span></span>
+<span><span class="fu"><a href="reference/clr_loadings.html">clr_loadings</a></span><span class="op">(</span><span class="va">fit_mic</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/fitted_compositions.html">fitted_compositions</a></span><span class="op">(</span><span class="va">fit_mic</span>, newdata <span class="op">=</span> <span class="va">X_new</span><span class="op">)</span></span></code></pre></div>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="predicting-mrna-abundance-from-microrna-in-held-out-breast-tumours">Predicting mRNA abundance from microRNA in held-out breast tumours<a class="anchor" aria-label="anchor" href="#predicting-mrna-abundance-from-microrna-in-held-out-breast-tumours"></a>
+<h2 id="showcase-2-high-dimensional-q-gg-n-cancer-discriminant-ordination">Showcase 2: High-Dimensional (<span class="math inline">q \gg n</span>) Cancer Discriminant Ordination<a class="anchor" aria-label="anchor" href="#showcase-2-high-dimensional-q-gg-n-cancer-discriminant-ordination"></a>
 </h2>
-<p>In the prefiltered mixOmics breast cancer panels from The Cancer Genome Atlas, we predicted 200 messenger RNA measurements from 184 microRNAs. The six-axis sparse fit used 127 predictors and reduced squared error by 24.9% in 70 held-out tumours. Training-tuned full ridge achieved 28.8%. Increasing the sparse rank cap to 24 selected eight axes with a 23.0% reduction. Much of the predictability was between tumour subtypes. These associations do not demonstrate regulation.</p>
+<p>Encoding <span class="math inline">J</span> classes as an indicator matrix turns <code><a href="reference/grrr.html">grrr()</a></code> into exact reduced-rank Fisher LDA (<code><a href="reference/grda_lda.html">grda_lda()</a></code>) and Baker multinomial logistic discriminant analysis (<code><a href="reference/grda_multinom.html">grda_multinom()</a></code>), scaling effortlessly to <span class="math inline">q = 2{,}308 \gg n = 63</span> via SVD-ridge smoothing or Kraft <span class="math inline">\ell_0</span> biomarker selection:</p>
+<ul>
+<li>
+<strong>SRBCT paediatric tumours (63 tumours × 2,308 genes, 4 classes):</strong> SVD-ridge <code><a href="reference/grda_lda.html">grda_lda()</a></code> automatically selects exact canonical rank <span class="math inline">\widehat k = 3</span> and reaches <strong>98.2% 5-fold CV accuracy in 0.03 s</strong> (beating <code><a href="https://rdrr.io/pkg/mixOmics/man/splsda.html" class="external-link">mixOmics::splsda</a></code> <code>93.0%</code> and PCA-10 + <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda</a></code> <code>94.9%</code>).</li>
+<li>
+<strong>TCGA breast-cancer mRNA subtypes (150/70 × 200 genes, 3 subtypes):</strong> SVD-ridge <code><a href="reference/grda_lda.html">grda_lda()</a></code> achieves <strong>98.6% test accuracy in 0.02 s</strong> (beating 5-fold CV <code>glmnet</code> <code>95.7%</code> and <code>splsda</code> <code>95.7%</code>), while sparse <span class="math inline">\ell_0</span> <code><a href="reference/grda_multinom.html">grda_multinom()</a></code> extracts a compact <strong>6-gene panel</strong> retaining <code>84.3%</code> accuracy!</li>
+</ul>
 <div class="float">
-<img src="reference/figures/breast-expression.png" alt="Predicting mRNA abundance from microRNA in held-out breast tumours"><div class="figcaption">Predicting mRNA abundance from microRNA in held-out breast tumours</div>
+<img src="reference/figures/ordplot_srbct_multinom.png" alt="Canonical Discriminant Ordination of Four Paediatric Tumour Classes in SRBCT"><div class="figcaption">Canonical Discriminant Ordination of Four Paediatric Tumour Classes in SRBCT</div>
 </div>
-<p><a href="https://github.com/tomwenseleers/autoGRRR/blob/main/benchmarks/breast_expression.R" class="external-link">Reproduce the analysis</a> · <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/source/figures/breast-expression.pdf" class="external-link">Download the vector figure</a> · <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/benchmarks/results" class="external-link">Browse the benchmark tables</a></p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># High-dimensional reduced-rank LDA &amp; sparse multinomial discriminant analysis</span></span>
+<span><span class="va">fit_lda</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/grda_lda.html">grda_lda</a></span><span class="op">(</span><span class="va">X_genes</span>, <span class="va">tumour_class</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="va">fit_mlog</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/grda_multinom.html">grda_multinom</a></span><span class="op">(</span><span class="va">X_genes</span>, <span class="va">tumour_class</span>, ridge_c <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/ordplot.html">ordplot</a></span><span class="op">(</span><span class="va">fit_mlog</span>, groups <span class="op">=</span> <span class="va">tumour_class</span>, ellipses <span class="op">=</span> <span class="cn">TRUE</span>, centroids <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="what-can-be-tested">What can be tested?<a class="anchor" aria-label="anchor" href="#what-can-be-tested"></a>
+<h2 id="showcase-3-multi-omics-cross-assay-completion--evolutionary-comparative-biology">Showcase 3: Multi-Omics Cross-Assay Completion &amp; Evolutionary Comparative Biology<a class="anchor" aria-label="anchor" href="#showcase-3-multi-omics-cross-assay-completion--evolutionary-comparative-biology"></a>
 </h2>
-<p><code><a href="reference/validate_axes.html">validate_axes()</a></code> compares the frozen prediction with a deletion on independent observations. <code><a href="reference/validate_rank.html">validate_rank()</a></code> tests Gaussian rank caps while allowing the directions to vary. For a supervised rank test, <code>design</code> holds the predictors and <code>nuisance</code> can allow free intercepts. Set <code>control = "FWER"</code> to bound the probability of any false rejection or <code>control = "FDR"</code> to control the expected false discovery proportion. Choose the rule, weights and split in advance.</p>
-<p>A positive <code>gain</code> favours retention. <code>confirmed</code> reports the decision for the stated null. Unknown nuisance parameters require a valid profile or likelihood upper bound. See the <a href="https://tomwenseleers.github.io/autoGRRR/articles/validation.html">inference guide</a> for the assumptions, including the limits of independent-cell likelihoods in biological data.</p>
+<p>Leave missing entries in <span class="math inline">Y</span> natively as <code>NA</code> across <strong>all 9 exponential families AND <code>scale_Y = TRUE</code> Correlation RDA</strong>:</p>
+<ul>
+<li>
+<strong>0–60% NA multi-family response completion:</strong> <strong>160/160 signal fits (100% exact rank)</strong> and <strong>20/20 null fits</strong> across Gaussian RDA, Correlation RDA (<code>scale_Y = TRUE</code>), Poisson-log, NB2-log (auto <span class="math inline">\theta</span>), and Binomial-logit up to 60% missingness (<span class="math inline">R^2 \in [0.953, 0.988]</span>).</li>
+<li>
+<strong>TCGA 3-omics &amp; <code>nutrimouse</code> cross-assay prediction:</strong> SVD-ridge GRRR predicts 142 RPPA proteins from 384 miRNAs+mRNAs at test <span class="math inline">R^2 = \mathbf{0.295}</span> complete and <strong><span class="math inline">0.230</span> with 25% missing training proteomics</strong> (vs. <code>0.050</code> mean); on <code>nutrimouse</code>, Sparse-<span class="math inline">X</span> GRRR selects just <code>33.8/125</code> hepatic genes/diet predictors and reaches <span class="math inline">R^2 = \mathbf{0.937}</span> (<code>0.906</code> at 25% NA).</li>
+<li>
+<strong>Evolutionary comparative biology (<code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>, 39.7% natural NAs):</strong> Predicts 6 naturally incomplete life-history traits across 112 carnivore species from body/brain allometry without discarding a single species (5-fold species CV <span class="math inline">R^2 = \mathbf{0.375}</span>, taxonomic-partial <span class="math inline">W=\text{Family}</span> <span class="math inline">R^2 = 0.317</span>, vs. mean <span class="math inline">-0.016</span>). Pre-multiplying <span class="math inline">(Y, X, \mathbf{1})</span> by the inverse Cholesky factor <span class="math inline">L^{-1}</span> of the Grafen phylogenetic covariance matrix <span class="math inline">C_{\mathrm{phylo}} = L L^\top</span> gives exact <strong>Revell Phylogenetic GLS RRR</strong>, uncovering <span class="math inline">\widehat k = 2</span> independent evolutionary allometry axes once shared clade ancestry is whitened out!</li>
+</ul>
+<div class="float">
+<img src="reference/figures/multiomics_phylo_grrr.png" alt="Multi-Family Response Completion, Multi-Omics Cross-Assay Prediction, and Evolutionary Traits"><div class="figcaption">Multi-Family Response Completion, Multi-Omics Cross-Assay Prediction, and Evolutionary Traits</div>
+</div>
+<hr>
 </div>
 <div class="section level2">
-<h2 id="related-models">Related models<a class="anchor" aria-label="anchor" href="#related-models"></a>
+<h2 id="showcase-4-500-million-cell-matrix-free-speed-studentized-wishart--universal-inference">Showcase 4: 500-Million-Cell Matrix-Free Speed, Studentized Wishart &amp; Universal Inference<a class="anchor" aria-label="anchor" href="#showcase-4-500-million-cell-matrix-free-speed-studentized-wishart--universal-inference"></a>
 </h2>
-<p><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a> fits matrices, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link">autoGTF</a> fits tensors, and <a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a> relates multivariate responses to predictors. Qualify shared function names with the package namespace if several packages are attached.</p>
+<ul>
+<li>
+<strong>500-million-cell sparse <code>dgCMatrix</code> spectral RDA in 0.13–0.14 seconds:</strong> On complete Gaussian responses, <code>autoGRRR</code> projects <span class="math inline">M = Q_X^\top Y</span> directly via sparse cross-products without densifying—processing <span class="math inline">50{,}000 \times 10{,}000</span> (<code>30 MB</code> sparse vs. <code>4.0 GB</code> dense OOM) in <strong>0.14 s</strong> (covariance RDA) and <strong>0.13 s</strong> (correlation RDA), while compiled C++17 OpenMP sweeps deliver <strong>4.51–4.90× deterministic speedups</strong> on non-Gaussian GRDA!</li>
+<li>
+<strong>Exact Studentized white-Wishart calibration:</strong> Accounting for estimated orthogonal residual variance <span class="math inline">\widehat\phi</span> via <span class="math inline">T = \|G\|_{\mathrm{op}}^2 / (D_\nu/\nu)</span> corrects 10,000-replicate nominal 5% null false positives from <strong>11.33%</strong> (naïve plug-in) down to <strong>4.82%</strong>!</li>
+<li>
+<strong>Split-sample universal inference (<code><a href="reference/validate_axes.html">validate_axes()</a></code>, <code><a href="reference/validate_rank.html">validate_rank()</a></code>):</strong> Exact finite-sample FWER (weighted Bonferroni) and FDR (weighted e-BH) under composite nulls (<code>"fixed"</code>, <code>"scale"</code>/<code>"size"</code>, <code>"subspace"</code>, <code>"conditional"</code>, and global rank caps), kept strictly separate from exploratory Freedman–Lane permutations (<code><a href="reference/permute_axes.html">permute_axes()</a></code>).</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig4_sparse_and_openmp_scaling.png" alt="Matrix-Free 500M-Cell Sparse dgCMatrix Scaling and OpenMP C++17 Speedups"><div class="figcaption">Matrix-Free 500M-Cell Sparse dgCMatrix Scaling and OpenMP C++17 Speedups</div>
+</div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">329</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">90</span> <span class="op">*</span> <span class="fl">3</span><span class="op">)</span>, <span class="fl">90</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">3</span>, <span class="op">-</span><span class="fl">2</span>, <span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">90</span> <span class="op">*</span> <span class="fl">6</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/grrr.html">grrr</a></span><span class="op">(</span><span class="va">Y</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, <span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">60</span>, <span class="op">]</span>, ic <span class="op">=</span> <span class="st">"support"</span>, null_draws <span class="op">=</span> <span class="fl">199L</span><span class="op">)</span>  <span class="co"># Studentized Wishart</span></span>
+<span><span class="fu"><a href="reference/validate_axes.html">validate_axes</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">Y</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span>, <span class="va">X</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span>, null <span class="op">=</span> <span class="st">"subspace"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/validate_rank.html">validate_rank</a></span><span class="op">(</span><span class="va">Y</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span><span class="op">)</span>,</span>
+<span>              ranks <span class="op">=</span> <span class="fl">0</span><span class="op">:</span><span class="fl">2</span>, design <span class="op">=</span> <span class="va">X</span><span class="op">[</span><span class="fl">61</span><span class="op">:</span><span class="fl">90</span>, <span class="op">]</span>, nuisance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="the-unified-three-package-suite">The Unified Three-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-three-package-suite"></a>
+</h2>
+<ul>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGTF/" class="external-link">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></strong> — Supervised exponential-family reduced-rank regression, constrained &amp; partial ordination, <span class="math inline">q &gt; n</span> sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
-<p>Use <code>citation("autoGRRR")</code> in R for the package citation. The <a href="https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper" class="external-link">manuscript and source files</a> describe the method, assumptions and case studies.</p>
-</div>
-<div class="section level2">
-<h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
-</h2>
-<p>OpenAI Codex and Gemini assisted with code development and drafting the documentation. The author is responsible for the scientific claims and implementation.</p>
+<p>Run <code>citation("autoGRRR")</code> in R, or cite the accompanying JMLR preprint: <a href="https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf" class="external-link">autoGRRR.pdf</a> (<a href="https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source" class="external-link">LaTeX source</a>).</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

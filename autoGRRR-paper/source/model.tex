@@ -1,96 +1,127 @@
-\section{How many predictors do several responses share?}
+% ==============================================================================
+% SECTION 1: INTRODUCTION — UNIFYING MULTIVARIATE REGRESSION & CONSTRAINED ORDINATION
+% ==============================================================================
+\section{Introduction}\label{sec:intro}
 
-A laboratory has measured the expression of 184 microRNAs and 200 messenger RNAs in the same tumours. Given only the microRNAs from another tumour, how well could we predict the expression of its messenger RNAs? Separate linear regressions would require 36,800 slopes. There are only 150 training tumours. Even the coefficients of one unrestricted regression cannot be estimated uniquely by least squares.
+Across quantitative biology, ecology, multi-omics bioinformatics, and evolutionary comparative analysis, one fundamental prediction problem recurs in dozens of disguises: \emph{predicting a multivariate table of $p$ correlated responses $Y \in (\R \cup \{\mathrm{NA}\})^{n \times p}$ from $q$ covariates $X \in \R^{n \times q}$ through a small number $k \ll \min(q, p)$ of shared linear predictor combinations (canonical axes)}. A community ecologist asks how many environmental gradients structure 159 wood-inhabiting fungal species across 53 forest reserves after removing spatial autocorrelation \citep{partial,abrego}; a microbiome researcher models 985 Arctic soil OTUs across soil pH and chemistry without introducing pseudocounts \citep{aitch,lin,clr}; a cancer bioinformatician predicts 200 mRNAs or 142 RPPA proteins from 184--384 miRNAs and transcripts in TCGA breast tumours \citep{tcga,rohart,singh} or classifies 4 paediatric tumour types from 2,308 genes \citep{khan}; and an evolutionary biologist predicts naturally incomplete mammalian life-history traits from body and brain allometry while accounting for taxonomic clade or phylogenetic covariance \citep{gittleman,revell}.
 
-One way to reduce the number of slopes is to look for combinations of microRNAs that are useful for several transcripts at once. For example, take a weighted sum of the 184 measurements. Fit a separate slope for this sum to each of the 200 transcripts. The entire multivariate prediction then depends on one score per tumour. More scores allow transcripts to respond in different ways. A zero weight for a microRNA removes it from a score, and a zero slope for a transcript makes its prediction insensitive to that score. Three decisions are already apparent. How many scores should we use? Which variables should enter them? How much can we trust estimates learned from a small sample?
+Historically, each scientific community invented its own siloed name, software package, and ad-hoc tuning recipe for this exact low-rank bottleneck:
+\begin{itemize}
+  \item \textbf{Multivariate statistics and machine learning} call it \emph{reduced-rank regression} (RRR; \citealp{anderson,izenman}), \emph{sparse RRR} \citep{srank}, \emph{reduced-rank ridge regression} \citep{rrridge}, or \emph{reduced-rank vector GLMs} \citep{yee}.
+  \item \textbf{Community ecology and microbiome science} call it \emph{redundancy analysis} (RDA; \citealp{rao,vegan}), \emph{partial RDA} \citep{partial}, \emph{distance-based RDA} (db-RDA; \citealp{legendre}), or \emph{generalised linear latent-variable constrained ordination} (\pkg{gllvm}; \citealp{gllvm}).
+  \item \textbf{Multi-omics bioinformatics and chemometrics} rely on \emph{partial least squares} (\pkg{pls}; \citealp{mevik}), \emph{sparse PLS / DIABLO} (\pkg{mixOmics}; \citealp{rohart,singh}), or \emph{optimal-scoring / reduced-rank discriminant analysis} \citep{lda}.
+\end{itemize}
+Because these packages use incompatible preprocessing, lack unified support for exponential-family counts, compositions, $q > n$ sparsity, and missing responses, and force users into slow permutation tests or $V$-fold cross-validation grids to pick the number of axes $k$, practitioners frequently fall back on distorted transformations (such as adding arbitrary pseudocounts before log-ratio PCA) or fixed two-axis plots that discard crucial biological signal.
 
-In community ecology, the rows might instead describe fallen logs. Environmental covariates are used to predict which fungal species occur. A score could combine diameter and decay into a habitat gradient along which the chances of observing different species increase or decrease. Plotting the logs and species with respect to the fitted gradients is called \emph{constrained ordination}. The constraint is that the scores can be calculated from measured environmental variables. When the responses are continuous and one fits by least squares, the construction is called \emph{redundancy analysis} (RDA) \citep{rao}. An occurrence recorded as zero or one requires a further choice. Here the scores act on the log odds, so the resulting predictions are probabilities.
+\subsection{Why Predictor Geometry Makes Supervised Rank Selection Distinct from PCA}\label{sec:pred_geom}
 
-\subsection{Which part of this problem is new?}
+Although RRR and RDA share the low-rank algebra of unsupervised PCA/GMF \citep{autoGMF}, supervising the scores through $F = X C$ changes both the geometry and the statistical inference fundamentally. Figure~\ref{fig:pred_var} illustrates a crucial geometric contrast on a simple $2$-predictor problem: varying the predictor variance along vs.\ orthogonal to the true rank-one coefficient direction changes the projected singular value drastically even when the regression slope matrix $B = C V^\top$ is fixed. Conversely, in the orthogonal complement $(I - P_Z - P_X)Y$ unavailable even to full-rank unconstrained regression on $X$, Gaussian observations provide an \emph{exact, rank-free, unbiased variance estimate} $\widehat\phi = \|Q_R^\top Y_0 H\|_F^2 / \nu$ with $\nu \widehat\phi / \phi \sim \chi^2_\nu$---a gift unavailable in unsupervised matrix factorisation! Yet, as we prove in Section~\ref{sec:selection}, na\"ively plugging that estimated $\widehat\phi$ into a known-variance white-Wishart threshold inflates nominal $5\%$ null false positives to $11.33\%$; properly \emph{Studentizing} the reference statistic restores exact finite-sample control ($4.82\%$).
 
-Reduced-rank regression has a long history \citep{anderson,izenman}. The coefficients are arranged in a matrix whose rank is limited to the number of scores. This puts a common algebraic constraint on a collection of regressions. Partial ordination separates the effects of variables of interest from adjustment variables, for example spatial coordinates \citep{partial}. Generalised linear models connect a score to the appropriate scale for a count or a probability \citep{glm,mcc}. Reduced-rank vector generalised linear models already combine these ideas \citep{yee}. Sparse regression identifies variables associated with a lower-dimensional response \citep{srank}, while other formulations accommodate mixtures of outcomes and missing observations \citep{rls}.
-
-The question addressed here concerns the choice of rank within such a model. A separate validation search across all ranks, penalties and predictor subsets can be expensive. In Gaussian multivariate regression, projection onto a smaller, observed predictor space makes it possible to reason about how many apparent directions noise alone can produce \citep{bunea}. Work on matrix denoising gives a second calculation, asking whether using a direction at its fitted strength will improve an estimate of the mean \citep{gd,shrink}. The two calculations have different targets. We exploit their common setting and then examine what has to change when observations carry unequal information or the variables in a score have themselves been selected.
-
-Our contributions are a pair of automatic rank criteria expressed on the scale of a likelihood, a numerical procedure for using them across a range of response families, and an independent procedure for assessing what an extra axis contributes. In one special case the criteria can be evaluated over all candidate ranks by a single matrix decomposition. Outside that case we give a search algorithm, identify the approximations it makes and use independent prediction to assess them. We include comparisons in which retaining all available directions or simply shrinking the regression coefficients performs well. Such outcomes are informative about when a low-dimensional description is useful.
-
-\subsection{The statistical target}
-
-Consider a new predictor vector $x$. Even if the true coefficient matrix $B$ were known, the answer to which rank-one matrix $A$ best approximates it depends on what will be done with $A$. Squaring and adding the coefficient errors gives
-$\|B-A\|_F^2$, where the subscript $F$ denotes the Frobenius norm. By contrast, the mean squared change to the predicted response, summed over its entries, is
-\begin{equation}
- \E_x \|x^\top(B-A)\|_2^2
-  = \tr\{(B-A)^\top\Sigma_x(B-A)\}
-  = \|\Sigma_x^{1/2}(B-A)\|_F^2,
- \quad \Sigma_x=\E_x(xx^\top).
- \label{eq:risk}
-\end{equation}
-Here $\tr$ is the trace, or sum of the diagonal entries. The identity follows by writing out the square and taking the expectation over predictors alone. For centred predictors $\Sigma_x$ is the covariance. Independent mean-zero response noise adds a term that is common to all candidates.
-
-For a concrete example consider two independent centred predictors and two responses with $B=\diag(4,1)$. The predictor standard deviations are $s$ and 1. Keeping only the first coefficient incurs loss 1, whereas keeping only the second incurs loss $16s^2$. At $s=0.1$ the smaller coefficient is the more useful one. At $s=1$ the choice reverses. This example adapts the input distribution argument in Section~13.1 of \citet{feng}. It also illustrates an elementary regression result. The squared singular values of $\Sigma_x^{1/2}B$ are $16s^2$ and 1, so the smaller of those errors is the minimum over \emph{all} rank-one matrices \citep{ey}. The diagonal examples suffice even though no diagonal constraint was imposed.
-
-\begin{figure}[tbp]
-\centering
-\fig{predictor-variation.pdf}
-\caption{Prediction weights each direction by how much it varies. (A) A one-standard-deviation change in predictor one produces the smaller change in response at $s=0.1$. (B) Losses for two rank-one approximations, on logarithmic axes. Open circles are direct fits with a four-row design with two centred orthogonal columns. The vertical line marks the tie at $s=0.25$. We used a cap of one and a small working noise variance to isolate the choice of direction.}
-\label{fig:geom}
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{predictor-variation}
+  \caption{Predictor-covariance geometry in reduced-rank regression. Unlike unsupervised PCA, the detectability of a fixed low-rank regression matrix $B = C V^\top$ depends on how predictor variation in $X$ aligns with the active canonical direction $C$, governing the projected singular value of $Q_X^\top Y$.}
+  \label{fig:pred_var}
 \end{figure}
 
-Figure~\ref{fig:geom} demonstrates why the design belongs in the choice of rank. In a finite training sample the natural empirical counterpart to Equation~\eqref{eq:risk} uses the cross-product of the observed predictors. It measures the error on \emph{that} design. Prediction in a new hospital or forest reserve also depends on how well this design represents the new population. Extrapolation beyond the training design can fail even at the correct rank.
+\subsection{Contributions and Organisation}\label{sec:contributions}
 
-\section{A regression model for a table of responses}
-\label{sec:model}
+We present a single unified exponential-family framework---implemented in the open-source R/C++17 package \auto\ (\code{grrr()} and its ordination alias \code{grda()})---that brings Gaussian/partial/correlation/db-RDA, $q > n$ SVD-ridge and $\ell_0$-sparse RRR, exponential-family GLM-RRR across 9 distributions, pseudocount-free compositional microbiome ordination, high-dimensional multi-class discriminant analysis, phylogenetic GLS RRR, and native missing-response completion under one statistical criterion and solver:
+\begin{enumerate}
+  \item \textbf{Grand Supervised Unification and Ecosystem Map (Section~\ref{sec:model}).} Five canonical supervised low-rank families arise from one structured linear predictor on observed response mask $\Omega$ (Figure~\ref{fig:unification}, Table~\ref{tab:taxonomy}). Table~\ref{tab:rosetta} maps the entire PC-ORD, \pkg{vegan}, \pkg{gllvm}, \pkg{mixOmics}, and \pkg{MASS} ecosystem directly to \auto\ calls and translates ecology/biostatistics vocabulary into applied-math/ML terms.
+  \item \textbf{Projected White-Wishart Theory and Studentized Calibration (Section~\ref{sec:selection}).} We separate \emph{prediction} (exact Gavish--Donoho, \citealp{gd}, and Bunea--She--Wegkamp, \citealp{bunea}, equivalence in the projected predictor space, plus exact SVD-ridge effective dimension for $q \ge n$) from \emph{support discovery} (introducing exact \emph{Studentized} white-Wishart calibration $T = \|G\|_{\op}^2 / (D_\nu/\nu)$, Proposition~\ref{prop:student}, fixing $11.33\% \to 4.82\%$ null error!), extended cleanly to Kraft-coded $q > n$ sparsity, delayed Satterthwaite Fisher participation fractions, and missing responses (including \code{scale\_Y = TRUE} with \code{NA}).
+  \item \textbf{Matrix-Free 500M-Cell Spectral RDA and OpenMP C++17 Cyclic Scoring (Section~\ref{sec:fit}).} Complete dense Gaussian RDA/RRR runs matrix-free on sparse \code{dgCMatrix} responses up to $50{,}000 \times 10{,}000$ ($500$ million cells) in $0.14$\,s without densification, while EDF, sparse, and incomplete models run via compiled C++17 OpenMP 1-D monotone Fisher sweeps ($4.5$--$4.9\times$ speedups) with exact 1-step Poisson row-intercept profiling.
+  \item \textbf{Split-Sample Universal Inference and Permutation Diagnostics (Section~\ref{sec:test}).} \code{validate\_axes()} and \code{validate\_rank()} provide exact finite-sample FWER (weighted Bonferroni) and FDR (weighted e-BH) control under composite nulls (fixed, unknown common/per-column scale, NB2 size, trained subspace, conditional row totals, and full constrained Gaussian rank caps), clearly distinguished from exploratory Freedman--Lane permutation diagnostics (\code{permute\_axes()}).
+  \item \textbf{Comprehensive Validation and Multi-Disciplinary Applications (Sections~\ref{sec:sim}--\ref{sec:applications}).} We validate \auto\ across 10,000-replicate Studentized calibration, 9 exponential families ($162/162$ exact), $q > n$ sparse RRR, 0--60\% multi-family response completion ($100\%$ exact across all 5 models), 500M-cell sparse and OpenMP scaling, TCGA breast-cancer 3-omics and \code{nutrimouse} cross-assay prediction, \code{liver.toxicity}, SRBCT and TCGA subtype discriminant analysis, Oribatid mites and wood-inhabiting fungi (random split and 5-fold whole-reserve CV), Arctic soil microbiome and \code{ArcticLake} CoDA, and naturally incomplete \code{ape::carnivora} evolutionary traits and phylogenetic GLS RRR.
+\end{enumerate}
 
-\subsection{Observed variables, scores and loadings}
+% ==============================================================================
+% SECTION 2: ONE UNIFIED CONSTRAINED EXPONENTIAL-FAMILY MODEL
+% ==============================================================================
+\section{One Unified Constrained Exponential-Family Model}\label{sec:model}
 
-Let $Y$ be an $n\times p$ matrix of responses. Rows represent sampling units. The $n\times q$ matrix $X$ contains predictors of interest. Let $Z$ collect columns that should enter without a rank penalty. By default these are an intercept and, if supplied, a matrix $W$ of adjustment variables. Known exposure corrections form an $n\times p$ matrix $O$ called an \emph{offset}. Write $\eta_{ij}$ for the linear predictor in cell $(i,j)$, $\mu_{ij}$ for the conditional mean and $g$ for a function linking the two. Our model is
-\begin{align}
-  g(\mu_{ij})=\eta_{ij},\qquad
-  \eta &= O + Z\Gamma + b\mathbf{1}_p^\top + FV^\top,\qquad
-  F=XC,\qquad B=CV^\top .
-  \label{eq:model}
-\end{align}
-The all-ones vector $\mathbf{1}_p$ has length $p$. The optional vector $b$ represents a separate shift for every sample. When $b$ is absent we set it to zero. The coefficient matrix $\Gamma$ has one row per adjustment column and one column per response. We discuss centring and projection of $X$ below. Changes in $X$ by linear combinations of $Z$ can be absorbed into $\Gamma$.
+\subsection{The Reduced-Rank Bottleneck, Conditioning Covariates, and Observation Mask}\label{sec:bottleneck}
 
-With $k$ axes, $C$ is $q\times k$ and $V$ is $p\times k$. For axis $d$, the weights $c_d$ are column $d$ of $C$, the score $f_d=Xc_d$ is column $d$ of $F$, and the loadings $v_d$ are column $d$ of $V$. One score times one loading vector gives the outer product $f_dv_d^\top$. Each product has rank at most one. Their sum has rank at most $k$. A zero-axis model keeps the adjustment terms and offset.
-
-For a binary measurement, setting $g(u)=\log\{u/(1-u)\}$ makes $\eta$ the log odds. Adding one to score $d$ at fixed other scores multiplies the odds for species $j$ by $\exp(V_{jd})$. For counts a log link makes the same expression a ratio of expected counts. An offset $\log t_i$ for sampling effort $t_i>0$ then allows twice the effort to double the mean. These interpretations apply to the fitted link and scale of the score. A nonlinear inverse link may give a full-rank matrix of means even when a single score suffices on the link scale.
-
-\paragraph{What can be identified?}
-For any invertible $k\times k$ matrix $H$, replacing $C,V$ by $CH,VH^{-\top}$ leaves $B$ unchanged. Sparse constraints or a convention based on singular vectors restrict this freedom. Signs, scales or rotations in tied spaces can still be arbitrary. When $X$ is rank deficient even $B$ need not be unique. Two slopes can have the same fitted effects throughout the observed predictor space. The reported rank counts fitted products. A claim about the dimensionality of the mean is consequently different from a claim that one particular set of variables forms a biological pathway.
-
-\paragraph{Row effects and prediction.}
-With a free shift $b_i$, the part of a fitted row that is constant across responses can be put in $b_i$. Centring the loadings across responses removes this redundancy whenever the constraints permit it. The model then describes differences within a row. A new individual brings a new shift which is unavailable from the regression alone. An analysis can supply that shift from a separate measurement, predict relative abundances, or base a test on within-row contrasts. Inferring the shift from all the test responses and then treating it as known would change the validation problem.
-
-\subsection{From a sampling law to a loss}
-
-Let $\Omega$ denote the observed cells. Choose a response family, a positive scale or dispersion $\phi_j$ for each column, and weights $w_{ij}$. Typically $w_{ij}=1$. A binomial proportion based on $w_{ij}$ trials is entered as a fraction, together with the integer trial count. The \emph{unit deviance} $d(y,\mu)$ compares the fit of $\mu$ with the best possible separate mean for this observation. With scales and any additional parameters fixed, the total scaled deviance
-\begin{equation}
-       D(\eta)=\sum_{(i,j)\in\Omega}
-        \frac{w_{ij}}{\phi_j} d\{Y_{ij},g^{-1}(\eta_{ij})\}
-       \label{eq:dev}
+Let $Y \in (\R \cup \{\mathrm{NA}\})^{n \times p}$ be a response matrix with observed mask $\Omega \subseteq \{1,\dots,n\} \times \{1,\dots,p\}$ ($w_{ij} = 0$ for $(i,j) \notin \Omega$), $X \in \R^{n \times q}$ be the matrix of explanatory predictors of interest (permitting both $q \le n$ and high-dimensional $q > n$), and $W \in \R^{n \times r}$ be an optional matrix of unpenalised conditioning covariates (spatial Moran's eigenvectors/PCNMs, experimental batch, taxonomic clade indicators, or a whitened phylogenetic intercept). Under an exponential dispersion family with link $g(\mu_{ij}) = \eta_{ij}$ (inverse link $h = g^{-1}$), variance function $\Vfunc(\mu_{ij})$, and common or response-specific dispersion $\phi_j > 0$, our unified model is
+\begin{equation}\label{eq:model}
+  g(\mu) = \eta = O + \ind_n \alpha^\top + \beta_{\mathrm{row}} \ind_p^\top + W \Gamma^\top + F V^\top,
+  \qquad F = X C, \qquad B = C V^\top .
 \end{equation}
-is twice the loss of log likelihood from using the model instead of a separate mean in every cell, under an independent exponential-family law. We use natural logarithms. A few examples are given in Table~\ref{tab:law}. An estimated dispersion has to be kept fixed when making a comparison by this deviance alone. If variances vary across the candidate models their normalising constants also matter.
+Here $O \in \R^{n \times p}$ is a known offset (e.g., $\log(\text{library size})$), $\alpha \in \R^p$ are column (species/gene) intercepts, $\beta_{\mathrm{row}} \in \R^n$ are optional free row (sample) intercepts, $\Gamma \in \R^{p \times r}$ holds the unpenalised conditioning effects of $W$, $C \in \R^{q \times k}$ maps the $q$ predictors into $k \ge 0$ canonical site scores (bottleneck activations) $F = XC \in \R^{n \times k}$, and $V \in \R^{p \times k}$ holds the response loadings. Combining the column intercept $\ind_n$ and conditioning covariates $W$ into the full unpenalised nuisance block $Z = [\ind_n, W]$ cleanly writes the baseline as $O + Z\Gamma_Z + \beta_{\mathrm{row}}\ind_p^\top$.
 
-\begin{table}[tbp]
+Every response entry $(i,j) \in \Omega$ contributes scaled deviance $w_{ij} d(Y_{ij}, \mu_{ij})/\phi_j$ where $d(y, \mu) = 2\int_\mu^y (y-z)/\Vfunc(z)\,\dd z$ across Gaussian, Poisson, quasi-Poisson, NB2 (common $\theta$ or per-species $\theta_j$ via \code{grda\_nb()}), Binomial/Bernoulli, quasi-Binomial, Gamma, and Inverse Gaussian families \citep{glm,mcc,udell}. Exactly as in our companion unsupervised matrix and tensor frameworks \citep{autoGMF,autoGTF}, expected out-of-sample excess deviance equals the exact Bregman divergence $D_\Omega(\mu_*, \widehat\mu)$, and setting \code{family = poisson("log")} with \code{row\_intercept = TRUE} and \code{column\_intercept = TRUE} invokes Baker's Poisson--Multinomial transformation \citep{baker,townes}, profiling out $\beta_{\mathrm{row}}$ in closed form to yield exact multinomial compositional regression (and multi-class softmax classification when row totals equal $1$) with \emph{zero pseudocounts} (Appendix~\ref{app:information}).
+
+\subsection{Grand Supervised Unification Architecture and Ecosystem Rosetta Stone}\label{sec:taxonomy}
+
+Figure~\ref{fig:unification} shows how Equation~\eqref{eq:model} unifies five major classes of supervised multivariate analysis under one bottleneck and objective. Table~\ref{tab:taxonomy} maps every special case to \auto\ calls, while Table~\ref{tab:rosetta} serves simultaneously as an ordination ecosystem coverage map (bridging PC-ORD, \pkg{vegan}, \pkg{gllvm}, \pkg{mixOmics}, \pkg{pls}, and \pkg{MASS}) and a cross-disciplinary Rosetta Stone.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{diag_unification}}
+  \caption{Grand unification architecture of \auto. A single reduced-rank bottleneck $F = XC$ inside an exponential-family linear predictor with unpenalised conditioning covariates $W$, offsets $O$, row/column intercepts, and missing-response mask $\Omega$ spans five canonical supervised families under one projected-Wishart / Fisher-calibrated objective.}
+  \label{fig:unification}
+\end{figure}
+
+\begin{table}[t]
 \centering
-\caption{Sampling laws and common links. With mean $\mu$, the variance is $\phi V_0(\mu)/w$, where $V_0$ is the variance function. Here $V_0$ is distinct from the matrix of loadings $V$. Terms of the form $0\log 0$ are read as zero.}
-\label{tab:law}
-\small
-\begin{tabularx}{\linewidth}{@{}l l l L@{}}
+\caption{Grand supervised unification taxonomy: five canonical reduced-rank regression and constrained ordination families expressed as special cases of Equation~\eqref{eq:model} in \code{autoGRRR::grrr()} / \code{grda()}.}
+\label{tab:taxonomy}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}p{.27\linewidth}p{.22\linewidth}X@{}}
 \toprule
-Response & Link & $V_0(\mu)$ & Half unit deviance $d(y,\mu)/2$\\
+Supervised family & Special cases unified & \auto\ specification & Primary scientific applications \\
 \midrule
-Gaussian & Identity & $1$ & $(y-\mu)^2/2$\\
-Poisson & Log & $\mu$ & $y\log(y/\mu)-y+\mu$\\
-Binomial fraction & Log odds & $\mu(1-\mu)$ & $y\log(y/\mu)+(1-y)\log\{(1-y)/(1-\mu)\}$\\
-Negative binomial & Log & $\mu+\mu^2/\theta$ & $y\log(y/\mu)-(y+\theta)\log\{(y+\theta)/(\mu+\theta)\}$\\
-Gamma & Log & $\mu^2$ & $y/\mu-1-\log(y/\mu)$\\
-Inverse Gaussian & Inverse square & $\mu^3$ & $(y-\mu)^2/(2y\mu^2)$\\
+\textbf{1.\;Gaussian, Partial \& Phylo.\ RDA}
+  & Classical RDA; Partial RDA ($W$); Correlation RDA (\code{scale\_Y}); db-RDA; Revell Phylogenetic GLS RRR
+  & \code{grrr(Y, X, W, scale\_Y)}, \code{grda\_dbrda(D, X, W)}, Cholesky-whitened $(Y, X, \ind)$
+  & Community ecology \citep{rao,partial,legendre}, 500M-cell sparse transcriptomics, comparative trait evolution \citep{revell} \\
+\addlinespace[3pt]
+\textbf{2.\;$q > n$ Sparse \& SVD-Ridge RRR}
+  & Predictor-sparse RRR; Response-sparse RRR; Bi-sparse RRR; Reduced-rank ridge regression
+  & \code{sparse = "predictors" | "responses" | "both"}, \code{ridge\_c > 0}
+  & Multi-omics cross-assay prediction ($q \gg n$: miRNA/genes $\to$ mRNA/proteins/lipids; \citealp{srank,rrridge,rohart}) \\
+\addlinespace[3pt]
+\textbf{3.\;EDF GLM-RRR \& Compositional CoDA}
+  & Poisson, NB2 (common/$\theta_j$), Bernoulli/Binomial-logit, Gamma-log, IG RRR; Baker Multinomial/NB2 CoDA
+  & \code{poisson("log")}, \code{grda\_nb()}, \code{binomial("logit")}, \code{Gamma("log")}, \code{row\_intercept = TRUE}, \code{offset}
+  & Ecological count/presence--absence modelling \citep{gllvm,abrego}, zero-native 16S microbiome \& sediment CoDA \citep{baker,lin} \\
+\addlinespace[3pt]
+\textbf{4.\;High-Dim.\ Discriminant Analysis}
+  & Exact reduced-rank LDA / optimal scoring ($q<n$ and $q\gg n$); Sparse/ridge multinomial DA
+  & \code{grda\_lda(X, class, ridge\_c)}, \code{grda\_multinom(X, class, sparse)}
+  & Multi-class cancer subtype classification (SRBCT, TCGA; \citealp{khan,lda}), compact diagnostic biomarker panels \\
+\addlinespace[3pt]
+\textbf{5.\;Nonnegative \& Missing-Response RRR}
+  & Nonnegative $C \ge 0$ and/or $V \ge 0$ RRR; Native supervised completion across all EDFs + \code{scale\_Y}
+  & \code{nonnegative = "X" | "Y" | "both"}, native \code{NA} entries in $Y$
+  & Imputing unmeasured multi-omics proteins/lipids, naturally incomplete comparative trait matrices (\code{ape::carnivora}; \citealp{rls}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The negative binomial parameter $\theta>0$ is the size. It permits extra count variability and the Poisson limit is reached as $\theta$ increases. Binomial, Poisson and negative binomial fits use $\phi=1$. The last two families in the table require positive observations. One family and link is used for a response table, with support for column-specific scale or size. A quasi-likelihood fit specifies a mean and variance relation without a probability law for the full observation. It can supply a prediction and a deviance difference. A likelihood ratio requires additional assumptions.
+\begin{table}[t]
+\centering
+\caption{Ordination ecosystem coverage map and cross-disciplinary Rosetta Stone linking Ecology/Biostatistics (\pkg{vegan}, \pkg{gllvm}, \pkg{mixOmics}, \pkg{MASS}) to Applied Mathematics and Machine Learning.}
+\label{tab:rosetta}
+\scriptsize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}p{.21\linewidth}p{.36\linewidth}X@{}}
+\toprule
+Legacy Method / Term & Ecology, Biostatistics \& Bioinformatics & Applied Math / ML Equivalent \& \auto\ Call \\
+\midrule
+\code{vegan::rda(Y $\sim$ X + Condition(W))} & Partial redundancy analysis with permutation rank tests & Projected Gaussian RRR: \code{grrr(Y, X, W = W)} (exact GD/Studentized Wishart, $>150\times$ faster) \\
+\code{vegan::capscale} / db-RDA & Distance-based ordination on Bray--Curtis / UniFrac & Gower-centred PCoA + auto-rank RRR: \code{grda\_dbrda(D, X, W)} \\
+\code{gllvm} RR ordination & Constrained NB2 / Binomial GLLVM via AIC grid & GLM-RRR with per-species $\theta_j$: \code{grrr(Y, X, family = grda\_nb("column"))} ($11\times$ faster) \\
+CLR / ILR / CAC CoDA & Pseudocount log-ratio or arcsine transform + RDA & Zero-native Baker CoDA: \code{grrr(Y, X, grda\_nb(), row\_intercept = TRUE)} (+ \code{coda\_transform()}) \\
+\code{mixOmics::spls} / \code{pls} & Sparse or dense partial least squares regression & Kraft-coded sparse or SVD-ridge RRR: \code{grrr(Y, X, sparse = "predictors", ridge\_c = 0.5)} \\
+\code{MASS::lda} / \code{splsda} & Canonical variate / linear discriminant analysis & Optimal-scoring RRR-LDA: \code{grda\_lda(X, y)} (matches \code{MASS::lda} for $q<n$; scales to $q \gg n$) \\
+LC scores $F = XC$ & Constrained site scores, canonical variates & Bottleneck latent representation / low-rank linear projection \\
+Species loadings $V$ & Biplot species arrows, response weights & Right factor matrix / output projection weights \\
+Conditioning $W$ & Spatial PCNMs, batch, clade, phylogenetic mean & Unpenalised nuisance block $Z = [\ind, W]$ projected out via $I - P_Z$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-Many expression panels have correlated columns. Even if the assumed conditional means are appropriate, the sum in Equation~\eqref{eq:dev} may then be a working loss. It remains meaningful to compare predictions on independent tumours. Probabilities calculated by multiplying the assumed marginal densities have a stronger assumption, which we state separately when discussing validation.
+\paragraph{Clarifying intercepts, offsets, standardisation, and per-species dispersion.}
+In applied ecology and bioinformatics, four nuisance options are frequently conflated: (i) \code{column\_intercept = TRUE} ($\alpha_j$) removes baseline species prevalence or gene mean (always recommended unless already centred); (ii) \code{row\_intercept = TRUE} ($\beta_{\mathrm{row},i}$) removes arbitrary per-sample totals on the log scale (producing Baker's multinomial CoDA on Poisson counts and sample-depth invariance on NB2 counts); (iii) \code{offset} ($O_{ij} = \log s_i$) fixes known sampling effort with slope $1$ (retaining information about absolute density per unit effort, unlike free $\beta_{\mathrm{row},i}$); and (iv) \code{scale\_Y = TRUE} (Correlation RDA, now natively supporting missing values \code{NA} via observed-entry per-column SDs) puts heterogeneous response units on equal footing, while \code{grda\_nb("column")} estimates per-species overdispersion $\theta_j$ when rare and dominant taxa exhibit distinct aggregation patterns.

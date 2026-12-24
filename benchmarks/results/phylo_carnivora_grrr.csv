@@ -1,0 +1,4 @@
+"method","k_hat","test_r2","test_rmse"
+"Allometry GRRR (39.7% NA)",1,0.374546818082015,0.800107142344877
+"Taxonomic-partial GRRR (W=Family)",1,0.316790194688455,0.821127500430711
+"Trait mean",0,-0.0159209128941034,1.019701486232

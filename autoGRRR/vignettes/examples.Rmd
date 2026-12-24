@@ -187,7 +187,14 @@ Y_bin[sample.int(length(Y_bin), round(0.15 * length(Y_bin)))] <- NA
 fit_na <- grrr(Y_bin, X, family = binomial("logit"), trials = 10L)
 cat("Selected rank with 15% NA:", fit_na$k, "\n")
 
-# (B) Sparse input to partial correlation RDA
+# (B) Correlation RDA (scale_Y = TRUE) with 25% missing responses
+Y_het <- sweep(eta, 2, exp(seq(-1.5, 1.5, length.out = p)), "*") +
+         matrix(rnorm(n * p), n, p)
+Y_het[sample.int(length(Y_het), round(0.25 * length(Y_het)))] <- NA
+fit_cor_na <- grrr(Y_het, X, scale_Y = TRUE, ic = "prediction")
+cat("Selected Correlation RDA rank with 25% NA:", fit_cor_na$k, "\n")
+
+# (C) Sparse input to partial correlation RDA
 Y_sp <- rsparsematrix(2000, 500, density = 0.01)
 X_sp <- matrix(rnorm(2000 * 10), 2000, 10)
 W_sp <- matrix(rnorm(2000 * 3), 2000, 3)

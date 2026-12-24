@@ -1,0 +1,9 @@
+"dataset","method","k_hat","active_X","test_r2","test_rmse"
+"Nutrimouse (Genes+Diet -> Lipids)","Sparse-X GRRR (complete Y)",4,33.8,0.936721477610141,2.00176873948471
+"TCGA 3-omics (miRNA+mRNA -> Protein)","Sparse-X GRRR (complete Y)",6.8,137.4,0.195431027171069,0.576060113620156
+"Nutrimouse (Genes+Diet -> Lipids)","SVD-ridge GRRR (25% NA in Y)",4,125,0.905632500589217,2.44432346163652
+"TCGA 3-omics (miRNA+mRNA -> Protein)","SVD-ridge GRRR (25% NA in Y)",7.2,384,0.229601000606319,0.563984483668013
+"Nutrimouse (Genes+Diet -> Lipids)","SVD-ridge GRRR (complete Y)",3,125,0.898703249790873,2.52976529251201
+"TCGA 3-omics (miRNA+mRNA -> Protein)","SVD-ridge GRRR (complete Y)",5.6,384,0.295481250840776,0.539529502985892
+"Nutrimouse (Genes+Diet -> Lipids)","Training mean",0,0,0.802075996567709,3.54886471387464
+"TCGA 3-omics (miRNA+mRNA -> Protein)","Training mean",0,0,0.0498532785260509,0.626488491655853

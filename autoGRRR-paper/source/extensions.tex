@@ -27,10 +27,10 @@ Let $\widetilde X$ denote the working predictor matrix. For dense signed weights
 For a proposed change $u\mapsto u+\delta$ in a single predictor weight $\ell$ on axis $d$, the change in $\eta_{ij}$ is $x_{ij}\delta$, with $x_{ij}=\widetilde X_{i\ell}v_{jd}$. For a loading in response $j$, the corresponding array is zero except for column $j$, where it equals $f_d$. Evaluate derivatives at the \emph{current} predictor for a step, in contrast to the frozen information used for the penalties. Put
 \[
   G=\sum_{\Omega}\frac{w_{ij}}{\phi_j}
-     \frac{(Y_{ij}-\mu_{ij})\dot\mu_{ij}}{V_0(\mu_{ij})} x_{ij},
+     \frac{(Y_{ij}-\mu_{ij})\dot\mu_{ij}}{\Vfunc(\mu_{ij})} x_{ij},
   \qquad
   H=\sum_{\Omega}\frac{w_{ij}}{\phi_j}
-      \frac{\dot\mu_{ij}^2}{V_0(\mu_{ij})} x_{ij}^2 .
+      \frac{\dot\mu_{ij}^2}{\Vfunc(\mu_{ij})} x_{ij}^2 .
 \]
 The local expansion of scaled deviance uses $-2G\delta+H\delta^2$. With positive $H$ a candidate incorporating a ridge term $\rho H(u+\delta)^2$ is
 \[
@@ -46,7 +46,7 @@ When the response is dense, one pass over all loadings with cached scores and pr
 
 \subsection{Unknown noise parameters}
 
-For an applicable complete Gaussian fit the unrestricted design residual supplies a working variance. In other cases needing an estimate the algorithm first runs a short provisional search, limiting the pilot rank to at most four, the available dimensions and the analyst's cap. For a variance function $V_0$ it uses a working Pearson sum $\sum_\Omega w_{ij}(Y_{ij}-\mu_{ij})^2/V_0(\mu_{ij})$ divided by an approximate residual dimension. It can also estimate separate column dispersions. For negative binomial data the numerical pilot maximises the likelihood over the logarithm of the size with fitted pilot means held fixed. The search intervals for common and separate sizes are $[10^{-3},10^5]$ and $[10^{-2},10^4]$. The estimated nuisance values are then held fixed during selection. This use for estimation does not restrict the size null in Appendix~\ref{app:composite}, which includes all positive sizes.
+For an applicable complete Gaussian fit the unrestricted design residual supplies a working variance. In other cases needing an estimate the algorithm first runs a short provisional search, limiting the pilot rank to at most four, the available dimensions and the analyst's cap. For a variance function $\Vfunc$ it uses a working Pearson sum $\sum_\Omega w_{ij}(Y_{ij}-\mu_{ij})^2/\Vfunc(\mu_{ij})$ divided by an approximate residual dimension. It can also estimate separate column dispersions. For negative binomial data the numerical pilot maximises the likelihood over the logarithm of the size with fitted pilot means held fixed. The search intervals for common and separate sizes are $[10^{-3},10^5]$ and $[10^{-2},10^4]$. The estimated nuisance values are then held fixed during selection. This use for estimation does not restrict the size null in Appendix~\ref{app:composite}, which includes all positive sizes.
 
 \subsection{Compositions, class scores and distances}
 

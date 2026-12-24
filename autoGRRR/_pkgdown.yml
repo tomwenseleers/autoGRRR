@@ -9,9 +9,9 @@ repo:
     user: https://github.com/
 destination: ../docs
 home:
-  title: "autoGRRR — Generalised reduced-rank regression and redundancy analysis"
+  title: "autoGRRR — Unified reduced-rank regression and constrained ordination with automatic rank selection"
   description: >-
-    Generalised reduced-rank regression and redundancy analysis. Examples, model assumptions and independent validation in R.
+    One unified R/C++17 framework for classical/partial/db-RDA, q > n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.
 template:
   bootstrap: 5
   math-rendering: katex

@@ -1,98 +1,54 @@
-\section{What does an independent sample tell us?}
-\label{sec:test}
+% ==============================================================================
+% SECTION 5: SPLIT-SAMPLE UNIVERSAL INFERENCE & PERMUTATION DIAGNOSTICS
+% ==============================================================================
+\section{Split-Sample Universal Inference and Permutation Diagnostics}\label{sec:test}
 
-A model with six axes could predict new samples better than the same model with its fourth axis removed. A different five-axis model might nevertheless predict equally well. The distinction between these statements is crucial. A test of a particular deletion and a test of a rank cap have different null hypotheses, and the likelihood that goes into their denominators differs accordingly.
-
-\subsection{Freezing a prediction}
-
-Split the observations at a level at which the two groups are independent. In a study with repeated specimens from one patient, this would usually mean splitting patients. Use the training sample to choose all features, transformations, tuning parameters, rank limits and fits. Before examining the new responses, use the validation design to calculate a complete prediction and specify the hypotheses and their weights. The predictive distribution may use estimated parameters from training. It must define a proper probability distribution for the new measurements. We condition on the complete training history and the validation design in the following calculations.
-
-Let $y$ denote the validation response table, $p_1(y)$ the predictive probability mass or density and $\mathcal H$ the set of laws allowed under the null. Following the split likelihood principle of universal inference \citep{universal}, choose a bound $U$ such that
-\begin{equation}
- U(y)\ \ge\ \sup_{p\in\mathcal H}p(y)
- \quad\text{for every }y,\qquad
- E(y)=p_1(y)/U(y).
- \label{eq:e}
+Selecting the number of canonical axes $k$ and sparse predictor/response supports adaptively from the training data invalidates classical nested $\chi^2$ likelihood-ratio $p$-values on the same dataset. When an independent validation cohort or split $(Y', X', W')$ is available---freezing all training choices, scalings, and predictive density $p_{1j}$ before viewing $Y'$---\auto\ provides exact finite-sample confirmatory inference via split likelihood-ratio e-values \citep{universal}:
+\begin{equation}\label{eq:e_grrr}
+  E_j = \frac{p_{1j}(Y')}{U_j(Y')}, \qquad
+  U_j(y) \ge \sup_{p \in \mathcal{H}_j} p(y).
 \end{equation}
-The ratio is an \emph{e-value}, a nonnegative random variable whose expectation is at most one under every law allowed by the null. To see the essential point, $p(y)/U(y)\le1$ for any such law, so integrating $p_1(y)p(y)/U(y)$ gives at most one. A large value is evidence against the null. A single test that rejects when $E\ge20$ has probability at most 0.05 of rejection under any member of $\mathcal H$. The argument avoids estimating the sampling distribution of a fitted rank or counting free parameters after selection.
+Theorem~1 (Appendix~\ref{app:composite}) guarantees $\E_p[E_j] \le 1$ under every law $p \in \mathcal{H}_j$. Evaluating $M$ simultaneous hypotheses on the same validation set with pre-specified weights $w_1, \dots, w_M > 0$ ($\sum_j w_j = 1$) controls exact finite-sample \textbf{FWER} via weighted Bonferroni ($w_j E_j \ge 1/\alpha$, \code{control = "FWER"}) and exact finite-sample \textbf{FDR} via weighted e-BH (\citealp{ebh}, \code{control = "FDR"}) under arbitrary dependence across tests!
 
-Fitting the null to the validation responses is allowed in the \emph{denominator}. What matters is the direction of the inequality in Equation~\eqref{eq:e}. A local optimum in a difficult reduced-rank search gives a lower bound on the best attainable likelihood. Dividing by it can exaggerate the evidence. An exact maximum or a justified upper bound is needed. A loose upper bound sacrifices power while preserving validity.
+\subsection{Composite Nulls: Individual Canonical Axes vs.\ Global Regression Rank Caps}\label{sec:null_grrr}
 
-\subsection{Three questions suggested by an ordination}
+Table~\ref{tab:nulls} summarises the five composite null structures supported across \code{validate\_axes()} and \code{validate\_rank()}. For testing a global constrained Gaussian rank cap $\rank(B) \le r$ on a validation design $(X', Z')$ around offset $O'$, Proposition~1 yields the exact global minimum residual sum of squares
+\begin{equation}\label{eq:ranktest}
+  R_r = \|(I - P_{Z'} - P_{X'})(Y' - O')H\|_F^2 + \sum_{d > r} s_d^2(Q_{X'}^\top (Y' - O')H),
+\end{equation}
+giving the exact profile-variance log e-value
+\begin{equation}\label{eq:profile}
+  \log E_r = \frac{N}{2}\!\left(1 + \log\frac{R_r}{N \phi_{\mathrm{tr}}}\right) - \frac{R_{\mathrm{pred}}}{2\phi_{\mathrm{tr}}},
+\end{equation}
+where $R_{\mathrm{pred}}$ is the validation squared error of the frozen training prediction (with an analogous known-variance formula $(R_r - R_{\mathrm{pred}})/(2\phi)$; Appendix~\ref{app:composite}).
 
-\paragraph{1. Does a particular frozen prediction improve on its deletion?}
-Compute the full linear predictor $\widehat\eta$ and subtract the product $\widehat f_d\widehat v_d^\top$ for the axis being tested. Keep all other fitted quantities fixed. When the resulting law $p_{-d}$ is fully specified, $U=p_{-d}$. The signed gain
-\[
-  G_d=2\{\log p_1(y)-\log p_{-d}(y)\}
-\]
-is also the reduction in scaled deviance at fixed dispersion. Negative values mean that deletion gave a better prediction. These are two forecasts made before seeing $y$. No extra amplitude was fitted to $y$ in the numerator. The usual reference to a chi-squared distribution with one degree of freedom would be unjustified.
-
-For example, consider one Bernoulli response with success probability 0.10 after deletion and 0.99 under the full prediction. On a success $G=2\log(9.9)\simeq4.59$, which exceeds the usual 5\% chi-squared cutoff of 3.84. Success occurs with probability 0.10 under this null. A test based on that cutoff would therefore reject twice as often as allowed. The actual e-value is 9.9 on success and $0.01/0.90$ on failure. Its null expectation is one.
-
-\paragraph{2. Could other amplitudes, scales or sample totals explain the gain?}
-When Gaussian noise variance is unknown, the null can keep the deletion mean but use any variance. With identity link the remaining products can also be given free amplitudes, one per product, along with chosen nuisance directions. This enlarges the null by a linear space, so least squares gives the exact maximum at a fixed variance. Both modifications typically reduce the evidence. They still keep the shapes of the remaining products fixed.
-
-An unknown sample effect in a Poisson log regression can be removed by conditioning on each row total. Given a total, the counts in a row have multinomial probabilities proportional to their fitted means \citep{baker}. For Gaussian observations with known relative variances, weighted row contrasts eliminate an additive shift. The numerator and denominator must refer to the same conditional observations or contrasts. These constructions and conservative likelihood bounds for additional families appear in Appendix~\ref{app:composite}. The default \code{auto} in \code{validate\_axes} gives priority to eliminating new row effects when this is possible. Otherwise, in a model without new row effects, it allows the scale or size to vary if estimated and uses a fixed null if fully specified (Table~\ref{tab:null}).
-
-\begin{table}[tbp]
+\begin{table}[t]
 \centering
-\caption{Specifying a validation question. The first six rows are options of \code{validate\_axes} and concern deletion of a selected product. The last row allows entirely new directions. All require a justified validation law.}
-\label{tab:null}
-\small
-\begin{tabularx}{\linewidth}{@{}l L L@{}}
+\caption{Composite null hypotheses for split-sample universal inference in \auto. For Gaussian models with training-standardised responses, column-specific unknown scales and amplitudes are automatically permitted under the null.}
+\label{tab:nulls}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}p{.24\linewidth}p{.22\linewidth}X@{}}
 \toprule
-Option & Allowed to vary under the null & How the denominator is obtained\\
+Function \& Null & Scientific question & Free parameters under $\mathcal{H}_j$ & Certified denominator $U_j(Y')$ \\
 \midrule
-\code{fixed} & Nothing beyond the specified deletion & Frozen deletion density with known noise law\\
-\code{scale} & Positive Gaussian, Gamma or inverse Gaussian dispersion & Maximum or analytic upper bound, by column when fitted that way\\
-\code{size} & Positive negative binomial size & Deterministic upper bound including both tails of the size range\\
-\code{subspace} & Remaining amplitudes and prespecified nuisance directions & Gaussian projection or likelihood bound for log-Poisson, logit-binomial and log-NB2 models\\
-\code{conditional} & New row effects & Poisson row totals or Gaussian row contrasts\\
-\code{bound} & Parameters of a user-specified composite null & A supplied certified upper bound on the full null log likelihood\\
-\midrule
-\code{validate\_rank} & Any Gaussian regression of a given maximum rank, with specified design and optional free nuisance slopes & Residual sum of squares outside the design plus the tail of a projected SVD\\
+\code{validate\_axes()} \code{null = "fixed"} & Does deleting trained axis $d$ degrade prediction? & None & Frozen deleted predictive density $p_{-d}(Y')$ \\
+\code{validate\_axes()} \code{null = "scale"} / \code{"size"} & Does axis $d$ survive shifts in dispersion $\phi_j$ or NB2 size $\theta_j$? & Unknown common or per-column $\phi_j > 0$ or $\theta_j > 0$ & Exact Gaussian/IG profile; Stirling Gamma bound; monotone grid NB2 bound \\
+\code{validate\_axes()} \code{null = "subspace"} & Is axis $d$ unique beyond rescaling surviving axes \& nuisances? & Amplitudes of surviving axes + free nuisance columns & Exact Gaussian orthogonal projection; certified self-concordant count bound \\
+\code{validate\_axes()} \code{null = "conditional"} & Does axis $d$ predict composition beyond arbitrary validation row totals? & Arbitrary validation row totals / row shifts & Conditional multinomial curvature bound (Poisson) or row-contrast projection (Gaussian) \\
+\code{validate\_rank()} & Could \emph{any} rank-$\le r$ regression on $X'$ explain $Y'$? & All rank-$\le r$ coefficient matrices $B$, nuisances $\Gamma$, optional $\phi > 0$ & Exact projected SVD tail $R_r$~\eqref{eq:ranktest} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{3. Could \emph{any} regression with at most $r$ axes suffice?}
-For a complete Gaussian validation matrix with common variance, allow all the predictor weights and loadings to change under the rank cap. Let $X_*, Z_*$ denote the validation designs and $O_*$ a fixed baseline. Under the null the mean is $O_*+Z_*\Gamma_*+X_*B_*$ for some $\Gamma_*$ and $\rank(B_*)\le r$. Even the nuisance coefficients may differ from training. Remove the nuisance space from both $y-O_*$ and $X_*$, calling the resulting response $H$ and an orthonormal basis for the remaining predictor space $Q$. Then the smallest null residual sum of squares is
-\begin{equation}
-   R_r=\|(I-QQ^\top)H\|_F^2
-       +\sum_{d>r}s_d(Q^\top H)^2.
-   \label{eq:ranktest}
-\end{equation}
-The first term cannot be fitted by this design and the second term cannot be fitted within the cap. The same geometry as in Section~\ref{sec:selection} now works in the opposite direction. It gives the null as much freedom as the specified rank allows.
-
-Write $R_1^{\rm pred}$ for the squared error of the frozen prediction, $\phi_1$ for its assumed variance and $N$ for the number of validation entries. With common variance fixed at $\phi_1$, $\log E=(R_r-R_1^{\rm pred})/(2\phi_1)$. Allowing any positive variance under the null gives instead
-\begin{equation}
-     \log E=\frac N2\left\{1+\log\!\left(\frac{R_r}{N\phi_1}\right)\right\}
-             -\frac{R_1^{\rm pred}}{2\phi_1}.
-     \label{eq:profile}
-\end{equation}
-A perfect null fit makes the supremum unbounded in the second calculation and gives zero evidence. This can happen when a small validation set is paired with an excessively rich design. Planning how many samples to withhold matters for identifiability as well as precision.
-
-\subsection{Choosing the family of tests}
-
-The \emph{family-wise error rate} (FWER) is the probability of at least one false rejection. The \emph{false discovery rate} (FDR) is the expected fraction of rejections that are false, taken as zero when there are no rejections. Choose one criterion and a level $\alpha$ in advance. With $m$ hypotheses, assign positive weights $w_1,\ldots,w_m$ summing to one before seeing the validation responses. These are allocation weights for tests, distinct from the trial counts in Equation~\eqref{eq:dev}. The default is $1/m$.
-\begin{itemize}
-\item For FWER control, reject hypothesis $j$ if $w_jE_j\ge1/\alpha$. With six equally weighted axes and $\alpha=0.05$ the threshold is 120 per axis.
-\item For FDR control, sort $w_jE_j$ from largest to smallest. Find the largest position $r$ with $w_{(r)}E_{(r)}\ge1/(\alpha r)$ and reject the first $r$ hypotheses. If no such position exists, make no rejections. This is the weighted e-value version of the Benjamini--Hochberg procedure \citep{ebh}.
-\end{itemize}
-These rules allow dependence \emph{between tests}. They still require the probabilistic model used to construct each e-value to be valid. The distinction is relevant to gene expression, where responses in a sample can be dependent. Reporting an e-value for each separately fitted hypothesis does not repair an incorrect product likelihood across genes.
-
-For example, consider Gaussian training and validation samples with a common, unknown error variance. Suppose the only adjustment is an intercept. One may use the following call to examine rank caps 0 to 2 with FWER control.
 \begin{verbatim}
-fit <- grrr(Y, X, family = gaussian(), max_rank = 5)
-mu1 <- predict(fit, newdata = Xtest)
-caps <- validate_rank(Ytest, mu1, ranks = 0:2, design = Xtest,
-    nuisance = matrix(1, nrow(Xtest), 1),
-    dispersion = fit$dispersion, unknown_scale = TRUE,
-    control = "FWER")
+library(autoGRRR)
+fit <- grrr(Y_train, X_train, W = W_train,
+            family = gaussian(), ic = "prediction")
+validate_axes(fit, Y_val, X_val, W_val, null = "subspace", control = "FWER")
+validate_axes(fit, Y_val, X_val, W_val, null = "subspace", control = "FDR")
+validate_rank(Y_val, X_val, predict(fit, newdata = X_val, W_new = W_val),
+              W = W_val, ranks = 0:fit$k)
 \end{verbatim}
-An alternative analysis asks which individual deletion predictions are incompatible with the new measurements, allowing the variance to change. To choose FDR control for this family one would use
-\begin{verbatim}
-axes <- validate_axes(fit, Ytest, Xtest, null = "scale",
-                      control = "FDR")
-\end{verbatim}
-Each call defines its own family. Joint control across multiple fits, splits or calls requires a plan covering the entire collection. The returned \code{gain} measures predictive improvement at the fitted scale. Use \code{log\_e}, \code{adjusted} and \code{confirmed} for decisions under the stated null. Unsupported probability laws give descriptive comparisons only. Section~\ref{sec:cases} uses exactly that distinction when interpreting real data.
+
+When no independent validation split is available in ecological ordination, \auto\ also includes an exploratory Freedman--Lane permutation diagnostic (\code{permute\_axes()}, \citealp{pfl}) for descriptive screening; we keep these permutation summaries strictly separate from the finite-sample universal inference guarantees of Theorem~1 (Appendix~\ref{app:composite}).

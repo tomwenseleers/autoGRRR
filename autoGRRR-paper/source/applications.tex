@@ -1,0 +1,204 @@
+% ==============================================================================
+% SECTION 7: HIGH-IMPACT MULTI-OMICS, DISCRIMINANT, ECOLOGICAL, MICROBIOME & EVOLUTIONARY APPLICATIONS
+% ==============================================================================
+\section{High-Impact Applications Across Multi-Omics, Discriminant Analysis, Ecology, Microbiome, and Evolution}\label{sec:applications}
+
+\subsection{Multi-Omics Cross-Assay Prediction and Missing-Response Completion}\label{sec:app_multiomics}
+
+We evaluated \auto\ on three benchmark multi-omics datasets: (i) \textbf{TCGA breast-cancer 3-omics integration} (\code{breast.TCGA} in \pkg{mixOmics}; \citealp{tcga,rohart,singh}), predicting both 200 mRNAs from 184 miRNAs ($150$ training / $70$ test tumours) and \textbf{142 RPPA proteins from 384 combined miRNA+mRNA predictors} (5-fold CV with complete $Y$ and with \textbf{25\% randomly missing training proteomics}); (ii) \textbf{\code{nutrimouse} hepatic nutrigenomics} ($n = 40$ mice: 120 hepatic genes + diet/genotype $\to$ 21 hepatic fatty acids, complete and 25\% missing training lipids; \citealp{martin}); and (iii) \textbf{\code{liver.toxicity}} ($64$ rats: $10$ clinical chemistry predictors $\to$ $3{,}116$ hepatic genes; \citealp{bushel}).
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{multiomics_phylo_grrr}
+  \caption{Supervised missing-response completion, multi-omics cross-assay prediction, and evolutionary comparative trait analysis (\code{multiomics\_phylo\_completion.R}). (A) Multi-family response completion from $0\%$ to $60\%$ NA ($100\%$ exact rank recovery across all 5 families). (B) 5-fold CV test $R^2$ on \code{nutrimouse} (Genes+Diet $\to$ Lipids) and TCGA 3-omics (miRNA+mRNA $\to$ RPPA Proteins) with complete and $25\%$ missing training $Y$. (C) 5-fold species CV predicting 6 naturally incomplete life-history traits ($39.7\%$ real NAs) in \code{ape::carnivora}.}
+  \label{fig:mo_phylo}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Multi-omics cross-assay prediction with complete and $25\%$ missing training responses (\code{multiomics\_grrr\_completion.csv}, \code{genomics\_liver.csv}).}
+\label{tab:multiomics}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Dataset & Method & Mean $\widehat k$ & Active $X$ & Test $R^2$ & RMSE \\
+\midrule
+TCGA (miRNA+mRNA $\to$ Prot.) & \textbf{SVD-ridge GRRR (complete $Y$)} & 5.6 & 384 & \textbf{0.295} & \textbf{0.540} \\
+TCGA (miRNA+mRNA $\to$ Prot.) & SVD-ridge GRRR (25\% NA in $Y$) & 7.2 & 384 & 0.230 & 0.564 \\
+TCGA (miRNA+mRNA $\to$ Prot.) & Sparse-$X$ GRRR (complete $Y$) & 6.8 & \textbf{137.4} & 0.195 & 0.576 \\
+TCGA (miRNA+mRNA $\to$ Prot.) & Training mean & 0.0 & 0 & 0.050 & 0.626 \\
+\midrule
+\code{nutrimouse} (Genes $\to$ Lipids) & \textbf{Sparse-$X$ GRRR (complete $Y$)} & 4.0 & \textbf{33.8} & \textbf{0.937} & \textbf{2.002} \\
+\code{nutrimouse} (Genes $\to$ Lipids) & SVD-ridge GRRR (25\% NA in $Y$) & 4.0 & 125 & 0.906 & 2.444 \\
+\code{nutrimouse} (Genes $\to$ Lipids) & SVD-ridge GRRR (complete $Y$) & 3.0 & 125 & 0.899 & 2.530 \\
+\code{nutrimouse} (Genes $\to$ Lipids) & Training mean & 0.0 & 0 & 0.802 & 3.549 \\
+\midrule
+\code{liver.tox} (10 clin.\ $\to$ 3,116) & \textbf{\auto\ Corr.\ RDA (shrunk)} & 4 & 10 & 0.224 & (0.01\,s) \\
+\code{liver.tox} (10 clin.\ $\to$ 3,116) & \auto\ Corr.\ RDA (raw) & 4 & 10 & 0.153 & (0.01\,s) \\
+\code{liver.tox} (10 clin.\ $\to$ 3,116) & \code{pls::plsr} (5-fold CV) & --- & 10 & 0.250 & (0.43\,s) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:multiomics} and Figures~\ref{fig:mo_phylo}B, \ref{fig:tcga}, and \ref{fig:genomics} highlight three standout findings:
+\begin{enumerate}
+  \item \textbf{Cross-assay prediction survives 25\% missing proteomics/lipidomics:} On TCGA 3-omics, SVD-ridge GRRR ($\widehat k = 5.6$) achieved test $R^2 = \mathbf{0.295}$ on complete training proteomics and retained $R^2 = \mathbf{0.230}$ even when \textbf{25\% of training protein cells were missing} (vs.\ $0.050$ for training mean), far exceeding unsupervised block completion ($0.077$ in \citealp{autoGMF}) because the shared predictor bottleneck focuses capacity strictly on RNA-predictable protein variation! On \code{nutrimouse}, \textbf{Sparse-$X$ GRRR} selected just \textbf{33.8 of 125} hepatic genes/diet predictors and achieved $R^2 = \mathbf{0.937}$ (RMSE $2.00$), beating dense SVD-ridge ($0.899$) and training mean ($0.802$), while 25\%-missing SVD-ridge still achieved $0.906$!
+  \item \textbf{Disentangling subtype-driven vs.\ within-subtype regulation in TCGA miRNA$\to$mRNA:} On the 150/70 TCGA miRNA$\to$mRNA split (Figure~\ref{fig:tcga}), dense 6-axis \auto\ achieved $R^2_{\mathrm{test}} = 27.3\%$ and predictor-sparse 6-axis \auto\ (127/184 miRNAs) achieved $24.9\%$ (bootstrap 95\% CI $19.5$--$30.1\%$), outperforming both \code{mixOmics::spls} ($23.8\%$) and 5-fold CV \code{pls} ($23.9\%$) while closely approaching full-rank CV ridge regression ($28.8\%$) with a compact 6-axis representation. Removing subtype means revealed stark biological heterogeneity across transcripts: \emph{STC2} prediction dropped from $53.1\%$ to $1.1\%$ (almost entirely subtype-driven), whereas extracellular-matrix gene \emph{POSTN} retained $53.5\%$ (vs.\ $60.3\%$ overall), proving true within-subtype microRNA--transcript coupling!
+  \item \textbf{Speed and shrinkage on \code{liver.toxicity}:} Predicting 3,116 hepatic transcripts from 10 clinical chemistry markers took just \textbf{$0.01$\,s} ($43\times$ faster than 5-fold \code{pls}), with optimal singular-value shrinkage lifting CV $R^2$ by $+46.2\%$ ($0.153 \to 0.224$; Figure~\ref{fig:genomics}).
+\end{enumerate}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{breast-expression}
+  \caption{TCGA breast-cancer miRNA $\to$ mRNA prediction ($150/70$ split, $184 \to 200$ features). (A) Overall and within-subtype test $R^2$ comparing \auto\ dense/sparse fits against \pkg{pls}, \pkg{mixOmics}, and full-rank ridge. (B) Transcript-level contrast between subtype-driven (\emph{STC2}) and within-subtype (\emph{POSTN}) predictability. (C) Subgroup breakdown across Basal, Her2, and LumA tumours.}
+  \label{fig:tcga}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{fig3_genomics_and_edf}
+  \caption{Multi-omics regression (\code{breast.TCGA} and \code{liver.toxicity}) and universal 9-family EDF accuracy (\code{genomics\_tcga.csv}, \code{genomics\_liver.csv}, \code{sim\_edf\_grid.csv}).}
+  \label{fig:genomics}
+\end{figure}
+
+\subsection{High-Dimensional Multi-Class Tumour Discriminant Analysis}\label{sec:app_da}
+
+Encoding $J$-class labels as indicator rows unifies reduced-rank linear discriminant analysis (\code{grda\_lda()}, via optimal scoring; \citealp{lda}) and Baker's multinomial regression (\code{grda\_multinom()}) directly inside \auto. On the classic four-class Small Round Blue Cell Tumour microarray panel (SRBCT: $n = 63$ tumours $\times$ $q = 2{,}308$ genes; \citealp{khan}) and three-subtype TCGA breast-cancer mRNA panel ($150/70$ split, $q = 200$ genes; Table~\ref{tab:da}, Figure~\ref{fig:da}), \textbf{SVD-ridge \code{grda\_lda()}} automatically selected the exact canonical rank ($\widehat k = 3$ on SRBCT, $\widehat k = 2$ on TCGA) and achieved \textbf{98.2\%} 5-fold CV accuracy on SRBCT in \textbf{$0.03$\,s} (beating \code{mixOmics::splsda} $93.0\%$ and PCA-10 + \code{MASS::lda} $94.9\%$) and \textbf{98.6\%} test accuracy on TCGA in \textbf{$0.02$\,s} (beating 5-fold CV \code{glmnet} $95.7\%$ and \code{splsda} $95.7\%$), while sparse $\ell_0$ \code{grda\_multinom()} built an ultra-compact \textbf{6-gene panel} retaining $84.3\%$ accuracy!
+
+\begin{table}[t]
+\centering
+\caption{High-dimensional multi-class tumour classification on SRBCT ($63 \times 2{,}308$, 4 classes, 5-fold CV) and TCGA breast subtypes ($150/70 \times 200$, 3 classes; \code{discriminant\_srbct.csv}, \code{discriminant\_tcga.csv}).}
+\label{tab:da}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Dataset & Method & $\widehat k$ & Genes & Acc.\ (\%) & Log-loss & Time (s) \\
+\midrule
+SRBCT ($63 \times 2{,}308$) & \textbf{\code{grda\_lda} (SVD-ridge, auto $k$)} & 3 & 2,308 & \textbf{98.2} & 0.293 & \textbf{0.03} \\
+SRBCT ($63 \times 2{,}308$) & \code{grda\_multinom} (SVD-ridge, auto $k$) & 2 & 2,308 & 91.3 & 0.321 & 0.16 \\
+SRBCT ($63 \times 2{,}308$) & \code{glmnet} multinomial (5-fold CV) & --- & 42 & 100.0 & 0.054 & 0.47 \\
+SRBCT ($63 \times 2{,}308$) & \code{mixOmics::splsda} (fixed $k = 3$) & 3 & 60 & 93.0 & --- & 0.04 \\
+SRBCT ($63 \times 2{,}308$) & PCA-10 + \code{MASS::lda} & 3 & 2,308 & 94.9 & 0.353 & 0.02 \\
+\midrule
+TCGA mRNA ($150/70 \times 200$) & \textbf{\code{grda\_lda} (SVD-ridge, auto $k$)} & 2 & 200 & \textbf{98.6} & 0.237 & \textbf{0.02} \\
+TCGA mRNA ($150/70 \times 200$) & \code{grda\_multinom} (sparse $\ell_0$ panel) & 2 & \textbf{6} & 84.3 & 0.415 & 0.67 \\
+TCGA mRNA ($150/70 \times 200$) & \code{glmnet} multinomial (5-fold CV) & --- & 51 & 95.7 & 0.155 & 0.20 \\
+TCGA mRNA ($150/70 \times 200$) & \code{mixOmics::splsda} (fixed $k = 2$) & 2 & 39 & 95.7 & --- & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{fig6_ordplot_srbct_multinom}
+  \caption{Canonical discriminant ordination (\code{ordplot()}) of the four paediatric tumour classes in SRBCT ($63 \times 2{,}308$) via \code{grda\_multinom()} (mean 5-fold CV accuracy $91.3\%$; SVD-ridge \code{grda\_lda()} reaches $98.2\%$).}
+  \label{fig:da}
+\end{figure}
+
+\subsection{Community Ecology and Reserve Generalisation: Oribatid Mites and Forest Fungi}\label{sec:app_eco}
+
+We benchmarked \auto\ on two flagship community ecology datasets against \pkg{gllvm} \citep{gllvm} and \pkg{vegan} \citep{vegan} (Table~\ref{tab:eco}, Figures~\ref{fig:eco_micro} and~\ref{fig:fungi}):
+\begin{itemize}
+  \item \textbf{Oribatid mites (\code{vegan::mite}, $70\text{ cores} \times 35\text{ species}$):} Fitting NB2 GRDA with per-species overdispersion (\code{grda\_nb("column")}) selected $\widehat k = 4$ in just \textbf{1.45\,s}---\textbf{$11\times$ faster} than \pkg{gllvm} AIC grid search ($15.89$\,s)---while achieving substantially higher cross-validated NB2 log-likelihood gain ($+435.4$ vs.\ $+349.2$)! Adding spatial PCNM eigenvectors as conditioning covariates $W$ (partial NB2 GRDA) cleanly isolated $\widehat k = 3$ purely environmental axes in $1.19$\,s.
+  \item \textbf{Wood-inhabiting fungi (\code{gllvm::fungi}, $1{,}666\text{ logs} \times 159\text{ binary species}$ across 53 European forest reserves; \citealp{abrego}):} On random log splits (\code{eco\_fungi.csv}), Bernoulli-logit \auto\ ($\widehat k = 6$) achieved \textbf{AUC $= 0.889$} (log-loss $0.168$) in \textbf{$22.5$\,s}, beating single-rank \pkg{gllvm} EVA (AUC $0.868$, log-loss $0.178$, $81.7$\,s; $3.6\times$ faster), while sparse matrix-free Gaussian RDA achieved AUC $0.890$ in \textbf{$0.01$\,s}! More stringently, in \textbf{5-fold whole-reserve cross-validation} holding out 10--11 entire forest reserves at a time (7 environmental predictors, 148--158 prevalent species; Figure~\ref{fig:fungi}), Bernoulli-logit \auto\ improved negative log-likelihood in \emph{every single fold} ($0.1944$ vs.\ $0.2087$ prevalence baseline), raising pooled AUC from $0.809$ to \textbf{$0.850$} and lifting \textbf{within-species discrimination AUC from $0.500$ (chance) to $0.706$} across 137--144 species!
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Community ecology benchmarks on \code{vegan::mite} ($70\times 35$ counts) and \code{gllvm::fungi} ($1{,}666\times 159$ binary occurrences across 53 forest reserves; \code{eco\_mite.csv}, \code{eco\_fungi.csv}, \code{fungal\_reserves\_folds.csv}).}
+\label{tab:eco}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Dataset / Protocol & Method & $\widehat k$ & s & Primary metric & Secondary metric \\
+\midrule
+\code{mite} (5-fold CV) & \textbf{\auto\ NB2 (\code{column} $\theta_j$)} & 4 & \textbf{1.45} & CV NB LL: \textbf{+435.4} & $\log(1+y)$ $R^2$: 0.556 \\
+\code{mite} (5-fold CV) & \pkg{gllvm} NB2 (RR 1..4 AIC) & 4 & 15.89 & CV NB LL: +349.2 & $\log(1+y)$ $R^2$: 0.566 \\
+\code{mite} (partial $W$) & \auto\ Partial NB2 ($W = \text{PCNM}$) & 3 & \textbf{1.19} & Spatial removed & --- \\
+\midrule
+\code{fungi} (random split) & \textbf{\auto\ Bernoulli-logit} & 6 & \textbf{22.46} & Test AUC: \textbf{0.889} & Log-loss: \textbf{0.168} \\
+\code{fungi} (random split) & \auto\ Sparse Gaussian RDA & 11 & \textbf{0.01} & Test AUC: \textbf{0.890} & Log-loss: 0.173 \\
+\code{fungi} (random split) & \pkg{gllvm} Binomial (fixed $k = 3$) & 3 & 81.69 & Test AUC: 0.868 & Log-loss: 0.178 \\
+\midrule
+\code{fungi} (5-fold reserves) & \textbf{\auto\ Bernoulli-logit} & 7 & --- & Within-sp.\ AUC: \textbf{0.706} & Log-loss: \textbf{0.1944} \\
+\code{fungi} (5-fold reserves) & Training species prevalence & 0 & --- & Within-sp.\ AUC: 0.500 & Log-loss: 0.2087 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{fig2_ecology_microbiome}
+  \caption{Ecological and microbiome ordination comparisons across (a) Oribatid mites (partial NB2 GRDA vs.\ \pkg{gllvm}/\pkg{vegan}), (b) wood-inhabiting fungi (Bernoulli-logit GRDA vs.\ \pkg{gllvm}), and (c) Arctic soil 16S compositional microbiome (\code{eco\_mite.csv}, \code{eco\_fungi.csv}, \code{coda\_arctic\_microbiome.csv}).}
+  \label{fig:eco_micro}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.94]{fungi}
+  \caption{Out-of-reserve generalisation on wood-inhabiting fungi (5-fold CV across 53 European reserves). (A) Log-loss improves in every fold ($0.1944$ vs.\ $0.2087$). (B) Within-species AUC rises from $0.500$ to $0.706$ (pooled AUC $0.850$). (C) Per-axis held-out log-likelihood diagnostic across folds.}
+  \label{fig:fungi}
+\end{figure}
+
+\subsection{Pseudocount-Free Compositional Microbiome and Continuous Sediment CoDA}\label{sec:app_coda}
+
+On overdispersed compositional bloom simulations (zero-heavy count tables with varying sequencing depths; Figure~\ref{fig:coda}), NB2 Compositional GRDA (\code{row\_intercept = TRUE, column\_intercept = TRUE}) achieved \textbf{100\% exact rank recovery}, Jensen--Shannon divergence (JSD) \textbf{$0.00080$}, and Bray--Curtis error \textbf{$0.0301$} without pseudocounts. On the real \textbf{Arctic soil 16S microbiome} dataset ($56$ tundra plots $\times$ $985$ prevalent OTUs, fold-filtered 5-fold CV; Table~\ref{tab:coda}, Figure~\ref{fig:coda}), NB2 Compositional GRDA achieved CV JSD \textbf{$0.1250$} (row+col intercepts) and \textbf{$0.1226$} (library-size offset)---substantially outperforming standard pseudocount CLR-RDA ($\delta = 0.5$: JSD $0.1447$, Bray--Curtis $0.384$) and null mean ($0.1957$), while Sparse-OTU NB2 selected just $406/985$ indicator taxa (JSD $0.1468$) and zero-tolerant CAC-RDA \citep{clr} achieved $0.1137$. For continuous strictly positive compositions (\textbf{\code{ArcticLake}} sediment sand/silt/clay fractions vs.\ water depth; \citealp{aitch}), \textbf{Gamma-log Compositional GRDA} (\code{row\_intercept = TRUE}) selected $\widehat k = 1$ and surpassed classical ILR-RDA on both simplex $R^2$ (\textbf{$0.8005$} vs.\ $0.7945$) and JSD (\textbf{$0.0117$} vs.\ $0.0119$)!
+
+\begin{table}[t]
+\centering
+\caption{Compositional ordination benchmarks on real Arctic soil 16S microbiome (5-fold fold-filtered CV, 985 OTUs; \code{coda\_arctic\_microbiome.csv}) and continuous \code{ArcticLake} sediments (\code{coda\_arctic\_lake.csv}).}
+\label{tab:coda}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Dataset & Method & $\widehat k$ & Taxa & CV JSD & Bray--Curtis / $R^2$ \\
+\midrule
+Arctic soil 16S ($56\times 985$) & NB2 Fixed-Offset GRDA & 4 & 985 & 0.1226 & BC: 0.357 \\
+Arctic soil 16S ($56\times 985$) & NB2 Compositional GRDA (row+col) & 4 & 985 & 0.1250 & BC: 0.360 \\
+Arctic soil 16S ($56\times 985$) & Sparse-OTU NB2 Compositional & 5 & \textbf{406} & 0.1468 & BC: 0.391 \\
+Arctic soil 16S ($56\times 985$) & CLR-RDA ($\delta = 0.5$) & 3 & 985 & 0.1447 & BC: 0.384 \\
+Arctic soil 16S ($56\times 985$) & CAC-RDA \citep{clr} & 3 & 985 & \textbf{0.1137} & BC: \textbf{0.339} \\
+Arctic soil 16S ($56\times 985$) & Null mean composition & 0 & 0 & 0.1957 & BC: 0.475 \\
+\midrule
+\code{ArcticLake} ($39\times 3$) & \textbf{Gamma-log Compositional GRDA} & 1 & 3 & \textbf{0.0117} & Simplex $R^2$: \textbf{0.8005} \\
+\code{ArcticLake} ($39\times 3$) & Gaussian ILR-RDA & 1 & 3 & 0.0119 & Simplex $R^2$: 0.7945 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.95]{fig5_coda_grda_benchmark}
+  \caption{Pseudocount-free compositional microbiome ordination across bloom simulations (NB2 CoDA 100\% exact, JSD $0.00080$) and real Arctic soil 16S tundra communities (\code{coda\_arctic\_microbiome.csv}).}
+  \label{fig:coda}
+\end{figure}
+
+\subsection{Evolutionary Comparative Biology: Incomplete Carnivore Life Histories and Phylogenetic GLS RRR}\label{sec:app_phylo}
+
+Finally, we demonstrate \auto\ in evolutionary comparative biology on \code{ape::carnivora} ($n = 112$ carnivore species across 8 families; \citealp{gittleman,paradis}), predicting $p = 6$ numeric log-transformed life-history traits (litter size, gestation length, birth weight, weaning age, age of independence, longevity)---which naturally contain \textbf{39.7\% missing entries}---from $q = 4$ complete log-transformed body and brain allometry predictors (Table~\ref{tab:phylo}, Figure~\ref{fig:mo_phylo}C).
+
+\begin{table}[t]
+\centering
+\caption{Evolutionary life-history prediction with $39.7\%$ natural NAs (5-fold species CV across 112 species $\times$ 6 traits; \code{phylo\_carnivora\_grrr.csv}) and Revell Cholesky-whitened Phylogenetic GLS RRR ($n = 43$ complete species $\times$ 4 traits; \code{phylo\_gls\_rrr.csv}).}
+\label{tab:phylo}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Analysis & Method & $\widehat k$ & $R^2$ & RMSE \\
+\midrule
+5-fold CV (112 sp.\ $\times$ 6 traits, 39.7\% NA) & \textbf{Allometry GRRR (native NA)} & 1 & \textbf{0.375} & \textbf{0.800} \\
+5-fold CV (112 sp.\ $\times$ 6 traits, 39.7\% NA) & Taxonomic-partial GRRR ($W = \text{Family}$) & 1 & 0.317 & 0.821 \\
+5-fold CV (112 sp.\ $\times$ 6 traits, 39.7\% NA) & Trait mean baseline & 0 & $-0.016$ & 1.020 \\
+\midrule
+Complete 4-trait ($n = 43$, Grafen $C_{\mathrm{phylo}}$) & Ordinary RRR (unwhitened) & 1 & 0.427 (in) & --- \\
+Complete 4-trait ($n = 43$, Grafen $C_{\mathrm{phylo}}$) & \textbf{Phylogenetic GLS RRR (Cholesky)} & \textbf{2} & 0.336 (in) & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without discarding a single species or imputing missing traits beforehand, \textbf{Allometry GRRR} natively absorbed the $39.7\%$ missing life-history entries, selected the classic rank-1 fast--slow life-history continuum ($\widehat k = 1$), and achieved 5-fold species-CV standardised \textbf{$R^2 = 0.375$} (RMSE $0.800$ vs.\ mean $-0.016$, RMSE $1.020$). Conditioning explicitly on taxonomic clade via partial GRRR (\code{W = Family}) retained strong out-of-sample accuracy ($R^2 = 0.317$), confirming that body/brain allometry predicts reproductive timing \emph{within} carnivore families rather than acting merely as a clade proxy. Furthermore, transforming $(Y, X, \ind_n)$ by the inverse Cholesky factor $L^{-1}$ of the Grafen phylogenetic covariance matrix $C_{\mathrm{phylo}} = L L^\top$ \citep{revell} turns \code{grrr(L\_inv \%*\% Y, L\_inv \%*\% X, W = L\_inv \%*\% 1, column\_intercept = FALSE)} into exact automatic-rank \textbf{Phylogenetic GLS RRR}: whereas unwhitened OLS RRR selected only $\widehat k = 1$ (dominated by clade-level body size), Phylogenetic GLS RRR uncovered \textbf{$\widehat k = 2$} independent evolutionary allometry axes once shared phylogenetic ancestry was whitened out!

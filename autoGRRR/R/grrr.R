@@ -93,8 +93,9 @@ grda_nb <- function(theta = NULL, link = "log") {
 #'   fitting (default \code{TRUE}; coefficients \code{C} and \code{B} are mapped
 #'   back to the original \code{X} units).
 #' @param scale_Y Logical; standardise response columns \code{Y} to unit residual
-#'   SD (correlation RDA) for signed Gaussian identity fits without missing data.
-#'   Executed matrix-free on sparse \code{dgCMatrix} inputs.
+#'   SD (correlation RDA) for signed Gaussian identity fits (including incomplete
+#'   matrices with \code{NA} entries, computed over observed cells).
+#'   Executed matrix-free on complete sparse \code{dgCMatrix} inputs.
 #' @param null_draws Number of bidiagonal white-Wishart Monte Carlo draws for
 #'   Monte Carlo \code{ic = "support"} calibration on dense fits.
 #'   In unregularised Gaussian spectral models without response scaling,
@@ -200,8 +201,8 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
   des <- .prepare_designs(X, W, n, column_intercept, isTRUE(scale_X))
 
   gauss_id <- (family$family == "gaussian" && family$link == "identity")
-  if (scale_Y && (!gauss_id || any_nn || has_na || !is.null(offset) || row_intercept)) {
-    stop("scale_Y = TRUE (correlation RDA) is supported for complete signed Gaussian identity models without offsets or row intercepts.")
+  if (scale_Y && (!gauss_id || any_nn || !is.null(offset) || row_intercept)) {
+    stop("scale_Y = TRUE (correlation RDA) is supported for signed Gaussian identity models without offsets or row intercepts.")
   }
   materialize_user <- materialize
 
@@ -278,19 +279,41 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
   Y_mat <- if (thin) as.matrix(Y) else Y
   storage.mode(Y_mat) <- "double"
 
-  # Optional column standardisation on Gaussian sparse path
+  # Optional column standardisation on Gaussian sparse / missing-data path
   y_scale <- rep(1, p)
   if (scale_Y) {
-    Yc <- if (des$r_eff > 0L) Y_mat - des$Q_W %*% crossprod(des$Q_W, Y_mat) else Y_mat
-    y_sd <- sqrt(colSums(Yc^2) / max(1, n - des$r_eff))
+    if (has_na) {
+      obs_sc <- !is.na(Y_mat)
+      y_sd <- vapply(seq_len(p), function(j) {
+        idx <- obs_sc[, j]
+        nj <- sum(idx)
+        if (nj <= des$r_eff + 1L) return(0)
+        yj <- Y_mat[idx, j]
+        if (des$r_eff > 0L) {
+          W_sub <- des$Q_W[idx, , drop = FALSE]
+          qrw <- qr(W_sub)
+          r_sub <- qrw$rank
+          if (nj <= r_sub + 1L) return(0)
+          yj <- qr.resid(qrw, yj)
+          return(sqrt(sum(yj^2) / max(1, nj - r_sub)))
+        }
+        sqrt(sum(yj^2) / max(1, nj))
+      }, 0.)
+    } else {
+      Yc <- if (des$r_eff > 0L) Y_mat - des$Q_W %*% crossprod(des$Q_W, Y_mat) else Y_mat
+      y_sd <- sqrt(colSums(Yc^2) / max(1, n - des$r_eff))
+    }
     act <- is.finite(y_sd) & y_sd > 1e-12
     y_scale <- ifelse(act, y_sd, 1)
     Y_mat <- sweep(Y_mat, 2L, ifelse(act, 1 / y_scale, 0), "*")
   }
 
+  obs_mat <- !is.na(Y_mat)
+  if (!any(obs_mat)) stop("Response matrix Y has no observed entries.")
   w_mat <- if (length(trials) == 1L) matrix(as.numeric(trials), n, p) else as.matrix(trials)
-  stopifnot(identical(dim(w_mat), c(n, p)), all(is.finite(w_mat)), all(w_mat > 0), all(w_mat == floor(w_mat)))
-  if (has_na) w_mat[is.na(Y_mat)] <- 0
+  stopifnot(identical(dim(w_mat), c(n, p)), all(is.finite(w_mat[obs_mat])),
+            all(w_mat[obs_mat] > 0), all(w_mat[obs_mat] == floor(w_mat[obs_mat])))
+  if (has_na) w_mat[!obs_mat] <- 0
 
   off_mat <- if (is.null(offset)) {
     matrix(0, n, p)
