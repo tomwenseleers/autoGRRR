@@ -127,3 +127,7 @@ validate_rank(Y[61:90, ], predict(fit, newdata = X[61:90, ]),
 ## Citation
 
 Run `citation("autoGRRR")` in R, or cite the accompanying JMLR preprint: [autoGRRR.pdf](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source)).
+
+## Acknowledgements
+
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
