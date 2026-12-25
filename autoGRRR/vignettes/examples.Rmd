@@ -201,3 +201,31 @@ W_sp <- matrix(rnorm(2000 * 3), 2000, 3)
 fit_sp <- grrr(Y_sp, X_sp, W = W_sp, scale_Y = TRUE, materialize = FALSE)
 cat("Matrix-free sparse null rank:", fit_sp$k, "\n")
 ```
+
+
+---
+
+## Harmonised Zero-Inflated, Dirichlet–Multinomial, Robust, and Count-Thinning Extensions
+
+`autoGRRR` natively supports zero-inflated constrained ordination (`grda_zip()`, `grda_zinb()`), overdispersed Dirichlet–Multinomial compositional constrained ordination without pseudocounts (`grda_dm()`), outlier-robust reduced-rank regression (`grda_student_t()`), and single-matrix Poisson count thinning confirmation (`confirm_thinning()`):
+
+```{r harmonised-grrr-demo}
+set.seed(2026)
+n <- 100; q <- 6; p <- 20
+X_h <- matrix(rnorm(n * q), n, q)
+M_h <- (X_h %*% matrix(rnorm(q * 2), q, 2)) %*% t(matrix(rnorm(p * 2, sd = 0.6), p, 2))
+
+# (A) ZINB constrained ordination under 35% technical dropout
+Y_z <- matrix(rnbinom(n * p, mu = exp(1.2 + 0.5 * M_h), size = 4), n, p)
+Y_z[matrix(runif(n * p) < 0.35, n, p)] <- 0
+fit_z <- grrr(Y_z, X_h, family = grda_zinb(), max_rank = 4L, ncores = 2L)
+c(zinb_k = fit_z$k, mean_pi0 = round(mean(fit_z$pi0), 2),
+  eta_r = round(cor(as.numeric(fit_z$eta), as.numeric(1.2 + 0.5 * M_h)), 3))
+
+# (B) Outlier-robust Student-t RRR under 7% gross spikes
+Y_t <- M_h + matrix(rnorm(n * p, sd = 0.5), n, p)
+sp_h <- sample.int(n * p, round(0.07 * n * p))
+Y_t[sp_h] <- Y_t[sp_h] + sample(c(-1, 1), length(sp_h), TRUE) * 25
+fit_t <- grrr(Y_t, X_h, family = grda_student_t(df = 4), max_rank = 4L, ncores = 2L)
+c(robust_k = fit_t$k, signal_r = round(cor(as.numeric(fit_t$eta), as.numeric(M_h)), 4))
+```

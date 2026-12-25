@@ -172,6 +172,16 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
 
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or grda_nb().")
+  if (!is.null(attr(family, "grda_ext"))) {
+    return(.grrr_extended(Y = Y, X = X, W = W, family = family,
+                          nonnegative = nonnegative, sparse = sparse,
+                          max_rank = max_rank, column_intercept = column_intercept,
+                          row_intercept = row_intercept, offset = offset,
+                          trials = trials, dispersion = dispersion, ic = ic,
+                          alpha = alpha, scale_X = scale_X, sweeps = sweeps,
+                          cycles = cycles, ridge_c = ridge_c, tol = tol,
+                          ncores = ncores))
+  }
   if (!is.function(family$valideta)) family$valideta <- function(x) TRUE
   if (!is.function(family$validmu)) family$validmu <- function(x) TRUE
 

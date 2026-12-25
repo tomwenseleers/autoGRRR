@@ -1,5 +1,8 @@
 # autoGRRR 0.3.0
 
+* Added **Cross-Suite Harmonised Constrained-Ordination Families & Single-Matrix Thinning**:
+  * Zero-Inflated Poisson (`grda_zip()`), Zero-Inflated Negative Binomial (`grda_zinb()` with EM $\theta$ profiling), Overdispersed Dirichlet–Multinomial (`grda_dm()` via exact CRT-Poisson MM without pseudocounts), and outlier-robust Student-$t$ (`grda_student_t()`).
+  * Single-matrix exact Poisson count thinning confirmation (`confirm_thinning()`) paired with `validate_axes()`.
 * Unlocked `scale_Y = TRUE` (Correlation RDA) with native missing responses (`NA`), relaxed binomial `trials` validation to observed cells, and guarded sparse per-column dispersion estimation.
 * Added supervised multi-family response completion (0–60% NA, 100% exact rank across all 5 EDFs + `scale_Y`), TCGA 3-omics and `nutrimouse` missing-response cross-assay prediction, and naturally incomplete `ape::carnivora` evolutionary trait + Revell Cholesky-whitened phylogenetic GLS RRR benchmarks, and rewrote the accompanying manuscript in JMLR format.
 * Sparse validation now preserves contributions that the remaining directions cannot change. This can retain power under separation or a singular nuisance design. The `method` column identifies partial saturation.

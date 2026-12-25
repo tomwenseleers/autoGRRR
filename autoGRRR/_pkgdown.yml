@@ -11,7 +11,7 @@ destination: ../docs
 home:
   title: "autoGRRR — Unified reduced-rank regression and constrained ordination with automatic rank selection"
   description: >-
-    One unified R/C++17 framework for classical/partial/db-RDA, q > n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.
+    One unified R/C++17 framework for classical/partial/db-RDA, q > n sparse and SVD-ridge multi-omics, 13-family GLM-RRR (including ZIP, ZINB, overdispersed Dirichlet-Multinomial, and Student-t), zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal/thinning inference.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -55,6 +55,7 @@ reference:
   contents:
   - grrr
   - grda_nb
+  - grda_extended_families
   - predict.autoGRRR
   - coef.autoGRRR
   - print.autoGRRR
@@ -86,4 +87,5 @@ reference:
   - grda_wishart_threshold
   - validate_axes
   - validate_rank
+  - confirm_thinning
   - permute_axes

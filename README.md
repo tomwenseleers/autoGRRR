@@ -18,6 +18,7 @@ Predicting a correlated response table $Y$ from covariates $X$ through a low-ran
 | **4. Zero-Pseudocount Compositional CoDA** | CLR/ILR/CAC-RDA (exact Baker multinomial & NB2 CoDA with zero pseudocounts) | `grrr(Y, X, family = grda_nb(), row_intercept = TRUE)` | 16S/shotgun soil & gut microbiomes, continuous sediment fractions |
 | **5. High-Dim. Discriminant Analysis** | `MASS::lda`, `mixOmics::splsda`, `glmnet` (matches `MASS::lda` for $q<n$; scales to $q \gg n$) | `grda_lda(X, class, ridge_c = 0.5)` / `grda_multinom(X, class, sparse = "predictors")` | Multi-class cancer subtype classification (SRBCT, TCGA), biomarker panels |
 | **6. Phylogenetic GLS RRR & Missing Responses** | Complete-case ad-hoc imputation + Revell phylogenetic GLS | `grrr(Y_with_NA, X, scale_Y = TRUE)` / Cholesky-whitened `(Y, X, 1)` | Naturally incomplete comparative life histories (`ape::carnivora`), missing omics |
+| **7. Harmonised Extended Families & Thinning** | ZIP/ZINB (`grda_zinb()`), overdispersed DM (`grda_dm()`), Student-$t$ (`grda_student_t()`), single-matrix `confirm_thinning()` | `grrr(Y, X, family = grda_zinb())` / `grda_dm()` | scRNA-seq dropout, overdispersed microbiomes, outlier-robust RRR |
 
 ---
 
@@ -109,11 +110,19 @@ validate_rank(Y[61:90, ], predict(fit, newdata = X[61:90, ]),
 
 ---
 
-## The Unified Three-Package Suite
+## Showcase 5: Harmonised Zero-Inflated, Overdispersed Compositional, Robust & Count-Thinning Extensions
 
-* **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.
-* **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
+* **ZINB constrained ordination (`grda_zinb()`, `grda_zip()`):** Recovers exact rank ($\widehat k = 2$), true 35% dropout rate (`mean_pi0 = 0.34`), and linear predictor structure at `r = 0.9963` in `0.36 s`.
+* **Overdispersed Dirichlet–Multinomial CoDA (`grda_dm()`):** Exact CRT-Poisson MM constrained microbiome ordination without pseudocounts (`simplex r = 0.9944` in `0.40 s`).
+* **Outlier-robust Student-$t$ RRR (`grda_student_t(4)`) & single-matrix thinning (`confirm_thinning()`):** Resists 7% $\pm 28\sigma$ spikes (`r = 0.9996`, exact $\widehat k = 2$) and validates Poisson axes without a separate validation matrix.
+
+## The Unified Five-Package Suite
+
+* **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.
+* **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
 * **[autoGRRR](https://tomwenseleers.github.io/autoGRRR/)** — Supervised exponential-family reduced-rank regression, constrained & partial ordination, $q > n$ sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
+* **[autoSelect](https://tomwenseleers.github.io/autoSelect/)** — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
+* **[autoCluster](https://tomwenseleers.github.io/autoCluster/)** — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.
 
 ## Citation
 

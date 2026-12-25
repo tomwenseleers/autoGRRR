@@ -13,8 +13,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="autoGRRR — Unified reduced-rank regression and constrained ordination with automatic rank selection">
-<meta name="description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.">
-<meta property="og:description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 9-family GLM-RRR, zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal inference.">
+<meta name="description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 13-family GLM-RRR (including ZIP, ZINB, overdispersed Dirichlet-Multinomial, and Student-t), zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal/thinning inference.">
+<meta property="og:description" content="One unified R/C++17 framework for classical/partial/db-RDA, q &gt; n sparse and SVD-ridge multi-omics, 13-family GLM-RRR (including ZIP, ZINB, overdispersed Dirichlet-Multinomial, and Student-t), zero-pseudocount compositional microbiome ordination, discriminant analysis, phylogenetic GLS RRR, missing-response completion, and universal/thinning inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -124,6 +124,15 @@
 </td>
 <td>Naturally incomplete comparative life histories (<code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>), missing omics</td>
 </tr>
+<tr>
+<td><strong>7. Harmonised Extended Families &amp; Thinning</strong></td>
+<td>ZIP/ZINB (<code><a href="reference/grda_extended_families.html">grda_zinb()</a></code>), overdispersed DM (<code><a href="reference/grda_extended_families.html">grda_dm()</a></code>), Student-<span class="math inline">t</span> (<code><a href="reference/grda_extended_families.html">grda_student_t()</a></code>), single-matrix <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
+</td>
+<td>
+<code>grrr(Y, X, family = grda_zinb())</code> / <code><a href="reference/grda_extended_families.html">grda_dm()</a></code>
+</td>
+<td>scRNA-seq dropout, overdispersed microbiomes, outlier-robust RRR</td>
+</tr>
 </tbody>
 </table>
 <hr>
@@ -228,15 +237,31 @@
 <hr>
 </div>
 <div class="section level2">
-<h2 id="the-unified-three-package-suite">The Unified Three-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-three-package-suite"></a>
+<h2 id="showcase-5-harmonised-zero-inflated-overdispersed-compositional-robust--count-thinning-extensions">Showcase 5: Harmonised Zero-Inflated, Overdispersed Compositional, Robust &amp; Count-Thinning Extensions<a class="anchor" aria-label="anchor" href="#showcase-5-harmonised-zero-inflated-overdispersed-compositional-robust--count-thinning-extensions"></a>
 </h2>
 <ul>
 <li>
-<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.</li>
+<strong>ZINB constrained ordination (<code><a href="reference/grda_extended_families.html">grda_zinb()</a></code>, <code><a href="reference/grda_extended_families.html">grda_zip()</a></code>):</strong> Recovers exact rank (<span class="math inline">\widehat k = 2</span>), true 35% dropout rate (<code>mean_pi0 = 0.34</code>), and linear predictor structure at <code>r = 0.9963</code> in <code>0.36 s</code>.</li>
 <li>
-<strong><a href="https://tomwenseleers.github.io/autoGTF/" class="external-link">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
+<strong>Overdispersed Dirichlet–Multinomial CoDA (<code><a href="reference/grda_extended_families.html">grda_dm()</a></code>):</strong> Exact CRT-Poisson MM constrained microbiome ordination without pseudocounts (<code>simplex r = 0.9944</code> in <code>0.40 s</code>).</li>
+<li>
+<strong>Outlier-robust Student-<span class="math inline">t</span> RRR (<code>grda_student_t(4)</code>) &amp; single-matrix thinning (<code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>):</strong> Resists 7% <span class="math inline">\pm 28\sigma</span> spikes (<code>r = 0.9996</code>, exact <span class="math inline">\widehat k = 2</span>) and validates Poisson axes without a separate validation matrix.</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="the-unified-five-package-suite">The Unified Five-Package Suite<a class="anchor" aria-label="anchor" href="#the-unified-five-package-suite"></a>
+</h2>
+<ul>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGMF/" class="external-link">autoGMF</a></strong> — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoGTF/" class="external-link">autoGTF</a></strong> — Order-<span class="math inline">M</span> exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).</li>
 <li>
 <strong><a href="https://tomwenseleers.github.io/autoGRRR/">autoGRRR</a></strong> — Supervised exponential-family reduced-rank regression, constrained &amp; partial ordination, <span class="math inline">q &gt; n</span> sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoSelect/" class="external-link">autoSelect</a></strong> — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.</li>
+<li>
+<strong><a href="https://tomwenseleers.github.io/autoCluster/" class="external-link">autoCluster</a></strong> — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.</li>
 </ul>
 </div>
 <div class="section level2">

@@ -58,3 +58,18 @@ With independent Poisson cells of means $\exp(b_i+\zeta_{ij})$, row totals have 
 For a zero total the limiting contribution is zero. This also follows directly by conditioning on each total. It is an identity of statistical models with free row effects. Bounded predictors and finite numerical iterations can prevent a fitted model from reaching the unconstrained profile optimum.
 
 In a classification problem the rows have total one and $y_{ij}$ records class membership. The predictor then determines a vector of class probabilities via the formula above. The alternative \code{grda\_lda} builds class contrasts adjusted for class frequencies, fits a Gaussian reduced-rank regression, and uses class centroids and a pooled within-class covariance on the resulting score space to assign probabilities. It has a different loss and need not agree with \code{grda\_multinom}. For ecological dissimilarities the package also includes \code{grda\_dbrda}, which performs regression on principal coordinates derived from a distance matrix \citep{legendre}. A distance-based analysis describes variation in those coordinates. A probability model for the original counts would require separate assumptions.
+
+
+\section{Exact EM and CRT-Poisson MM Derivations for Harmonised Families}\label{app:harm_grrr}
+
+\begin{proposition}[Monotone Ascent for Extended Constrained-Ordination Families]\label{prop:grrr_mm}
+For constrained predictor $\eta = O + \ind_n\alpha^\top + \beta_{\mathrm{row}}\ind_p^\top + W\Gamma^\top + XCV^\top$ observed on $\Omega$ with compiled OpenMP kernel \code{grda\_sweep\_cpp}:
+\begin{enumerate}
+  \item \textbf{Constrained ZIP/ZINB (\code{grda\_zip()}, \code{grda\_zinb()}):} Updating structural-zero posteriors $\tau_{ij}^{(t)} = \ind_{\{Y_{ij}=0\}}\pi_{0j}^{(t)} / \{\pi_{0j}^{(t)} + (1-\pi_{0j}^{(t)})P_{\mathrm{count}}(0\given \mu_{ij}^{(t)},\theta^{(t)})\}$ and running compiled Poisson or NB2 sweeps with effective weights $\widetilde w_{ij}^{(t)} = w_{ij}(1-\tau_{ij}^{(t)})$ (plus 1-D weighted NB2 profile update of $\theta$) guarantees non-decreasing exact marginal log-likelihood.
+  \item \textbf{Overdispersed Dirichlet--Multinomial (\code{grda\_dm()}):} Writing $\alpha_{ij} = \exp(\eta_{ij})$, $A_i = \sum_{j:(i,j)\in\Omega}\alpha_{ij}$, and $N_i = \sum_{j:(i,j)\in\Omega} Y_{ij}$, the CRT pseudo-counts $\widetilde y_{ij}^{(t)} = \alpha_{ij}^{(t)}\{\psi(Y_{ij}+\alpha_{ij}^{(t)}) - \psi(\alpha_{ij}^{(t)})\}$ and row exposures $\widetilde e_i^{(t)} = \psi(N_i + A_i^{(t)}) - \psi(A_i^{(t)})$ \citep{zhou2018crt} define a tight global Poisson-log minoriser with row offset $\log \widetilde e_i^{(t)}$ whose ascent via \code{grda\_sweep\_cpp} strictly increases the exact Dirichlet--Multinomial log-likelihood without pseudocounts.
+  \item \textbf{Outlier-robust Student-$t$ (\code{grda\_student\_t()}):} Applying exact scale-mixture weights $\widetilde w_{ij}^{(t)} = w_{ij}(\nu+1)/\{\nu + (Y_{ij}-\eta_{ij}^{(t)})^2/\phi\}$ turns each EM iteration into weighted Gaussian RRR inside \code{grda\_sweep\_cpp} with guaranteed monotone ascent.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Parts~(1) and~(3) follow directly from Jensen's inequality on the latent complete-data log-likelihoods. Part~(2) applies the convexity of $\eta \mapsto \log\Gamma(y + e^\eta) - \log\Gamma(e^\eta)$ ($y \ge 1$) and $A \mapsto \log\Gamma(A) - \log\Gamma(N_i + A)$ at $\eta^{(t)}$; summing both tangent lower bounds yields $\mathcal{L}_{\mathrm{DM}}(\eta) - \mathcal{L}_{\mathrm{DM}}(\eta^{(t)}) \ge \sum_{(i,j)\in\Omega}\{\widetilde y_{ij}^{(t)}(\eta_{ij}-\eta_{ij}^{(t)}) - \widetilde e_i^{(t)}(e^{\eta_{ij}} - e^{\eta_{ij}^{(t)}})\}$, with equality at $\eta = \eta^{(t)}$.
+\end{proof}

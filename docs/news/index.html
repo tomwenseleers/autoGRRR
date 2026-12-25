@@ -39,7 +39,11 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="autogrrr-030">autoGRRR 0.3.0<a class="anchor" aria-label="anchor" href="#autogrrr-030"></a></h2>
-<ul><li>Unlocked <code>scale_Y = TRUE</code> (Correlation RDA) with native missing responses (<code>NA</code>), relaxed binomial <code>trials</code> validation to observed cells, and guarded sparse per-column dispersion estimation.</li>
+<ul><li>Added <strong>Cross-Suite Harmonised Constrained-Ordination Families &amp; Single-Matrix Thinning</strong>:
+<ul><li>Zero-Inflated Poisson (<code><a href="../reference/grda_extended_families.html">grda_zip()</a></code>), Zero-Inflated Negative Binomial (<code><a href="../reference/grda_extended_families.html">grda_zinb()</a></code> with EM <span class="math inline">\theta</span> profiling), Overdispersed Dirichlet–Multinomial (<code><a href="../reference/grda_extended_families.html">grda_dm()</a></code> via exact CRT-Poisson MM without pseudocounts), and outlier-robust Student-<span class="math inline">t</span> (<code><a href="../reference/grda_extended_families.html">grda_student_t()</a></code>).</li>
+<li>Single-matrix exact Poisson count thinning confirmation (<code><a href="../reference/confirm_thinning.html">confirm_thinning()</a></code>) paired with <code><a href="../reference/validate_axes.html">validate_axes()</a></code>.</li>
+</ul></li>
+<li>Unlocked <code>scale_Y = TRUE</code> (Correlation RDA) with native missing responses (<code>NA</code>), relaxed binomial <code>trials</code> validation to observed cells, and guarded sparse per-column dispersion estimation.</li>
 <li>Added supervised multi-family response completion (0–60% NA, 100% exact rank across all 5 EDFs + <code>scale_Y</code>), TCGA 3-omics and <code>nutrimouse</code> missing-response cross-assay prediction, and naturally incomplete <code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code> evolutionary trait + Revell Cholesky-whitened phylogenetic GLS RRR benchmarks, and rewrote the accompanying manuscript in JMLR format.</li>
 <li>Sparse validation now preserves contributions that the remaining directions cannot change. This can retain power under separation or a singular nuisance design. The <code>method</code> column identifies partial saturation.</li>
 <li>Count likelihood bounds now allow for rounding in the score near separation. A binomial group without a finite fitted logit can use the conservative saturated bound even when the computed score rounds to zero.</li>

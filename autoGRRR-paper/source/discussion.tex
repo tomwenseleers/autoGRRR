@@ -17,11 +17,13 @@ Unifying RDA, partial/correlation/db-RDA, $q > n$ sparse and SVD-ridge RRR, expo
 
 Keeping exact finite-sample guarantees clearly separated from empirical extensions ensures trustworthy inference. Exact Studentized white-Wishart level control (Proposition~\ref{prop:student}) holds under complete fixed-design independent Gaussian noise with unregularised orthogonal variance estimation; similarly, exact FWER/FDR control in \code{validate\_axes()} and \code{validate\_rank()} (Theorem~1) requires a valid conditional validation likelihood (meaning unmodelled spatial clustering across logs in a reserve or gene-to-gene residual correlation in a tumour cohort should be respected via reserve/donor-level out-of-sample metrics rather than treated as independent cells). As illustrated on TCGA miRNA$\to$mRNA, when the true signal is genuinely high-rank across hundreds of correlated predictors, full-rank ridge regression can edge out low-rank models in aggregate MSE, while reduced-rank models deliver interpretable canonical axes and compact sparse signatures. Finally, extending \auto\ to multi-way tensor responses or predictors directly bridges into our companion tensor framework.
 
-\subsection{The Unified Three-Package Ecosystem}\label{sec:suite}
+\subsection{The Unified Five-Package Ecosystem}\label{sec:suite}
 
-\auto\ completes a cohesive three-package R/C++17 suite built on identical Fisher-information penalised-deviance and universal-inference foundations:
+\auto\ sits at the supervised core of a cohesive five-package R/C++17 suite built on identical Fisher-information penalised-deviance, harmonised noise-family, and universal-inference foundations:
 \begin{itemize}
-  \item \textbf{\gmfpkg\ \citep{autoGMF}:} Unsupervised two-way exponential-family matrix factorisation, sparse PCA, compositional GLM-PCA, Bregman NMF, ordered mixtures, and matrix completion.
-  \item \textbf{\gtfpkg\ \citep{autoGTF}:} Unsupervised multi-way order-$M$ CP/GCP/NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker tensor factorisation and completion.
+  \item \textbf{\gmfpkg\ \citep{autoGMF}:} Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex NMF, ordered mixtures, and matrix completion.
+  \item \textbf{\gtfpkg\ \citep{autoGTF}:} Unsupervised multi-way order-$M$ CP/GCP/NTF, sparse COO tensors, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker tensor factorisation and completion.
   \item \textbf{\auto\ (this paper):} Supervised exponential-family reduced-rank regression, constrained and partial ordination, $q > n$ sparse/ridge multi-omics prediction, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
+  \item \textbf{\code{autoSelect} \citep{autoSelect2026}:} Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse nonnegative deconvolution, with selective and universal inference.
+  \item \textbf{\code{autoCluster} \citep{autoCluster2026}:} Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman channel aggregation unified as simplex-constrained matrix factorisation.
 \end{itemize}

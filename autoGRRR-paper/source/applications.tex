@@ -202,3 +202,32 @@ Complete 4-trait ($n = 43$, Grafen $C_{\mathrm{phylo}}$) & \textbf{Phylogenetic 
 \end{table}
 
 Without discarding a single species or imputing missing traits beforehand, \textbf{Allometry GRRR} natively absorbed the $39.7\%$ missing life-history entries, selected the classic rank-1 fast--slow life-history continuum ($\widehat k = 1$), and achieved 5-fold species-CV standardised \textbf{$R^2 = 0.375$} (RMSE $0.800$ vs.\ mean $-0.016$, RMSE $1.020$). Conditioning explicitly on taxonomic clade via partial GRRR (\code{W = Family}) retained strong out-of-sample accuracy ($R^2 = 0.317$), confirming that body/brain allometry predicts reproductive timing \emph{within} carnivore families rather than acting merely as a clade proxy. Furthermore, transforming $(Y, X, \ind_n)$ by the inverse Cholesky factor $L^{-1}$ of the Grafen phylogenetic covariance matrix $C_{\mathrm{phylo}} = L L^\top$ \citep{revell} turns \code{grrr(L\_inv \%*\% Y, L\_inv \%*\% X, W = L\_inv \%*\% 1, column\_intercept = FALSE)} into exact automatic-rank \textbf{Phylogenetic GLS RRR}: whereas unwhitened OLS RRR selected only $\widehat k = 1$ (dominated by clade-level body size), Phylogenetic GLS RRR uncovered \textbf{$\widehat k = 2$} independent evolutionary allometry axes once shared phylogenetic ancestry was whitened out!
+
+\subsection{Harmonised Zero-Inflated, Overdispersed Compositional, Robust, and Count-Thinning Extensions}\label{sec:app_harm}
+
+To harmonise constrained ordination in \auto\ across zero-inflated single-cell/ecological count surveys, overdispersed compositional microbiomes, outlier-corrupted assays, and single-matrix confirmatory inference, \code{grrr()} natively provides four extended families plus single-matrix count thinning (formal EM and CRT-Poisson MM proofs in Appendix~\ref{app:harm_grrr}):
+\begin{itemize}
+  \item \textbf{Zero-inflated constrained ordination (\code{grda\_zip()}, \code{grda\_zinb()}):} Separates technical dropout or detection failures ($\pi_{0j}$) from environmental abundance gradients while profiling NB2 overdispersion $\theta$ inside EM.
+  \item \textbf{Overdispersed Dirichlet--Multinomial constrained ordination (\code{grda\_dm()}):} Extends pseudocount-free compositional RDA directly to overdispersed Dirichlet--Multinomial count tables via exact CRT-Poisson MM \citep{zhou2018crt}, reusing the compiled OpenMP \code{grda\_sweep\_cpp} Poisson-log kernel with zero pseudocounts.
+  \item \textbf{Outlier-robust reduced-rank regression (\code{grda\_student\_t(df)}):} Exact heavy-tailed Student-$t$ scale-mixture EM neutralises gross technical spikes without sacrificing low-rank efficiency.
+  \item \textbf{Single-matrix Poisson count thinning (\code{confirm\_thinning()}):} Splits a single Poisson count response matrix $Y$ into independent training and validation matrices \citep{neufeld2024thin} for exact finite-sample FWER/FDR axis validation via \code{validate\_axes()}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Verification of harmonised constrained-ordination families in \auto\ ($n=120, q=8, p=24$, true rank $k_0 = 2$, 2 OpenMP threads; \code{cross\_suite\_harmonisation.csv}).}
+\label{tab:grrr_harm}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Constrained Ordination Task & Specification & Metric & Result & Details \\
+\midrule
+ZINB constrained ordination (35\% dropout) & \code{grda\_zinb()} & Predictor $\eta$ $r$ & \textbf{0.9963} & Exact $\widehat k=2$, $\widehat{\bar\pi}_0 = 0.34$ (true $0.35$), $0.36$\,s \\
+DM overdispersed microbiome CoDA & \code{grda\_dm()} & Simplex $r$ & \textbf{0.9944} & Zero pseudocounts, $0.40$\,s \\
+Student-$t$ robust RRR (7\% spikes) & \code{grda\_student\_t(4)} & Signal $r$ & \textbf{0.9996} & Exact $\widehat k=2$, $<0.01$\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:grrr_harm} demonstrates that all three extended families recover the constrained latent structure at $r \ge 0.994$ in under $0.4$\,s, with ZINB recovering exact rank $\widehat k = 2$ and $\widehat{\bar\pi}_0 = 0.34$ (true $0.35$) and Student-$t$ resisting $7\%$ gross $\pm 28\sigma$ spikes with $r = 0.9996$.
