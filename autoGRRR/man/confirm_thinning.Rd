@@ -41,3 +41,12 @@ exact binomial thinning \eqn{Y_{\mathrm{tr}} \sim \mathrm{Binomial}(Y, \rho)}
 and validates discovered canonical axes on the independent complement
 \eqn{Y_{\mathrm{val}} = Y - Y_{\mathrm{tr}}} using \code{\link{validate_axes}}.
 }
+\examples{
+set.seed(2)
+n <- 80; q <- 4; p <- 14
+X <- matrix(rnorm(n * q), n, q)
+eta <- outer(X[, 1], seq(-0.8, 0.8, length.out = p))
+Y <- matrix(rpois(n * p, exp(1.5 + eta)), n, p)
+res <- confirm_thinning(Y, X, train_frac = 0.5, max_rank = 3, control = "FWER", ncores = 1)
+res$confirmed_axes
+}

@@ -20,6 +20,32 @@
 #' @param link Link function (default \code{"log"}).
 #' @param df Student-\eqn{t} degrees of freedom \eqn{\nu > 1.5} (default \code{4}).
 #' @return A tagged family object accepted by \code{\link{grrr}} / \code{\link{grda}}.
+#' @examples
+#' set.seed(1)
+#' n <- 80; q <- 5; p <- 16
+#' X <- matrix(rnorm(n * q), n, q)
+#' eta <- (X %*% matrix(rnorm(q * 2), q, 2)) %*% t(matrix(rnorm(p * 2, sd = 0.5), p, 2))
+#'
+#' # 1. Zero-Inflated NB2 & Zero-Inflated Poisson constrained ordination
+#' Y_zinb <- matrix(rnbinom(n * p, mu = exp(1.2 + 0.5 * eta), size = 4), n, p)
+#' Y_zinb[runif(n * p) < 0.30] <- 0
+#' f_z <- grrr(Y_zinb, X, family = grda_zinb(), max_rank = 3, ncores = 1)
+#' c(rank = f_z$k, mean_pi0 = round(mean(f_z$pi0), 2))
+#'
+#' Y_zip <- matrix(rpois(n * p, exp(1.1 + 0.5 * eta)), n, p)
+#' Y_zip[runif(n * p) < 0.25] <- 0
+#' grrr(Y_zip, X, family = grda_zip(), max_rank = 3, ncores = 1)$k
+#'
+#' # 2. Overdispersed Dirichlet-Multinomial constrained microbiome ordination
+#' A <- exp(0.8 + 0.5 * eta)
+#' Y_dm <- t(apply(A, 1, function(a) { g <- rgamma(p, a, 1); rmultinom(1, 400, g / sum(g)) }))
+#' f_dm <- grrr(Y_dm, X, family = grda_dm(), max_rank = 3, ncores = 1)
+#' c(dm_rank = f_dm$k, max_rowsum_err = max(abs(rowSums(f_dm$mu) - 1)))
+#'
+#' # 3. Outlier-robust Student-t reduced-rank regression
+#' Y_t <- 1.4 * eta + matrix(rnorm(n * p, sd = 0.4), n, p)
+#' Y_t[sample.int(n * p, 45)] <- Y_t[sample.int(n * p, 45)] + 25
+#' grrr(Y_t, X, family = grda_student_t(df = 4), max_rank = 3, ncores = 1)$k
 #' @name grda_extended_families
 #' @export
 grda_zip <- function(link = "log") {
@@ -337,6 +363,14 @@ grda_student_t <- function(df = 4) {
 #' @param seed Random seed.
 #' @param ... Additional arguments passed to \code{\link{grrr}}.
 #' @return A list with \code{fit}, \code{validation}, and \code{confirmed_axes}.
+#' @examples
+#' set.seed(2)
+#' n <- 80; q <- 4; p <- 14
+#' X <- matrix(rnorm(n * q), n, q)
+#' eta <- outer(X[, 1], seq(-0.8, 0.8, length.out = p))
+#' Y <- matrix(rpois(n * p, exp(1.5 + eta)), n, p)
+#' res <- confirm_thinning(Y, X, train_frac = 0.5, max_rank = 3, control = "FWER", ncores = 1)
+#' res$confirmed_axes
 #' @export
 confirm_thinning <- function(Y, X, train_frac = 0.5, family = stats::poisson("log"),
                              control = c("FWER", "FDR"), alpha = 0.05,
