@@ -24,7 +24,25 @@ Predicting a correlated response table $Y$ from covariates $X$ through a low-ran
 
 ## Installation
 
-Requires R $\ge 4.1$ and a C++17 toolchain:
+**Windows x64 with R 4.5 or 4.6**
+
+Run this in a fresh R session to install the compiled package and its dependencies without Rtools.
+
+```r
+install.packages(
+  c("autoGRRR", "RSpectra"),
+  repos = c("https://tomwenseleers.github.io/autoGRRR",
+            "https://cloud.r-project.org"),
+  type = "win.binary"
+)
+library(autoGRRR)
+```
+
+**autoGRRR 0.3.0** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoGRRR/bin/windows/contrib/4.5/autoGRRR_0.3.0.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoGRRR/bin/windows/contrib/4.6/autoGRRR_0.3.0.zip) · [Source](https://tomwenseleers.github.io/autoGRRR/src/contrib/autoGRRR_0.3.0.tar.gz)
+
+**Build from source**
+
+To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.
 
 ```r
 install.packages(c("remotes", "RSpectra"))

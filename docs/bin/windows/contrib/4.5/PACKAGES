@@ -1,0 +1,11 @@
+Package: autoGRRR
+Version: 0.3.0
+Depends: R (>= 4.1.0)
+Imports: Matrix, Rcpp, MASS, methods, parallel, stats, utils, ggplot2,
+        grDevices, grid, rlang
+LinkingTo: Rcpp
+Suggests: RSpectra, testthat (>= 3.0.0), pkgdown, knitr, rmarkdown,
+        ggrepel
+License: GPL (>= 2)
+Archs: x64
+MD5sum: e64ac2393ffb624baf71537eb9741b0b
