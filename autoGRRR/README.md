@@ -2,7 +2,7 @@
 
 **One unified exponential-family reduced-rank regression and constrained ordination framework — classical/partial/db-RDA, $q > n$ sparse & SVD-ridge multi-omics, zero-pseudocount microbiome CoDA, high-dimensional discriminant analysis, phylogenetic GLS RRR, and native missing-response completion**
 
-[Examples](https://tomwenseleers.github.io/autoGRRR/articles/examples.html) · [CoDA & Ordination](https://tomwenseleers.github.io/autoGRRR/articles/compositional-and-discriminant.html) · [Theory](https://tomwenseleers.github.io/autoGRRR/articles/theory.html) · [Benchmarks](https://tomwenseleers.github.io/autoGRRR/articles/benchmarks.html) · [Inference](https://tomwenseleers.github.io/autoGRRR/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGRRR/reference/index.html) · [JMLR Paper (PDF)](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf)
+[Examples](https://tomwenseleers.github.io/autoGRRR/articles/examples.html) · [CoDA & Ordination](https://tomwenseleers.github.io/autoGRRR/articles/compositional-and-discriminant.html) · [Theory](https://tomwenseleers.github.io/autoGRRR/articles/theory.html) · [Benchmarks](https://tomwenseleers.github.io/autoGRRR/articles/benchmarks.html) · [Inference](https://tomwenseleers.github.io/autoGRRR/articles/validation.html) · [Reference](https://tomwenseleers.github.io/autoGRRR/reference/index.html) · [Preliminary Draft (PDF)](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf)
 
 ---
 
@@ -134,18 +134,18 @@ validate_rank(Y[61:90, ], predict(fit, newdata = X[61:90, ]),
 * **Overdispersed Dirichlet–Multinomial CoDA (`grda_dm()`):** Exact CRT-Poisson MM constrained microbiome ordination without pseudocounts (`simplex r = 0.9944` in `0.40 s`).
 * **Outlier-robust Student-$t$ RRR (`grda_student_t(4)`) & single-matrix thinning (`confirm_thinning()`):** Resists 7% $\pm 28\sigma$ spikes (`r = 0.9996`, exact $\widehat k = 2$) and validates Poisson axes without a separate validation matrix.
 
-## The Unified Five-Package Suite
+## The Unified `auto`-Suite
 
 * **[autoGMF](https://tomwenseleers.github.io/autoGMF/)** — Unsupervised two-way exponential-family matrix factorisation, mixed-type GLRMs, sparse PCA, compositional GLM-PCA, Bregman/simplex/archetypal NMF, ordered mixtures, and matrix completion.
 * **[autoGTF](https://tomwenseleers.github.io/autoGTF/)** — Order-$M$ exponential-family tensor factorisation (CP/PARAFAC, sparse CP, sparse COO tensors, NTF, ordered 3-way PARAFAC, and complete/masked EM-HOOI Tucker completion).
 * **[autoGRRR](https://tomwenseleers.github.io/autoGRRR/)** — Supervised exponential-family reduced-rank regression, constrained & partial ordination, $q > n$ sparse/ridge multi-omics, discriminant analysis, phylogenetic GLS RRR, and missing-response completion.
-* **[autoSelect](https://tomwenseleers.github.io/autoSelect/)** — Unified best subset and best subset of groups selection across GLMs, phylogenetic GLS, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
+* **[autoGLM](https://tomwenseleers.github.io/autoGLM/)** — Unified best subset and best subset of groups selection across GLMs, GLMMs, phylogenetic GLS/GLMMs, clustered/phylogenetic GEEs, and sparse deconvolution with selective and universal inference.
 * **[autoCluster](https://tomwenseleers.github.io/autoCluster/)** — Exponential-family mixture clustering, sparse feature-selecting clustering, Latent Block Model co-clustering, and Bregman hierarchical channel aggregation unified as constrained matrix factorisation.
 
 ## Citation
 
-Run `citation("autoGRRR")` in R, or cite the accompanying JMLR preprint: [autoGRRR.pdf](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source)).
+Run `citation("autoGRRR")` in R, or see the preliminary manuscript draft (potential target journal: *JMLR*): [autoGRRR.pdf](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source)).
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
