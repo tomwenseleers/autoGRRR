@@ -65,6 +65,16 @@
     <p>The object, invisibly.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Printing a reduced-rank multinomial logistic discriminant analysis fit</span></span></span>
+<span class="r-in"><span><span class="va">fit_ml</span> <span class="op">&lt;-</span> <span class="fu"><a href="grda_multinom.html">grda_multinom</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span>, <span class="va">iris</span><span class="op">$</span><span class="va">Species</span>,</span></span>
+<span class="r-in"><span>                        ridge_c <span class="op">=</span> <span class="fl">0.02</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_ml</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> grda_multinom | n = 150, q = 4, K = 3 classes (setosa, versicolor, virginica)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Canonical rank k = 1 (max 2) | active predictors = 4 | Multinomial deviance = 63.49</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

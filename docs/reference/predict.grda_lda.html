@@ -87,6 +87,42 @@ If <code>NULL</code>, predicts on the training scores.</p></dd>
   matrix (<code>"scores"</code>).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Out-of-sample class, posterior probability, and canonical score prediction (grda_lda)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">112</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">idx_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">35</span>, <span class="fl">51</span><span class="op">:</span><span class="fl">85</span>, <span class="fl">101</span><span class="op">:</span><span class="fl">135</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">idx_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">iris</span><span class="op">)</span><span class="op">)</span>, <span class="va">idx_tr</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">X_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="va">idx_tr</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">X_te</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span><span class="va">idx_te</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_lda</span> <span class="op">&lt;-</span> <span class="fu"><a href="grda_lda.html">grda_lda</a></span><span class="op">(</span><span class="va">X_tr</span>, <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">[</span><span class="va">idx_tr</span><span class="op">]</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">pred_cls</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_lda</span>, newdata <span class="op">=</span> <span class="va">X_te</span>, type <span class="op">=</span> <span class="st">"class"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pred_post</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_lda</span>, newdata <span class="op">=</span> <span class="va">X_te</span>, type <span class="op">=</span> <span class="st">"posterior"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pred_sc</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_lda</span>, newdata <span class="op">=</span> <span class="va">X_te</span>, type <span class="op">=</span> <span class="st">"scores"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Confusion matrix and test-set classification accuracy</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Observed <span class="op">=</span> <span class="va">iris</span><span class="op">$</span><span class="va">Species</span><span class="op">[</span><span class="va">idx_te</span><span class="op">]</span>, Predicted <span class="op">=</span> <span class="va">pred_cls</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             Predicted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observed     setosa versicolor virginica</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   setosa         15          0         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   versicolor      0         15         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   virginica       0          0        15</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pred_post</span>, <span class="fl">4L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    setosa versicolor virginica</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36      1          0         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37      1          0         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38      1          0         0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39      1          0         0</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pred_sc</span>, <span class="fl">4L</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      LD1    LD2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36 0.134 -0.062</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37 0.145 -0.019</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38 0.142  0.044</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39 0.118 -0.066</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

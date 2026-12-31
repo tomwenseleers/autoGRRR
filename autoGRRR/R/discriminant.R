@@ -44,6 +44,7 @@
 #'   (\code{$scores}), class centroids (\code{$centroids}), pooled within-class
 #'   covariance (\code{$cov_within}), class priors (\code{$prior}), and class
 #'   levels (\code{$levels}).
+#' @example examples/grda_lda.R
 #' @export
 grda_lda <- function(X, group, W = NULL, sparse = FALSE, ridge_c = NULL,
                      ic = c("prediction", "support", "bic", "chen_li"),
@@ -154,6 +155,7 @@ grda_lda <- function(X, group, W = NULL, sparse = FALSE, ridge_c = NULL,
 #'   \eqn{n_{\mathrm{new}} \times K} posterior probability matrix
 #'   (\code{"posterior"}), or an \eqn{n_{\mathrm{new}} \times k} canonical score
 #'   matrix (\code{"scores"}).
+#' @example examples/predict.grda_lda.R
 #' @export
 predict.grda_lda <- function(object, newdata = NULL, W_new = NULL,
                              type = c("class", "posterior", "scores"), ...) {
@@ -192,6 +194,7 @@ predict.grda_lda <- function(object, newdata = NULL, W_new = NULL,
 #' @param ... Reserved for S3 compatibility.
 #' @return The object, invisibly.
 #' @usage \method{print}{grda_lda}(x, ...)
+#' @example examples/print.grda_lda.R
 #' @export
 print.grda_lda <- function(x, ...) {
   cat(sprintf("grda_lda | n = %d, q = %d, K = %d classes (%s)\n",
@@ -234,6 +237,7 @@ print.grda_lda <- function(x, ...) {
 #' @param ... Additional arguments forwarded to \code{\link{grrr}}.
 #' @return An object of class \code{"grda_multinom"} wrapping the underlying
 #'   \code{autoGRRR} Poisson--Multinomial fit (\code{$grda}).
+#' @example examples/grda_multinom.R
 #' @export
 grda_multinom <- function(X, group, W = NULL, sparse = FALSE, ridge_c = NULL,
                           ic = c("prediction", "support", "bic", "chen_li"),
@@ -297,6 +301,7 @@ grda_multinom <- function(X, group, W = NULL, sparse = FALSE, ridge_c = NULL,
 #' @return Predicted factor (\code{"class"}), softmax probability matrix
 #'   (\code{"posterior"}), canonical scores (\code{"scores"}), or linear
 #'   predictors (\code{"link"}).
+#' @example examples/predict.grda_multinom.R
 #' @export
 predict.grda_multinom <- function(object, newdata = NULL, W_new = NULL,
                                   type = c("class", "posterior", "scores", "link"),
@@ -327,6 +332,7 @@ predict.grda_multinom <- function(object, newdata = NULL, W_new = NULL,
 #' @param ... Reserved for S3 compatibility.
 #' @return The object, invisibly.
 #' @usage \method{print}{grda_multinom}(x, ...)
+#' @example examples/print.grda_multinom.R
 #' @export
 print.grda_multinom <- function(x, ...) {
   cat(sprintf("grda_multinom | n = %d, q = %d, K = %d classes (%s)\n",
@@ -368,6 +374,7 @@ print.grda_multinom <- function(x, ...) {
 #' @return An object of class \code{c("grda_dbrda", "autoGRRR")} containing
 #'   the full \code{autoGRRR} fit plus \code{pcoa_eig}, \code{pcoa_scores},
 #'   \code{neg_eig_frac}, \code{add_method}, and \code{add_const}.
+#' @example examples/grda_dbrda.R
 #' @export
 grda_dbrda <- function(D, X, W = NULL, add = c("none", "lingoes", "cailliez"),
                        eig_tol = 1e-8, ...) {

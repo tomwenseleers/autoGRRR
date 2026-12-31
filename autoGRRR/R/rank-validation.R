@@ -115,11 +115,7 @@
 #' @references Wasserman, Ramdas and Balakrishnan (2020), Universal inference,
 #'   \doi{10.1073/pnas.1922664117}. Wang and Ramdas (2022), False discovery
 #'   rate control with e-values, \doi{10.1111/rssb.12489}.
-#' @examples
-#' set.seed(13)
-#' signal <- outer(seq(-3, 3, length.out = 14), c(-2, 1, 2, 3))
-#' test <- signal + matrix(rnorm(length(signal)), nrow(signal))
-#' validate_rank(test, signal, 0:2, dispersion = 1)
+#' @example examples/validate_rank.R
 #' @export
 validate_rank <- function(y, prediction, ranks, dispersion, unknown_scale = TRUE,
                           baseline = 0, cuts = NULL, alpha = .05,

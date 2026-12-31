@@ -103,15 +103,8 @@
 #' @references Wasserman, Ramdas and Balakrishnan (2020), Universal inference,
 #'   \doi{10.1073/pnas.1922664117}. Wang and Ramdas (2022), False discovery
 #'   rate control with e-values, \doi{10.1111/rssb.12489}.
+#' @example examples/validate_axes.R
 #' @export
-#' @examples
-#' set.seed(81)
-#' x <- matrix(rnorm(120), 40, 3)
-#' eta <- outer(x[,1], seq(-3, 3, length.out = 6))
-#' y <- eta + rnorm(length(eta))
-#' fit <- grrr(y[1:25,], x[1:25,], dispersion = 1, ncores = 1)
-#' validate_axes(fit, y[26:40,], x[26:40,])
-#' validate_axes(fit, y[26:40,], x[26:40,], control = "FDR")
 validate_axes <- function(object, Y_new, X_new, W_new = NULL, trials = NULL,
                           offset = NULL, alpha = .05, weights = NULL,
                           control = c("FWER", "FDR"), null = "auto",
@@ -169,6 +162,7 @@ validate_terms <- validate_axes
 #' @return A data frame with \code{axis}, \code{statistic} (squared
 #'   singular value), \code{perm_mean} and \code{p_value}. For a zero-rank
 #'   fit, the leading direction is shown as a diagnostic.
+#' @example examples/permute_axes.R
 #' @export
 permute_axes <- function(object, Y, X, W = NULL, permutations = 199L, seed = NULL) {
   if (!inherits(object, "autoGRRR")) stop("Supply a grrr fit.")

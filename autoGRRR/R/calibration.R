@@ -47,6 +47,7 @@
 #' @return List with \code{threshold} (squared singular-value cutoff),
 #'   \code{edge} (median), and \code{draws} (simulated statistics)
 #'   and \code{scale_df}.
+#' @example examples/grda_wishart_threshold.R
 #' @export
 grda_wishart_threshold <- function(m, l, alpha = 0.05, draws = 199L,
                                    seed = 1L, ncores = NULL, scale_df = Inf) {
@@ -91,6 +92,7 @@ grda_wishart_threshold <- function(m, l, alpha = 0.05, draws = 199L,
 #'   from \code{\link{grda_wishart_threshold}}.
 #' @return Data frame with \code{strength}, \code{predictors}, \code{responses},
 #'   \code{code}, and \code{component} penalty.
+#' @example examples/grda_component_price.R
 #' @export
 grda_component_price <- function(predictors, responses, strength,
                                  ic = c("prediction", "support"),

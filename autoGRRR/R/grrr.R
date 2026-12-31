@@ -5,6 +5,7 @@
 #'   \code{dispersion_mode}).
 #' @param link Link function accepted by \code{\link[MASS]{negative.binomial}}.
 #' @return A GLM family object tagged for use in \code{\link{grrr}}.
+#' @example examples/grda_nb.R
 #' @export
 grda_nb <- function(theta = NULL, link = "log") {
   if (!is.null(theta)) stopifnot(length(theta) == 1L, is.finite(theta), theta > 0)
@@ -123,6 +124,7 @@ grda_nb <- function(theta = NULL, link = "log") {
 #' @param ncores Positive integer number of OpenMP threads (defaults to half
 #'   the detected CPU cores).
 #' @return An object of class \code{"autoGRRR"}.
+#' @example examples/grrr.R
 #' @export
 grrr <- function(Y, X, W = NULL, family = gaussian(),
                          nonnegative = FALSE, sparse = FALSE, max_rank = NULL,
@@ -506,6 +508,7 @@ glm_rrr <- grrr
 #'   on dense signed Gaussian prediction fits.
 #' @param ... Reserved for S3 compatibility.
 #' @return A numeric \code{n_new x p} matrix.
+#' @example examples/predict.autoGRRR.R
 #' @export
 predict.autoGRRR <- function(object, newdata = NULL, W_new = NULL,
                                  offset_new = NULL, row_intercept_new = NULL,
@@ -591,6 +594,7 @@ predict.autoGRRR <- function(object, newdata = NULL, W_new = NULL,
 #' @param shrink Logical; apply optimal singular-value shrinkage when available.
 #' @param ... Reserved for S3 compatibility.
 #' @return A \code{q x p} numeric matrix of constrained regression coefficients.
+#' @example examples/coef.autoGRRR.R
 #' @export
 coef.autoGRRR <- function(object, shrink = FALSE, ...) {
   if (object$k == 0L) return(object$B)
@@ -607,6 +611,7 @@ coef.autoGRRR <- function(object, shrink = FALSE, ...) {
 #' @param ... Reserved for S3 compatibility.
 #' @return The object, invisibly.
 #' @usage \method{print}{autoGRRR}(x, ...)
+#' @example examples/print.autoGRRR.R
 #' @export
 print.autoGRRR <- function(x, ...) {
   cat("autoGRRR  ", x$family$family, " / ", x$family$link,
@@ -629,6 +634,7 @@ print.autoGRRR <- function(x, ...) {
 #' @param ... Reserved for S3 compatibility.
 #' @return The object, invisibly.
 #' @usage \method{summary}{autoGRRR}(object, ...)
+#' @example examples/summary.autoGRRR.R
 #' @export
 summary.autoGRRR <- function(object, ...) {
   print.autoGRRR(object)

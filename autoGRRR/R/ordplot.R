@@ -148,6 +148,7 @@
 #' @param x A fitted model object.
 #' @param ... Arguments passed to S3 methods.
 #' @return A \code{ggplot2::ggplot} object.
+#' @example examples/ordplot.R
 #' @export
 ordplot <- function(x, ...) UseMethod("ordplot")
 
@@ -204,6 +205,7 @@ ordplot <- function(x, ...) UseMethod("ordplot")
 #' @param title,subtitle Optional plot title and subtitle.
 #' @param ... Reserved for S3 compatibility.
 #' @return A \code{ggplot2::ggplot} object.
+#' @example examples/ordplot.autoGRRR.R
 #' @export
 ordplot.autoGRRR <- function(x, axes = c(1L, 2L),
                                  type = c("triplot", "biplot", "scree"),
@@ -660,6 +662,7 @@ autoplot.autoGRRR <- function(object, ...) ordplot.autoGRRR(object, ...)
 #' @param point_size,point_alpha,arrow_scale,repel,palette,title,subtitle Plot styling options.
 #' @param ... Reserved for S3 compatibility.
 #' @return A \code{ggplot2::ggplot} object.
+#' @example examples/ordplot.grda_lda.R
 #' @export
 ordplot.grda_lda <- function(x, axes = c(1L, 2L), groups = x$group, X = NULL,
                              show_predictors = TRUE, top_predictors = 8L,
@@ -702,6 +705,7 @@ autoplot.grda_lda <- function(object, ...) ordplot.grda_lda(object, ...)
 #' @param point_size,point_alpha,arrow_scale,repel,palette,title,subtitle Plot styling options.
 #' @param ... Reserved for S3 compatibility.
 #' @return A \code{ggplot2::ggplot} object.
+#' @example examples/ordplot.grda_multinom.R
 #' @export
 ordplot.grda_multinom <- function(x, axes = c(1L, 2L), groups = x$group, X = NULL,
                                   show_predictors = TRUE, top_predictors = 8L,

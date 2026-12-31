@@ -120,6 +120,28 @@ Gaussian variance estimator, or <code>Inf</code> for a fixed variance.</p></dd>
   and <code>scale_df</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Finite-sample bidiagonal white-Wishart cutoffs for canonical axis detection</span></span></span>
+<span class="r-in"><span><span class="co"># Known-variance white-Wishart upper 5% cutoff for m = 12 predictors, l = 30 species</span></span></span>
+<span class="r-in"><span><span class="va">wt_known</span> <span class="op">&lt;-</span> <span class="fu">grda_wishart_threshold</span><span class="op">(</span>m <span class="op">=</span> <span class="fl">12L</span>, l <span class="op">=</span> <span class="fl">30L</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>                                   draws <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">42L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Studentised cutoff when error variance is estimated on scale_df = 150 residual df</span></span></span>
+<span class="r-in"><span><span class="va">wt_est</span> <span class="op">&lt;-</span> <span class="fu">grda_wishart_threshold</span><span class="op">(</span>m <span class="op">=</span> <span class="fl">12L</span>, l <span class="op">=</span> <span class="fl">30L</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>                                 draws <span class="op">=</span> <span class="fl">199L</span>, seed <span class="op">=</span> <span class="fl">42L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>,</span></span>
+<span class="r-in"><span>                                 scale_df <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compare against the asymptotic Marchenko-Pastur upper edge (sqrt(m) + sqrt(l))^2</span></span></span>
+<span class="r-in"><span><span class="va">mp_edge</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">12</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fl">30</span><span class="op">)</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>mp_edge <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">mp_edge</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  median_known <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">wt_known</span><span class="op">$</span><span class="va">edge</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  cutoff_known <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">wt_known</span><span class="op">$</span><span class="va">threshold</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  cutoff_est_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">wt_est</span><span class="op">$</span><span class="va">threshold</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          mp_edge     median_known     cutoff_known cutoff_est_scale </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            79.95            69.48            85.26            90.67 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

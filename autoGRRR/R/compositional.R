@@ -12,6 +12,7 @@
 #'   loadings \code{V_scaled} centred per axis; if \code{FALSE}, return unit
 #'   loadings \code{V} centred per axis.
 #' @return A \eqn{p \times k} numeric matrix whose columns each sum to zero.
+#' @example examples/clr_loadings.R
 #' @export
 clr_loadings <- function(object, scaled = TRUE) {
   stopifnot(inherits(object, "autoGRRR"))
@@ -42,6 +43,7 @@ clr_loadings <- function(object, scaled = TRUE) {
 #' @param shrink Logical; apply optimal singular-value shrinkage when available.
 #' @return An \eqn{n \times p} (or \eqn{n_{\mathrm{new}} \times p}) numeric
 #'   matrix of nonnegative proportions whose rows sum to 1.
+#' @example examples/fitted_compositions.R
 #' @export
 fitted_compositions <- function(object, newdata = NULL, W_new = NULL,
                                 offset_new = NULL, shrink = FALSE) {
@@ -91,6 +93,7 @@ fitted_compositions <- function(object, newdata = NULL, W_new = NULL,
 #' @return A numeric matrix of transformed coordinates (\eqn{n \times p} for
 #'   \code{"clr"} and \code{"cac"}; \eqn{n \times (p - 1)} for \code{"ilr"} and
 #'   \code{"alr"}).
+#' @example examples/coda_transform.R
 #' @export
 coda_transform <- function(y, method = c("clr", "ilr", "cac", "alr"),
                            pseudocount = 0.5, ref = ncol(y)) {
