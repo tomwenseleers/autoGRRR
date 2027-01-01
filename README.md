@@ -144,7 +144,37 @@ validate_rank(Y[61:90, ], predict(fit, newdata = X[61:90, ]),
 
 ## Citation
 
-Run `citation("autoGRRR")` in R, or see the preliminary manuscript draft (potential target journal: *JMLR*): [autoGRRR.pdf](https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf) ([LaTeX source](https://github.com/tomwenseleers/autoGRRR/tree/main/autoGRRR-paper/source)).
+To cite **autoGRRR** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoGRRR")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoGRRR/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoGRRR: Generalised Reduced-Rank Regression and Redundancy Analysis*. R package version 0.3.0, <https://tomwenseleers.github.io/autoGRRR/>.
+
+```bibtex
+@Manual{autogrrr_pkg,
+  title  = {autoGRRR: Generalised Reduced-Rank Regression and Redundancy Analysis},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.3.0},
+  url    = {https://tomwenseleers.github.io/autoGRRR/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoGRRR: A Unified Generalised Reduced-Rank Regression and Constrained Ordination Framework with Automatic Rank Selection, Missing Responses, and Universal Inference*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf>.
+
+```bibtex
+@Misc{autogrrr_paper,
+  title        = {autoGRRR: A Unified Generalised Reduced-Rank Regression and Constrained Ordination Framework with Automatic Rank Selection, Missing Responses, and Universal Inference},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf}
+}
+```
 
 ## Acknowledgements
 

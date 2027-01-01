@@ -1,8 +1,19 @@
+citHeader("To cite autoGRRR in publications, please cite the R package and/or the accompanying preliminary manuscript draft:")
+
 bibentry(
   bibtype = "Manual",
-  title   = "autoGRRR: A Unified Generalised Reduced-Rank Regression and Constrained Ordination Framework with Automatic Rank Selection, Missing Responses, and Universal Inference",
+  title   = paste(meta$Package, meta$Title, sep = ": "),
   author  = person("Tom", "Wenseleers"),
-  year    = "2026",
+  year    = "2027",
   note    = paste("R package version", meta$Version),
   url     = "https://tomwenseleers.github.io/autoGRRR/"
+)
+
+bibentry(
+  bibtype      = "Misc",
+  title        = "autoGRRR: A Unified Generalised Reduced-Rank Regression and Constrained Ordination Framework with Automatic Rank Selection, Missing Responses, and Universal Inference",
+  author       = person("Tom", "Wenseleers"),
+  year         = "2027",
+  howpublished = "Preliminary manuscript draft, KU Leuven",
+  url          = "https://github.com/tomwenseleers/autoGRRR/blob/main/autoGRRR-paper/autoGRRR.pdf"
 )
