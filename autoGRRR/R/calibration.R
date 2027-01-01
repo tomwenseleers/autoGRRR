@@ -1,9 +1,5 @@
 .default_ncores <- function() {
-  n <- suppressWarnings(tryCatch(parallel::detectCores(), error = function(e) 1L))
-  if (is.na(n) || n < 1L) return(1L)
-  k <- max(1L, as.integer(round(n / 2)))
-  if (nzchar(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))) k <- min(k, 2L)
-  k
+  .hpc_available_cores()
 }
 
 # Exact median of the Marchenko-Pastur distribution for beta in (0, 1].

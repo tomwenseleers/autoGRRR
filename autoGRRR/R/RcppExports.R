@@ -13,3 +13,7 @@ grda_wishart_edge <- function(m, l, draws = 199L, seed = 1L, ncores = 1L, scale_
     .Call(`_autoGRRR_grda_wishart_edge`, m, l, draws, seed, ncores, scale_df)
 }
 
+hpc_threads_cpp <- function(blas = 0L, openmp = 0L) {
+    .Call(`_autoGRRR_hpc_threads_cpp`, blas, openmp)
+}
+

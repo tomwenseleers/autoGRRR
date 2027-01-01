@@ -73,11 +73,24 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoGRRR_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_autoGRRR_grda_sweep_cpp", (DL_FUNC) &_autoGRRR_grda_sweep_cpp, 23},
     {"_autoGRRR_grda_sparse_col_ssq", (DL_FUNC) &_autoGRRR_grda_sparse_col_ssq, 4},
     {"_autoGRRR_grda_wishart_edge", (DL_FUNC) &_autoGRRR_grda_wishart_edge, 6},
+    {"_autoGRRR_hpc_threads_cpp", (DL_FUNC) &_autoGRRR_hpc_threads_cpp, 2},
     {NULL, NULL, 0}
 };
 

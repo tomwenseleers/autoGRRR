@@ -171,6 +171,8 @@ grrr <- function(Y, X, W = NULL, family = gaussian(),
   if (!is.numeric(ncores) || length(ncores) != 1L || !is.finite(ncores) ||
       ncores < 1 || ncores != floor(ncores)) stop("ncores must be a positive integer.")
   ncores <- as.integer(ncores)
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
 
   if (is.function(family)) family <- family()
   if (!inherits(family, "family")) stop("Supply a scalar R GLM family object or grda_nb().")
